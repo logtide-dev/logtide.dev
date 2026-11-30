@@ -10,6 +10,7 @@ const headings = [
   { text: "How People Sign In", slug: "sign-in", depth: 2 },
   { text: "Roles From Groups", slug: "roles-from-groups", depth: 2 },
   { text: "Require SSO", slug: "require-sso", depth: 2 },
+  { text: "Provisioning (SCIM)", slug: "provisioning", depth: 2 },
   { text: "Access Removal", slug: "access-removal", depth: 2 },
   { text: "Limits and Good to Know", slug: "limits", depth: 2 }
 ];
@@ -18,13 +19,14 @@ const keywords = [
   "LogTide single sign-on",
   "LogTide Cloud SSO",
   "OIDC SSO log management",
-  "Okta Entra ID Google Workspace Keycloak SSO"
+  "Okta Entra ID Google Workspace Keycloak SSO",
+  "LogTide SCIM provisioning"
 ];
 ---
 
 <DocsLayout
   title="Single Sign-On"
-  description="Per-organization OIDC single sign-on on LogTide Cloud Pro Plus: verify your domain, connect your identity provider, map groups to roles and require SSO."
+  description="Per-organization OIDC single sign-on on LogTide Cloud Pro Plus: verify your domain, connect your identity provider, map groups to roles, require SSO and provision users with SCIM."
   keywords={keywords}
   headings={headings}
 >
@@ -132,6 +134,10 @@ Value:  logtide-verification=<token>`}
       each group to <strong>admin</strong> or <strong>member</strong>. Roles are applied at every sign-in.
       The <strong>owner</strong> role is never changed by SSO.
     </p>
+    <p>
+      If your provider also provisions groups with <a href="#provisioning">SCIM</a> and you have group mappings,
+      roles come from those SCIM groups instead of the sign-in claim.
+    </p>
   </div>
 
   <h2 id="require-sso" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -148,11 +154,69 @@ Value:  logtide-verification=<token>`}
     </p>
   </div>
 
+  <h2 id="provisioning" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Provisioning (SCIM)
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      With SCIM 2.0, your identity provider creates, updates and removes members and groups in LogTide for you.
+      It is part of the same Pro Plus plan and does not need an OIDC connection to be set up first.
+    </p>
+    <p>
+      In the SSO settings, open <strong>Provisioning (SCIM)</strong> and press <strong>Generate token</strong>.
+      Copy the token right away, it is shown only once. The same section shows the <strong>base URL</strong>, which
+      looks like this:
+    </p>
+    <Code code={"https://<your LogTide API host>/api/v1/ext/sso/scim/v2/<organization id>"} lang="text" theme="github-dark" />
+    <p>
+      Give the base URL and the token to your provider. The token is sent as a bearer token
+      (<code>Authorization: Bearer scim_...</code>). An organization has one token: generating a new one replaces
+      the old one, and <strong>Revoke token</strong> stops provisioning completely.
+    </p>
+
+    <h3 class="text-lg font-semibold">What is supported</h3>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Users</strong>: create, update, search by user name or external id, deactivate and delete. The email must be on a <a href="#verify-domain">verified domain</a> of the organization.</li>
+      <li><strong>Groups</strong>: create, rename, delete and change members.</li>
+    </ul>
+
+    <h3 class="text-lg font-semibold">What deactivation does</h3>
+    <p>
+      When your provider deactivates or deletes a user, that person is removed from the organization and all their
+      LogTide sessions are closed right away. Their account and their memberships in other organizations stay, and
+      activating the user again adds them back to your organization.
+    </p>
+
+    <h3 class="text-lg font-semibold">Owners and roles</h3>
+    <p>
+      Owners are protected. If your provider tries to deactivate, delete or demote an owner, nothing changes and the
+      owner gets an email about it. When you have <a href="#roles-from-groups">group mappings</a> and your provider
+      sends groups, each member gets the highest role of their groups, or the default role if none matches. Without
+      mappings, SCIM does not change roles.
+    </p>
+
+    <h3 class="text-lg font-semibold">Setting it up</h3>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Microsoft Entra ID</strong>: in your enterprise application, open Provisioning, set the mode to Automatic, then enter the base URL as the tenant URL and the token as the secret token and test the connection.</li>
+      <li><strong>Okta</strong>: in the application, enable SCIM provisioning, enter the base URL, choose HTTP header authentication with the token, and turn on Push New Users and Push Profile Updates plus Deactivate Users.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">
+      Other providers that follow SCIM 2.0 may work, but only Entra ID and Okta are described here.
+      Requests are limited to 600 per minute per token.
+    </p>
+  </div>
+
   <h2 id="access-removal" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
     Access Removal
   </h2>
 
   <div class="mb-8 space-y-4">
+    <p>
+      With <a href="#provisioning">SCIM provisioning</a>, removal is immediate: as soon as your provider deactivates
+      or deletes the user, they are removed from the organization and their sessions are closed. The checks below
+      are the fallback when you do not use SCIM.
+    </p>
     <p>
       SSO sessions last 24 hours. With providers that issue refresh tokens, LogTide checks regularly, about every hour,
       and removes the person's access when the provider rejects the token, for example after you disable the user there.
@@ -173,7 +237,7 @@ Value:  logtide-verification=<token>`}
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>API keys belong to projects, not to people. When someone leaves, revoke the keys they had access to.</li>
       <li>One connection per organization.</li>
-      <li>OIDC only. SAML is not supported.</li>
+      <li>Sign-in uses OIDC only. SAML is not supported. SCIM is used for provisioning, not for sign-in.</li>
       <li>If the organization leaves Pro Plus, SSO is turned off. People who have no password get an email explaining how to set one.</li>
     </ul>
   </div>
