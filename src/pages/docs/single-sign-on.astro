@@ -114,8 +114,12 @@ Value:  logtide-verification=<token>`}
     </p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>An existing account with an email of a verified domain is linked to your provider and from then on managed by it.</li>
-      <li>A new person is created and added to the organization as a member.</li>
+      <li>A new person is created and added to the organization with the default role you configured, or the role from their groups.</li>
     </ul>
+    <p>
+      When an existing account is linked, its other sessions are closed and the person gets an email. If their email
+      address was never verified, their password is removed (owners keep theirs).
+    </p>
   </div>
 
   <h2 id="roles-from-groups" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -150,10 +154,14 @@ Value:  logtide-verification=<token>`}
 
   <div class="mb-8 space-y-4">
     <p>
-      SSO sessions last 24 hours. With providers that issue refresh tokens, LogTide checks every hour and
-      removes the person's access as soon as the provider rejects the token, for example after you disable
-      the user there. Otherwise access ends when the session expires. Automatic provisioning and
-      deprovisioning is planned.
+      SSO sessions last 24 hours. With providers that issue refresh tokens, LogTide checks regularly, about every hour,
+      and removes the person's access when the provider rejects the token, for example after you disable the user there.
+    </p>
+    <p>
+      Without that check, the SSO session still ends within 24 hours, but the person stays a member of the organization
+      and, unless Require SSO is on, can still sign in with a password. Turn on
+      <a href="#require-sso">Require SSO</a> so people of your domains cannot sign in with a password (owners are exempt).
+      To remove someone for good, also remove them from the organization in LogTide, which removes their membership.
     </p>
   </div>
 
