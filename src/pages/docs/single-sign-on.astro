@@ -190,16 +190,17 @@ Value:  logtide-verification=<token>`}
 
     <h3 class="text-lg font-semibold">Owners and roles</h3>
     <p>
-      Owners are protected. If your provider tries to deactivate, delete or demote an owner, nothing changes and the
-      owner gets an email about it. When you have <a href="#roles-from-groups">group mappings</a> and your provider
+      The owner's role is never changed by SCIM or by signing in. If your provider tries to deactivate or delete the
+      owner, nothing changes and the owner gets an email about it (at most one per hour for each kind of attempt).
+      Attempts to demote the owner are skipped silently. When you have <a href="#roles-from-groups">group mappings</a> and your provider
       sends groups, each member gets the highest role of their groups, or the default role if none matches. Without
       mappings, SCIM does not change roles.
     </p>
 
     <h3 class="text-lg font-semibold">Setting it up</h3>
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li><strong>Microsoft Entra ID</strong>: in your enterprise application, open Provisioning, set the mode to Automatic, then enter the base URL as the tenant URL and the token as the secret token and test the connection.</li>
-      <li><strong>Okta</strong>: in the application, enable SCIM provisioning, enter the base URL, choose HTTP header authentication with the token, and turn on Push New Users and Push Profile Updates plus Deactivate Users.</li>
+      <li><strong>Microsoft Entra ID</strong>: in your enterprise application, open Provisioning, set the mode to Automatic, enter the base URL as the Tenant URL and the token as the Secret Token, then use Test Connection.</li>
+      <li><strong>Okta</strong>: use a SCIM 2.0 connector with HTTP header (bearer token) authentication, set the connector base URL to the base URL above and use userName as the unique identifier. See Okta's SCIM documentation for the remaining options.</li>
     </ul>
     <p class="text-sm text-muted-foreground">
       Other providers that follow SCIM 2.0 may work, but only Entra ID and Okta are described here.
