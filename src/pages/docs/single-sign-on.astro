@@ -1,0 +1,172 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Verify a Domain", slug: "verify-domain", depth: 2 },
+  { text: "Connect Your Identity Provider", slug: "connect-provider", depth: 2 },
+  { text: "How People Sign In", slug: "sign-in", depth: 2 },
+  { text: "Roles From Groups", slug: "roles-from-groups", depth: 2 },
+  { text: "Require SSO", slug: "require-sso", depth: 2 },
+  { text: "Access Removal", slug: "access-removal", depth: 2 },
+  { text: "Limits and Good to Know", slug: "limits", depth: 2 }
+];
+
+const keywords = [
+  "LogTide single sign-on",
+  "LogTide Cloud SSO",
+  "OIDC SSO log management",
+  "Okta Entra ID Google Workspace Keycloak SSO"
+];
+---
+
+<DocsLayout
+  title="Single Sign-On"
+  description="Per-organization OIDC single sign-on on LogTide Cloud Pro Plus: verify your domain, connect your identity provider, map groups to roles and require SSO."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:key-round" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Single Sign-On</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    Let your team sign in to LogTide Cloud with your own identity provider, with roles from your groups
+    and access that follows your provider.
+  </p>
+
+  <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Overview
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Single sign-on lets the people of your organization sign in to LogTide Cloud with the
+      identity provider you already use. It is available on the <strong>Pro Plus</strong> plan, and
+      the organization <strong>owner</strong> sets it up in the organization settings. It uses OpenID
+      Connect (OIDC) and works with Okta, Microsoft Entra ID, Google Workspace, Keycloak and other
+      OIDC providers.
+    </p>
+    <p class="text-sm text-muted-foreground">
+      This page is about LogTide Cloud. If you run LogTide yourself, see
+      <a href="/docs/authentication/">Authentication</a> for instance-wide OIDC and LDAP.
+    </p>
+  </div>
+
+  <h2 id="verify-domain" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Verify a Domain
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      First prove that your organization owns its email domain. Add the domain (for example
+      <code>acme.com</code>) in the SSO settings and LogTide shows you a token. Create this DNS TXT record:
+    </p>
+    <Code
+      lang="text"
+      theme="one-dark-pro"
+      code={`Name:   _logtide-sso.acme.com
+Type:   TXT
+Value:  logtide-verification=<token>`}
+    />
+    <p>Then press Verify. DNS changes can take a while to spread, so try again later if it fails.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Public mail domains such as <code>gmail.com</code> are not accepted.</li>
+      <li>A domain can belong to one organization only.</li>
+      <li>LogTide checks the record again every day. If it has been missing for 7 days the domain becomes unverified, so keep the record in place.</li>
+    </ul>
+  </div>
+
+  <h2 id="connect-provider" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Connect Your Identity Provider
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Create an OIDC application at your provider and give it the redirect URI that LogTide shows on the
+      SSO settings page. Then enter these values in LogTide:
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Issuer URL</strong> of your provider</li>
+      <li><strong>Client ID</strong> and <strong>client secret</strong> of the application</li>
+    </ul>
+    <p>
+      Request the scopes <code>openid email profile offline_access</code>. The <code>offline_access</code>
+      scope lets LogTide check later that a person still has access (see
+      <a href="#access-removal">Access Removal</a>). Press <strong>Test connection</strong>, and when the
+      test passes press <strong>Enable</strong>. The client secret is stored encrypted and is never shown again.
+    </p>
+  </div>
+
+  <h2 id="sign-in" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    How People Sign In
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      On the login page people type their email address and are sent to your provider. You can also share the
+      sign-in link <code>/sso/&lt;slug&gt;</code>, which goes straight to your provider.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>An existing account with an email of a verified domain is linked to your provider and from then on managed by it.</li>
+      <li>A new person is created and added to the organization as a member.</li>
+    </ul>
+  </div>
+
+  <h2 id="roles-from-groups" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Roles From Groups
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      You can map groups from your provider to LogTide roles. Enter the name of the group claim, then map
+      each group to <strong>admin</strong> or <strong>member</strong>. Roles are applied at every sign-in.
+      The <strong>owner</strong> role is never changed by SSO.
+    </p>
+  </div>
+
+  <h2 id="require-sso" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Require SSO
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Once an owner has signed in through SSO at least once, you can turn on <strong>Require SSO</strong>.
+      From then on, members of the organization's verified domains must sign in through your provider.
+    </p>
+    <p>
+      Owners always keep password sign-in. This is the way back in if the provider is misconfigured or unavailable.
+    </p>
+  </div>
+
+  <h2 id="access-removal" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Access Removal
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      SSO sessions last 24 hours. With providers that issue refresh tokens, LogTide checks every hour and
+      removes the person's access as soon as the provider rejects the token, for example after you disable
+      the user there. Otherwise access ends when the session expires. Automatic provisioning and
+      deprovisioning is planned.
+    </p>
+  </div>
+
+  <h2 id="limits" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Limits and Good to Know
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>API keys belong to projects, not to people. When someone leaves, revoke the keys they had access to.</li>
+      <li>One connection per organization.</li>
+      <li>OIDC only. SAML is not supported.</li>
+      <li>If the organization leaves Pro Plus, SSO is turned off. People who have no password get an email explaining how to set one.</li>
+    </ul>
+  </div>
+</DocsLayout>

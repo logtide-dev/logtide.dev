@@ -109,7 +109,7 @@ A region tells you where logs sit. It does not settle everything an auditor will
 
 **Papertrail** remains one of the fastest ways to go from syslog to a live tail. It is expensive per GB, so it works best at small volumes where the bill stays small anyway. See [LogTide vs Papertrail](/vs/papertrail/).
 
-**LogTide Cloud** is for teams that want a fixed monthly number, unlimited users, and detection in the same product: Sigma rules, incidents and MITRE ATT&CK mapping are in every plan, including Free. The same open-source core can be self-hosted if you later want to bring it in-house. The honest limits: it is a younger product with a smaller ecosystem than most of this table, retention above 90 days and volume above 400 GB need a custom plan, per-organization SSO is not available yet, and the quota pause described above is a real trade-off.
+**LogTide Cloud** is for teams that want a fixed monthly number, unlimited users, and detection in the same product: Sigma rules, incidents and MITRE ATT&CK mapping are in every plan, including Free. The same open-source core can be self-hosted if you later want to bring it in-house. The honest limits: it is a younger product with a smaller ecosystem than most of this table, retention above 90 days and volume above 400 GB need a custom plan, per-organization SSO (OIDC) is only on Pro Plus, and the quota pause described above is a real trade-off.
 
 ## How to test before you commit
 
