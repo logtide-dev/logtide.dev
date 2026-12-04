@@ -212,7 +212,7 @@ docker compose --profile metrics up -d
 docker compose --profile logging --profile metrics up -d`}
           />
           <p class="text-sm text-muted-foreground mt-3">
-              Metrics appear in the <strong>Metrics Explorer</strong> under service <code class="bg-muted px-1 rounded">host-system</code>.
+              Metrics appear under <a href="/docs/metrics/" class="text-primary-readable hover:underline">Metrics</a> (service <code class="bg-muted px-1 rounded">host-system</code> in Explore).
               Fluent Bit is included for convenience, but any OTLP-compatible collector works. See the <a href="/integrations/host-monitoring/" class="text-primary-readable hover:underline">Host Monitoring guide</a> for details.
           </p>
       </div>
@@ -536,6 +536,7 @@ API_KEY_SECRET=your_32_character_secret_key_here
                   <p>
                       When using a domain (port 80/443), LogTide assumes a reverse proxy is in place and uses relative URLs (<code class="bg-muted px-1 rounded">/api/</code>).
                       Your reverse proxy <strong>must</strong> route both the frontend and the API, otherwise API calls will fail with 404.
+                      Route <code class="bg-muted px-1 rounded">/mcp</code> to the backend as well if AI agents should reach the <a href="/docs/mcp/">MCP endpoint</a>.
                   </p>
               </CardContent>
           </Card>
@@ -561,6 +562,15 @@ API_KEY_SECRET=your_32_character_secret_key_here
   # Backend API - REQUIRED for relative URLs to work
   location /api/ {
       proxy_pass http://localhost:8080/api/;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  # MCP endpoint for AI agents (LogTide 1.8.0+)
+  location /mcp {
+      proxy_pass http://localhost:8080/mcp;
       proxy_set_header Host $host;
       proxy_set_header X-Real-IP $remote_addr;
       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

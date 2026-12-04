@@ -184,12 +184,13 @@ docker compose restart fluent-bit-metrics
 
 ## Viewing metrics
 
-Metrics appear in the **Metrics Explorer** in the LogTide dashboard (`/dashboard/metrics`). You can:
+Metrics appear under **Metrics** in the LogTide dashboard (`/dashboard/metrics`, LogTide 1.8.0 and later):
 
-- Browse all metric names
-- Filter by service (`host-system` for Fluent Bit, or your custom service name)
-- View time-series charts for any metric
-- Compare metrics across services
+- **Sources** lists every host and service that sends metrics. Metrics that carry the `host.name` resource attribute show up as a host, with CPU, memory, disk and network at a glance and a page with the details
+- **Explore** charts any metric, filters and groups by attributes such as `service.name` (`host-system` for Fluent Bit, or your custom service name) and compares several metrics in one chart
+- **Catalog** lists every metric name with its type, unit and the sources that send it
+
+See [Metrics](/docs/metrics/) for the full guide.
 
 ## Configuration
 

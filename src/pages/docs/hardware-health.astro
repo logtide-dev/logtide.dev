@@ -55,7 +55,7 @@ const th = "py-2 pr-4 font-semibold";
   <p class="text-lg text-muted-foreground mb-8">
     Watch the physical health of your servers from <strong>Monitor → Hardware</strong> (keyboard shortcut <code>g h</code>): SMART data
     from disks, ECC memory errors, temperatures, fans, power supplies and network cards, plus
-    hardware events from the kernel log and the BMC. Since agent 1.1.0 it also sends host resource usage (CPU, memory, disks, network) to the Metrics Explorer. Available since LogTide 1.7.0, open source.
+    hardware events from the kernel log and the BMC. Since agent 1.1.0 it also sends host resource usage (CPU, memory, disks, network), and since LogTide 1.8.0 each host has a page in <a href="/docs/metrics/">Metrics</a> where the Hardware tab sits next to CPU, memory and disks. Available since LogTide 1.7.0, open source.
   </p>
 
   <p class="text-sm text-muted-foreground mb-8">
@@ -86,6 +86,16 @@ const th = "py-2 pr-4 font-semibold";
       LogTide registers each host the first time it sees <code>hw.*</code> metrics from it,
       evaluates it every two minutes and shows the result on <strong>Monitor → Hardware</strong>.
       Nothing else is needed: the agent uses the same project API key as your logs.
+    </p>
+
+    <p>
+      Monitor → Hardware lists every host across the projects in scope with its hardware status,
+      components and findings. Opening a host takes you to the <strong>Hardware</strong> tab of its
+      page in <a href="/docs/metrics/#host-page">Metrics</a>, next to its resources,
+      services, logs and traces. The Metrics host list shows the hardware status too, with tiles to
+      filter by health. With agent 1.2.0 or later the host header shows the operating system (for
+      example <code>Debian GNU/Linux 12 (bookworm)</code>) and the number of logical CPUs; older
+      agents show the kernel version.
     </p>
 
     <div class="grid md:grid-cols-2 gap-4">
@@ -425,7 +435,7 @@ sudo sh -c 'set -a; . /etc/logtide/hw-agent.env; LOGTIDE_HW_DRY_RUN=1 python3 /o
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hw.host.info</code></td><td class="py-2 pr-4">1</td><td class="py-2 pr-4"><code>hw.virtual</code>, <code>hw.vendor</code>, <code>hw.model</code>, <code>os.kernel</code>, <code>agent.version</code></td><td class="py-2">DMI, <code>/proc</code></td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hw.host.info</code></td><td class="py-2 pr-4">1</td><td class="py-2 pr-4"><code>hw.virtual</code>, <code>hw.vendor</code>, <code>hw.model</code>, <code>os.kernel</code>, <code>os.name</code>, <code>os.version</code>, <code>os.description</code> (agent 1.2.0+), <code>agent.version</code></td><td class="py-2">DMI, <code>/proc</code></td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hw.agent.collector.status</code></td><td class="py-2 pr-4">1 / 0</td><td class="py-2 pr-4"><code>collector</code>: smart, edac, hwmon, ipmi, net, thermal, kmsg, sel</td><td class="py-2">Agent</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hw.physical_disk.smart_status</code></td><td class="py-2 pr-4">1 ok / 0 failed</td><td class="py-2 pr-4"><code>device</code>, <code>model</code>, <code>serial</code>, <code>protocol</code> (ata, nvme, scsi)</td><td class="py-2">smartctl</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hw.physical_disk.smart</code></td><td class="py-2 pr-4">raw value</td><td class="py-2 pr-4"><code>smart_attribute</code>: reallocated_sector_count, current_pending_sector, offline_uncorrectable, reported_uncorrect, udma_crc_error_count, command_timeout, reallocated_event_count, power_on_hours</td><td class="py-2">smartctl (ATA)</td></tr>
@@ -446,14 +456,16 @@ sudo sh -c 'set -a; . /etc/logtide/hw-agent.env; LOGTIDE_HW_DRY_RUN=1 python3 /o
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hw.cpu.throttle_count</code></td><td class="py-2 pr-4">count (cumulative)</td><td class="py-2 pr-4"><code>throttle_type</code> (core, package)</td><td class="py-2">sysfs thermal_throttle</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hw.network.errors</code></td><td class="py-2 pr-4">count (cumulative)</td><td class="py-2 pr-4"><code>direction</code> (receive, transmit), <code>error_type</code> (errors, crc, dropped)</td><td class="py-2">sysfs, physical NICs only</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hw.network.carrier_changes</code></td><td class="py-2 pr-4">count (cumulative)</td><td class="py-2 pr-4">-</td><td class="py-2">sysfs</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>system.cpu.logical.count</code></td><td class="py-2 pr-4">{'{cpu}'}</td><td class="py-2 pr-4">-</td><td class="py-2"><code>/sys/devices/system/cpu/online</code>, agent 1.2.0+</td></tr>
           <tr><td class="py-2 pr-4"><code>hw.network.up</code></td><td class="py-2 pr-4">1 / 0</td><td class="py-2 pr-4"><code>speed_mbps</code></td><td class="py-2">sysfs</td></tr>
         </tbody>
       </table>
     </div>
 
     <p class="text-sm text-muted-foreground">
-      The metrics are ordinary OTLP metrics, so you can also chart them in the Metrics Explorer or
-      with a <code>metric_chart</code> panel on a <a href="/docs/dashboards/">custom dashboard</a>.
+      The metrics are ordinary OTLP metrics, so you can also chart them in the
+      <a href="/docs/metrics/#explore">Metrics Explorer</a> or with a metrics panel on a
+      <a href="/docs/dashboards/">custom dashboard</a>.
     </p>
   </div>
 
@@ -465,9 +477,10 @@ sudo sh -c 'set -a; . /etc/logtide/hw-agent.env; LOGTIDE_HW_DRY_RUN=1 python3 /o
     <p>
       Since agent 1.1.0 the <code>system</code> collector also reports how busy the host is, with
       OpenTelemetry <code>system.*</code> names. It is on by default and reads <code>/proc</code>
-      and <code>statvfs</code> through <code>HOST_ROOT</code>. The metrics land in the
-      <strong>Metrics Explorer</strong> under the service <code>logtide-hw-agent</code>, next to the
-      <code>hw.*</code> health signals, and can be charted with <code>metric_chart</code> dashboard panels.
+      and <code>statvfs</code> through <code>HOST_ROOT</code>. They fill the Resources tab
+      of the host page in <a href="/docs/metrics/">Metrics</a> (CPU by state, memory, load, swap,
+      filesystems, disk and network throughput) and the host row in the Metrics sources list, and
+      can be charted in the Explorer or with a metrics panel on a dashboard.
     </p>
 
     <div class="overflow-x-auto">

@@ -1,0 +1,734 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import Card from '../../components/ui/Card.astro';
+import CardContent from '../../components/ui/CardContent.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "What to Send", slug: "what-to-send", depth: 2 },
+  { text: "Sources", slug: "sources", depth: 2 },
+  { text: "Host Page", slug: "host-page", depth: 2 },
+  { text: "Service Page", slug: "service-page", depth: 2 },
+  { text: "Explore", slug: "explore", depth: 2 },
+  { text: "Queries and Filters", slug: "explore-queries", depth: 3 },
+  { text: "Aggregation", slug: "explore-aggregation", depth: 3 },
+  { text: "Top N and Other", slug: "explore-top-n", depth: 3 },
+  { text: "Formulas", slug: "explore-formulas", depth: 3 },
+  { text: "Compare, Refresh and Sharing", slug: "explore-compare", depth: 3 },
+  { text: "Catalog", slug: "catalog", depth: 2 },
+  { text: "Customize a Source View", slug: "customize", depth: 2 },
+  { text: "Metric Alerts", slug: "alerts", depth: 2 },
+  { text: "Units and Semantics", slug: "units-and-semantics", depth: 2 },
+  { text: "Troubleshooting", slug: "troubleshooting", depth: 2 }
+];
+
+const keywords = [
+  "OpenTelemetry metrics",
+  "OTLP metrics explorer",
+  "host monitoring",
+  "service RED metrics",
+  "metric alerts",
+  "histogram percentiles",
+  "self-hosted metrics",
+  "LogTide metrics"
+];
+
+const th = "py-2 pr-4 font-semibold";
+---
+
+<DocsLayout
+  title="Metrics"
+  description="Hosts, services, the metrics explorer, the catalog and metric alerts in LogTide: how OpenTelemetry and hardware agent metrics are organized, queried and alerted on."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:activity" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Metrics</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    Metrics is organized around who sends the data. The <strong>Sources</strong> screen lists every
+    host and service with its health, a host or service page shows its resources and request
+    signals, <strong>Explore</strong> queries any metric grouped the way you need, and the
+    <strong>Catalog</strong> lists everything that is being sent. Rebuilt from scratch in LogTide 1.8.0.
+  </p>
+
+  <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Overview
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Open <strong>Metrics</strong> in the sidebar (keyboard shortcut <code>g m</code>). The page has
+      three views, and all of them follow the project scope and the time range at the top:
+    </p>
+
+    <div class="grid md:grid-cols-3 gap-4">
+      <Card>
+        <CardContent class="pt-4">
+          <div class="flex items-start gap-3">
+            <Icon name="lucide:server" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
+            <div>
+              <h4 class="font-medium mb-1">Sources</h4>
+              <p class="text-sm text-muted-foreground">Every host and service that sends metrics, across all projects of the organization, with status and key signals.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent class="pt-4">
+          <div class="flex items-start gap-3">
+            <Icon name="lucide:line-chart" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
+            <div>
+              <h4 class="font-medium mb-1">Explore</h4>
+              <p class="text-sm text-muted-foreground">Several metrics in one chart, filters, group by, formulas, comparison with an earlier period, and alerts.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent class="pt-4">
+          <div class="flex items-start gap-3">
+            <Icon name="lucide:book-open" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
+            <div>
+              <h4 class="font-medium mb-1">Catalog</h4>
+              <p class="text-sm text-muted-foreground">Every metric with its type, unit, description, attributes and the sources that send it.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+
+    <p>
+      Metrics are no longer averaged across hosts. Every chart can be split by host or by any other
+      resource attribute, so three servers show as three lines instead of one mixed line.
+    </p>
+  </div>
+
+  <h2 id="what-to-send" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    What to Send
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      LogTide receives metrics over OTLP at <code>POST /v1/otlp/metrics</code>, with your project API
+      key in the <code>X-API-Key</code> header. Setup, supported encodings and SDK examples are on the
+      <a href="/docs/opentelemetry/">OpenTelemetry</a> page. Hosts can also be covered without any
+      instrumentation by the <a href="/docs/hardware-health/">hardware agent</a>, which sends
+      <code>system.*</code> resource metrics (CPU, memory, disks, network, load) and
+      <code>hw.*</code> health metrics through the same endpoint.
+    </p>
+
+    <p>Two <strong>resource attributes</strong> decide what shows up on the Sources screen:</p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Resource attribute</th>
+            <th class={th}>Becomes</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>host.name</code></td><td class="py-2 pr-4">A host</td><td class="py-2">Set by the hardware agent. For the OpenTelemetry Collector, the <code>hostmetrics</code> receiver with a resource detection processor sets it.</td></tr>
+          <tr><td class="py-2 pr-4"><code>service.name</code></td><td class="py-2 pr-4">A service</td><td class="py-2">Set by every OpenTelemetry SDK. A service that only sends host-level metrics (<code>system.*</code> or <code>hw.*</code>, like the hardware agent) is not listed as a service.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      One data point can carry both. An application running on a VPS sends <code>service.name</code>
+      for the app and <code>host.name</code> for the machine, and LogTide links the two: the host page
+      lists its services and the service page lists its hosts.
+    </p>
+
+    <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:info" class="w-5 h-5 text-blue-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">Metrics without a host.name</h4>
+          <p class="text-sm text-muted-foreground">
+            Data without <code>host.name</code> and without <code>service.name</code> does not appear
+            on the Sources screen, but the metrics stay available in Explore and in the Catalog.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="sources" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Sources
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The first screen of Metrics lists every source in one table per kind, <strong>Hosts</strong>
+      and <strong>Services</strong>. It covers all projects in the scope bar (every project of the
+      organization when nothing is selected). The worst status sorts first, and every status other than
+      healthy says why.
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Kind</th>
+            <th class="py-2 font-semibold">Columns</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Hosts</td><td class="py-2">Status, host name (with the operating system), Hardware status, CPU, Memory, Disk (the fullest filesystem), Network, Load 5m, CPU trend, Services, Last seen. CPU, memory and disk show a colored meter and a trend.</td></tr>
+          <tr><td class="py-2 pr-4">Services</td><td class="py-2">Status, service name, Requests/s, Errors, p95, Hosts, RED source, Last seen. Requests, errors and p95 come with sparklines.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      On narrow screens some columns (load, trend, services, hosts, RED source) are hidden. The same
+      facts are on the host or service page.
+    </p>
+
+    <h3 id="sources-status" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Status and reasons</h3>
+
+    <p>
+      The status of a host is the worst of its signals. A service is judged on its error rate and on
+      whether it still sends data.
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Status</th>
+            <th class={th}>Rule</th>
+            <th class="py-2 font-semibold">Reason shown</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Critical</td><td class="py-2 pr-4">Host: CPU at 95% or more, memory at 95% or more, fullest disk at 90% or more, or hardware health critical. Service: error rate at 5% or more.</td><td class="py-2">For example "Disk at 93%", "CPU at 97%", "Error rate at 6.2%", "Hardware: ..." with the most severe finding.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Warning</td><td class="py-2 pr-4">Host: CPU or memory at 85% or more, fullest disk at 80% or more, or hardware health warning. Service: error rate at 1% or more.</td><td class="py-2">Same format as above.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Healthy</td><td class="py-2 pr-4">Sending data and no threshold is crossed.</td><td class="py-2">None.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">No data</td><td class="py-2 pr-4">No data point for more than 10 minutes.</td><td class="py-2">"No data for 14 min", in minutes, hours or days.</td></tr>
+          <tr><td class="py-2 pr-4">Unknown</td><td class="py-2 pr-4">A host that sends no CPU, memory or disk metrics and no healthy hardware status, so there is nothing to judge.</td><td class="py-2">"No CPU, memory or disk metrics".</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      The thresholds are fixed. Stale or unknown hardware health never downgrades a host that is
+      sending fresh data. A host that is also a hardware host shows its hardware status in the
+      <strong>Hardware</strong> column, with a <strong>VM</strong> state for virtual machines that have no
+      sensors.
+    </p>
+
+    <h3 id="sources-tiles" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Status tiles and filters</h3>
+
+    <p>
+      The tiles above the tables count the sources of the selected kind: <strong>All</strong>
+      (or <strong>Hosts</strong> or <strong>Services</strong>), <strong>Critical</strong>,
+      <strong>Warning</strong>, <strong>Healthy</strong>, <strong>No data</strong> and, when there is
+      at least one, <strong>Unknown</strong>. Click a tile to filter the tables by that status, click it
+      again to clear. The <strong>All / Hosts / Services</strong> chips pick the kind, and the search box
+      filters by name, operating system or service. The kind and status filters are kept in the URL.
+    </p>
+  </div>
+
+  <h2 id="host-page" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Host Page
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Click a host to open it. The header shows the status and its reason and, from the data the host
+      sends, the operating system, number of CPUs, memory, uptime, agent version and the projects it
+      sends to. With hardware agent 1.2.0 or later the operating system is the pretty name from
+      <code>os-release</code> (for example <code>Debian GNU/Linux 12 (bookworm)</code>) and the CPU
+      count is shown. Older agents show the kernel version. Below the header, tiles show CPU, memory,
+      5 minute load, the fullest disk and network throughput.
+    </p>
+
+    <p>
+      <strong>Open in Explore</strong> opens the source's metrics in the explorer, and
+      <strong>Customize</strong> saves the page as a <a href="#customize">dashboard</a>. The tab is kept
+      in the URL.
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Tab</th>
+            <th class="py-2 font-semibold">Shows</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Resources</td><td class="py-2">CPU by state, memory, load average, swap, filesystems by mountpoint, disk throughput and operations, and network throughput. Panels appear only for metrics the host actually sends.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Hardware</td><td class="py-2">The hardware health view of the host: components, findings, collectors and events. This is the former Monitor → Hardware host page, see <a href="/docs/hardware-health/">Hardware Health</a>. A host without hardware data shows how to install the agent.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Services</td><td class="py-2">The services running on the host.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Logs</td><td class="py-2">Logs of the host.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Traces</td><td class="py-2">Requests, errors and p95 of the entry spans that carry this host as <code>host.name</code>.</td></tr>
+          <tr><td class="py-2 pr-4">Metrics (n)</td><td class="py-2">A link to the Catalog filtered on this host, with the number of metrics it sends.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Hardware Health keeps its place in the navigation: <strong>Monitor → Hardware</strong> still lists
+      every host with its hardware status, components and findings, now across all projects in scope,
+      and a host there opens the Hardware tab of its page in Metrics.
+    </p>
+  </div>
+
+  <h2 id="service-page" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Service Page
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The service page has the same header, and tiles for requests, errors, p95 latency, hosts and the
+      number of metrics. Its tabs are <strong>Overview</strong> (requests, errors and latency charts,
+      plus the service's other metrics), <strong>Hosts</strong> (the hosts it runs on),
+      <strong>Logs</strong>, <strong>Traces</strong>, and the <strong>Metrics (n)</strong> link to the
+      Catalog.
+    </p>
+
+    <h3 id="service-red" class="text-lg font-semibold mb-3 scroll-mt-24">Where requests, errors and p95 come from</h3>
+
+    <p>
+      The three RED signals (requests per second, error rate, p95 duration) are computed from one of two
+      places, and the <strong>RED source</strong> column says which one:
+    </p>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>
+        <strong>From traces.</strong> When the service has spans in the time window, the signals come from
+        its entry spans (server and consumer spans, one per handled request). The error rate is the share of
+        entry spans with an error.
+      </li>
+      <li>
+        <strong>From HTTP metrics.</strong> Without spans, the signals come from the
+        <code>http.server.request.duration</code> histogram, or the older
+        <code>http.server.duration</code>. Requests per second is the rate of the histogram count, p95 is
+        its 95th percentile, and the error rate is the share of requests with a status code of 500 or more
+        (<code>http.response.status_code</code>, or the older <code>http.status_code</code>).
+      </li>
+    </ul>
+
+    <p class="text-sm text-muted-foreground">
+      A service with neither shows "No request data" and a hint to send traces or HTTP server metrics. Its
+      other metrics are still available.
+    </p>
+  </div>
+
+  <h2 id="explore" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Explore
+  </h2>
+
+  <div class="mb-8 space-y-6">
+    <p>
+      Explore queries any metric from any source. Pick a metric to start, or open the Catalog to see
+      what is available. The help button next to the query builder lists the pieces of a query.
+    </p>
+
+    <div>
+      <h3 id="explore-queries" class="text-lg font-semibold mb-3 scroll-mt-24">Queries and Filters</h3>
+
+      <div class="space-y-4">
+        <p>
+          A chart holds up to <strong>6 queries</strong>, lettered <strong>A to F</strong> (use
+          <strong>Add query</strong>). Each query reads one metric, and the queries draw in the same chart.
+          Every query has an optional label, can be hidden (it is still computed, which is useful for
+          formulas), and can be removed.
+        </p>
+
+        <p>
+          A query can be narrowed with up to <strong>10 filters</strong> and split with up to
+          <strong>3 group by</strong> attributes. Attributes come in two kinds, and the editor asks which one
+          you mean:
+        </p>
+
+        <ul class="list-disc list-inside space-y-2 ml-2">
+          <li>
+            <strong>Source</strong> attributes are the resource attributes: who sent the data, such as
+            <code>host.name</code>, <code>service.name</code> or <code>k8s.pod.name</code>.
+          </li>
+          <li>
+            <strong>Data point</strong> attributes describe the value itself: the CPU state, a mountpoint,
+            an HTTP route or status code.
+          </li>
+        </ul>
+
+        <p>
+          Keys are literal, so <code>host.name</code> is one key and not a path. The filter operators are
+          <em>is</em>, <em>is not</em>, <em>is one of</em>, <em>is not one of</em>, <em>exists</em>,
+          <em>does not exist</em>, <em>&gt;=</em> and <em>&lt;</em>. The negative operators also match data
+          points that do not have the attribute at all. When a metric has no group by yet, suggestions under
+          the query offer one-click breakdowns by the attributes it carries.
+        </p>
+
+        <p>
+          When you group by a source attribute (<code>host.name</code>, <code>service.name</code>,
+          <code>service.instance.id</code>, or any <code>container.*</code> or <code>k8s.*</code> key), the
+          chart switches to <strong>Split</strong> by default: one small chart per source, on a shared y axis.
+          Other groupings default to <strong>Lines</strong>. The display toggle also offers
+          <strong>Area</strong>, <strong>Bars</strong>, <strong>Stat</strong> (the last value per series) and
+          <strong>Table</strong> (min, avg, max and last per series). Your choice sticks.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <h3 id="explore-aggregation" class="text-lg font-semibold mb-3 scroll-mt-24">Time and space aggregation</h3>
+
+      <div class="space-y-4">
+        <p>An aggregation happens in two steps, and you can set both:</p>
+
+        <ul class="list-disc list-inside space-y-2 ml-2">
+          <li>
+            <strong>Time aggregation</strong> combines the points of one series inside each interval:
+            <code>avg</code>, <code>sum</code>, <code>min</code>, <code>max</code>, <code>count</code>,
+            <code>last</code>, <code>rate</code> (per second change of a counter), and the percentiles
+            <code>p50</code>, <code>p95</code>, <code>p99</code> (for histograms).
+          </li>
+          <li>
+            <strong>Space aggregation</strong> combines the series that end up in the same group:
+            <code>avg</code>, <code>sum</code>, <code>min</code> or <code>max</code>. It is under
+            <strong>More options</strong> of the query, labelled <strong>Combine series with</strong>.
+          </li>
+        </ul>
+
+        <p>
+          The default space aggregation follows the time aggregation: <code>sum</code> for sum, count and
+          rate, <code>min</code> for min, <code>max</code> for max and the percentiles, and
+          <code>avg</code> otherwise. So the network rate of a host is the sum of its interfaces, while the
+          fullest disk is the max of its mountpoints.
+        </p>
+
+        <p>
+          The <strong>Interval</strong> is <strong>Auto</strong> by default, which picks 1 minute, 5 minutes,
+          15 minutes, 1 hour, 6 hours or 1 day to give roughly 60 to 120 points. An interval that would give
+          too many points for the range falls back to Auto, with a warning.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <h3 id="explore-top-n" class="text-lg font-semibold mb-3 scroll-mt-24">Top N and Other</h3>
+
+      <div class="space-y-4">
+        <p>
+          A grouped query keeps the <strong>top N</strong> series by average value, 10 by default and 50 at
+          most (the <strong>Top N</strong> field of the query). The remaining series are folded into one
+          series named <strong>Other</strong>, combined with the query's space aggregation. The result shows
+          how many series there were before the cut.
+        </p>
+
+        <p>
+          If a query produces too many raw series, LogTide aggregates it in one step instead and adds a
+          warning to the result. Narrow the query with a filter or a more specific group by if you see it.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <h3 id="explore-formulas" class="text-lg font-semibold mb-3 scroll-mt-24">Formulas</h3>
+
+      <div class="space-y-4">
+        <p>
+          <strong>Add formula</strong> (up to 4, named F1 to F4) combines queries with numbers, the query
+          letters, <code>+ - * /</code> and parentheses. Series are joined on identical group labels, and a
+          single ungrouped operand is applied to every series of the other one. A missing operand or a
+          division by zero gives no value for that point.
+        </p>
+
+        <p>
+          For example, the share of failed requests per service, with query A as the request rate of
+          <code>http.server.request.duration</code> filtered on <code>http.response.status_code &gt;= 500</code>
+          and query B as the same metric without the filter, both grouped by <code>service.name</code>:
+        </p>
+
+        <Code
+          lang="text"
+          theme="one-dark-pro"
+          code={`A / B * 100`}
+        />
+
+        <p class="text-sm text-muted-foreground">
+          A formula keeps a unit only when every operand has the same one. Hide A and B to chart only the
+          result. A formula can be hidden, labelled and used by an alert like any query.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <h3 id="explore-compare" class="text-lg font-semibold mb-3 scroll-mt-24">Compare, refresh and sharing</h3>
+
+      <ul class="list-disc list-inside space-y-2 ml-2">
+        <li>
+          <strong>Compare to</strong>: <em>No comparison</em>, <em>Previous hour</em>, <em>Previous day</em> or
+          <em>Previous week</em>. The earlier period is drawn as a dashed copy of each visible series, shifted
+          onto the current window.
+        </li>
+        <li>
+          <strong>Auto refresh</strong> next to the refresh button: Off, 30s, 1m or 5m. It is off by default.
+
+        </li>
+        <li>
+          <strong>Copy link</strong> copies a URL that holds the whole query, including filters, formulas and
+          display, and the project scope. Anyone with access to the project opens the same
+          chart.
+        </li>
+        <li>
+          <strong>Add to dashboard</strong> saves the query as a metrics panel of a dashboard, see
+          <a href="/docs/dashboards/">Custom Dashboards</a>.
+        </li>
+        <li>
+          <strong>Create alert</strong> turns the query into an alert rule, see <a href="#alerts">Metric Alerts</a>.
+        </li>
+        <li>Clicking a series in the chart drills down into that series.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="catalog" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Catalog
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The Catalog lists every metric your sources send, one row each, with its <strong>Name</strong>,
+      <strong>Type</strong> (gauge, sum, histogram, exponential histogram or summary), <strong>Unit</strong>,
+      <strong>Projects</strong>, <strong>Last seen</strong> and <strong>Description</strong>. Search by name,
+      filter by name prefix (<code>system</code>, <code>http</code>, <code>hw</code> and so on), or arrive
+      from the <strong>Metrics (n)</strong> link of a host or service to see only that source's metrics.
+    </p>
+
+    <p>Select a metric to open its details:</p>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>The type, unit, whether a sum is monotonic, the projects that send it, and when it was first and last seen.</li>
+      <li><strong>Resource attributes</strong> and <strong>Metric attributes</strong> with sample values. These are the keys you can filter and group by in Explore.</li>
+      <li><strong>Sources</strong> that send the metric.</li>
+      <li><strong>Used in dashboards</strong>, the dashboards whose panels read it.</li>
+    </ul>
+
+    <p class="text-sm text-muted-foreground">
+      From the details you can open the metric in Explore. The catalog is filled as metrics arrive, so a
+      new metric shows up shortly after its first batch.
+    </p>
+  </div>
+
+  <h2 id="customize" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Customize a Source View
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The Resources tab of a host and the Overview tab of a service are built from the same panels as a
+      <a href="/docs/dashboards/">custom dashboard</a>. The <strong>Customize</strong> button in the page
+      header saves that view as a real dashboard with one click and opens it:
+    </p>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>It keeps every panel that applies to the source, so panels for metrics the source does not send are left out.</li>
+      <li>It gets a <strong>host</strong> or <strong>service</strong> selector at the top, set to the source you came from. The selection is stored in the URL, so a link opens the same host.</li>
+      <li>The dashboard is yours to edit: rearrange panels, change queries, and add panels from any other source. An app and its VPS can share one page.</li>
+    </ul>
+
+    <p>
+      Dashboards also support a <strong>project</strong> variable that scopes every panel reading all
+      projects, and the <strong>metrics</strong> panel, which runs any Explore query across several
+      projects and shows a live preview while you edit it. Existing metric chart and metric stat panels are
+      converted to metrics panels automatically. Customizing counts toward the custom dashboard limit of
+      your organization, see <a href="/docs/usage-metering/">Usage &amp; Metering</a>.
+    </p>
+  </div>
+
+  <h2 id="alerts" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Metric Alerts
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      A metric alert watches the result of an Explore query. Build the query, click
+      <strong>Create alert</strong>, and fill in the dialog. The dialog is prefilled from the query: the
+      name, a starting threshold from the current data and, when the query has several queries or formulas,
+      a <strong>Watch</strong> selector to pick the one the rule follows. A chart of the last hour with the
+      threshold line shows what the rule would see.
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Field</th>
+            <th class="py-2 font-semibold">Meaning</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Condition and threshold</td><td class="py-2">Above or below a number, in the unit of the metric (for example percent, bytes or milliseconds). The comparison is strict.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Window</td><td class="py-2">Last 1 minute, 5 minutes, 15 minutes or 1 hour. The value that is compared is the average of the complete one-minute buckets in the window, using the aggregation of the query inside each bucket.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">For (checks in a row)</td><td class="py-2">1 to 10. The alert fires after the condition holds for this many consecutive checks, and resolves on the first check where it does not. Checks run every minute.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Severity</td><td class="py-2">The severity of the alert and of its incident.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Re-notify while firing</td><td class="py-2">Never, or every 15 minutes, 30 minutes, 1 hour, 4 hours or 1 day.</td></tr>
+          <tr><td class="py-2 pr-4">Notification channels</td><td class="py-2">The channels that receive the alert, as for any other alert rule.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="alerts-groups" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Per group</h3>
+
+    <p>
+      When the query is grouped, the condition applies to each group separately and each firing group is its
+      own alert instance, labelled with its group. All groups of the query are evaluated before any ranking,
+      so a breaching host is never hidden by the top N cut. A rule tracks at most 50 groups: when more are
+      breaching, the most extreme ones (highest for <em>above</em>, lowest for <em>below</em>) get an
+      instance. There is one incident per rule, named after the firing groups and resolved when the last
+      group resolves. The incident shows the groups, their values and a chart.
+    </p>
+
+    <h3 id="alerts-no-data" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">When there is no data</h3>
+
+    <p>
+      A check where a group has no data is neither a breach nor a recovery. The alert keeps its state and
+      nothing is sent. Data coming back resets the count. If a group sends nothing for at least
+      <strong>10 checks in a row and at least one hour</strong>, a firing alert is resolved with the reason
+      "no data", and one that was only counting breaches is cleared. To be told when a machine stops sending,
+      use a heartbeat monitor instead, as described in <a href="/docs/hardware-health/#limits">Hardware Health</a>.
+    </p>
+
+    <h3 id="alerts-lifecycle" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Same lifecycle as other alerts</h3>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Metric rules appear on the <strong>Alerts</strong> page with a <strong>Metric</strong> badge and a summary, and can be edited or copied.</li>
+      <li>Notifications, incidents, snooze, re-notify and webhooks work as for the other alert rules.</li>
+      <li>A metric rule counts toward the alert rule limit of your organization, see <a href="/docs/usage-metering/">Usage &amp; Metering</a>.</li>
+    </ul>
+  </div>
+
+  <h2 id="units-and-semantics" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Units and Semantics
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <h3 id="units" class="text-lg font-semibold mb-3 scroll-mt-24">Units</h3>
+
+    <p>
+      The unit and description a metric is sent with over OTLP are stored in the Catalog and used
+      everywhere: axes, legends, tables, tiles and alert thresholds format bytes, byte rates, durations,
+      temperatures, percentages and ratios accordingly. Units are UCUM-like strings such as <code>By</code>,
+      <code>By/s</code>, <code>s</code>, <code>ms</code>, <code>%</code>, <code>1</code> and <code>Cel</code>.
+      An unknown unit is shown as sent. If the same metric name arrives with different units from different
+      projects, the first non-empty one is used.
+    </p>
+
+    <h3 id="histograms" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Histograms</h3>
+
+    <p>
+      For histogram metrics, percentiles, averages, counts and rates are computed from the bucket counts,
+      not from the running sum. The percentile is interpolated inside the bucket that holds the rank, so its
+      precision is that of the bucket bounds your SDK uses. The overflow bucket reads as its lower bound.
+      Space aggregation merges the histograms of the series in a group before the percentile is taken.
+    </p>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>
+        <strong>Cumulative histograms</strong> are turned into per-interval deltas. A drop in the counts is
+        treated as a counter reset, and the new snapshot is used as the delta.
+      </li>
+      <li>
+        <strong>Delta histograms</strong> are summed per interval.
+      </li>
+      <li>
+        <strong>Exponential histograms</strong> are converted to a fixed bucket grid when they are received.
+        Negative values are folded into the lowest bucket and read as 0 in percentiles.
+      </li>
+    </ul>
+
+    <h3 id="temporality" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Counters and temporality</h3>
+
+    <p>
+      LogTide reads the OTLP aggregation temporality of sums and histograms. A <strong>cumulative</strong>
+      counter becomes a rate from the difference between consecutive points, divided by the seconds between
+      them. A negative difference is a counter reset (a restart), and the new value is used as the increase,
+      so a restart does not show as a negative rate. A <strong>delta</strong> counter is summed per interval
+      and divided by the interval length. When the temporality is not known, a monotonic sum is read as
+      cumulative and any other sum as delta.
+    </p>
+
+    <p class="text-sm text-muted-foreground">
+      Use the <code>rate</code> aggregation on counters such as requests, bytes or errors. The first point of
+      a cumulative series has no rate, because there is nothing to subtract yet.
+    </p>
+  </div>
+
+  <h2 id="troubleshooting" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Troubleshooting
+  </h2>
+
+  <div class="mb-8 space-y-6">
+    <div>
+      <h3 class="text-lg font-semibold mb-2 scroll-mt-24">No hosts show up</h3>
+      <ol class="list-decimal list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+        <li>Hosts are listed by the resource attribute <code>host.name</code>. Check in Explore, grouping a metric by <strong>Source</strong> attribute <code>host.name</code>, that the value is there.</li>
+        <li>Check the scope bar and the time range. Only the selected projects and a window that contains data are listed.</li>
+        <li>For the hardware agent, run it once in the foreground as described in <a href="/docs/hardware-health/#verify">Hardware Health</a> and read its output. A 401 means the API key is wrong.</li>
+        <li>Allow a minute or two after the first batch.</li>
+      </ol>
+    </div>
+
+    <div>
+      <h3 class="text-lg font-semibold mb-2 scroll-mt-24">A service is missing or shows no request data</h3>
+      <p class="text-sm text-muted-foreground">
+        Services are listed by <code>service.name</code>. A service that only sends <code>system.*</code> or
+        <code>hw.*</code> metrics is treated as an agent and is not listed. For requests, errors and p95, send
+        traces from the service or HTTP server metrics
+        (<code>http.server.request.duration</code>), see <a href="#service-red">above</a>.
+      </p>
+    </div>
+
+    <div>
+      <h3 class="text-lg font-semibold mb-2 scroll-mt-24">Everything is averaged into one line</h3>
+      <p class="text-sm text-muted-foreground">
+        A query without a group by returns one series for the whole query. Add a <strong>Group by</strong> on
+        the <strong>Source</strong> attribute <code>host.name</code> or <code>service.name</code>, or click one
+        of the suggested breakdowns. Check the <strong>Combine series with</strong> setting too: it decides
+        whether the series of a group are averaged, summed, or reduced to their min or max.
+      </p>
+    </div>
+
+    <div>
+      <h3 class="text-lg font-semibold mb-2 scroll-mt-24">Units are missing</h3>
+      <p class="text-sm text-muted-foreground">
+        The unit comes from the OTLP metric definition, so an SDK or collector that sends no unit gives a plain
+        number. Set the unit in the instrumentation. The Catalog shows what was received. A metric that was sent
+        before 1.8.0 has no unit until it arrives again with one.
+      </p>
+    </div>
+
+    <div>
+      <h3 class="text-lg font-semibold mb-2 scroll-mt-24">A percentile looks too coarse</h3>
+      <p class="text-sm text-muted-foreground">
+        Percentiles of a histogram are interpolated inside its buckets. If the values fall into a few wide
+        buckets, configure finer explicit bucket bounds in the SDK, or use exponential histograms.
+      </p>
+    </div>
+  </div>
+
+  <div class="border-t border-border pt-6 mt-8">
+    <p class="text-sm text-muted-foreground">
+      Related: <a href="/docs/opentelemetry/" class="text-primary-readable hover:underline">OpenTelemetry</a>,
+      <a href="/docs/hardware-health/" class="text-primary-readable hover:underline">Hardware Health</a>,
+      <a href="/docs/dashboards/" class="text-primary-readable hover:underline">Custom Dashboards</a>,
+      <a href="/docs/usage-metering/" class="text-primary-readable hover:underline">Usage &amp; Metering</a>.
+    </p>
+  </div>
+</DocsLayout>

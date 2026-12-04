@@ -1,0 +1,712 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import Card from '../../components/ui/Card.astro';
+import CardContent from '../../components/ui/CardContent.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Credentials", slug: "credentials", depth: 2 },
+  { text: "Connecting a Client", slug: "connecting-a-client", depth: 2 },
+  { text: "Self-Hosting Notes", slug: "self-hosting-notes", depth: 2 },
+  { text: "Tools Reference", slug: "tools-reference", depth: 2 },
+  { text: "Writes", slug: "writes", depth: 2 },
+  { text: "Privacy and Limits", slug: "privacy-and-limits", depth: 2 },
+  { text: "Troubleshooting", slug: "troubleshooting", depth: 2 }
+];
+
+const keywords = [
+  "LogTide MCP",
+  "Model Context Protocol logs",
+  "MCP server for logs",
+  "AI agent log search",
+  "Claude Code MCP observability",
+  "Cursor MCP logs",
+  "LogTide access tokens",
+  "self-hosted MCP endpoint"
+];
+---
+
+<DocsLayout
+  title="MCP Endpoint for AI Agents"
+  description="Connect AI agents to LogTide over the Model Context Protocol: access tokens, Claude Code and Cursor setup, the tool reference, write access, privacy rules and limits."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:bot" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">MCP Endpoint for AI Agents</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    LogTide serves a <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer">Model Context Protocol</a>
+    endpoint, so an AI agent such as Claude Code or Cursor can search logs, follow traces, query
+    metrics, check alerts and triage errors and incidents. When you allow it, the agent can also act
+    on them. The endpoint is part of the backend: there is nothing extra to deploy.
+  </p>
+
+  <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Overview
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The endpoint is <code>POST /mcp</code> on your API origin. It uses the MCP Streamable HTTP
+      transport in stateless mode: there is no session id and responses are JSON, so it works behind
+      several backend replicas. <code>GET /mcp</code> and <code>DELETE /mcp</code> answer
+      <code>405</code> with <code>Allow: POST</code>.
+    </p>
+
+    <p>Things you can ask an agent to do:</p>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li>Find the errors in the <code>api</code> service from the last hour and show the logs around the worst one.</li>
+      <li>Follow a trace by id, with the logs that carry the same trace id.</li>
+      <li>Chart a metric, group it by a label and compare it with the previous window.</li>
+      <li>List the alert rules that fired this week and which channels they notify.</li>
+      <li>Triage error groups and security incidents, then resolve, assign or comment on them.</li>
+      <li>Wait for a log to appear while you reproduce a bug, then read it.</li>
+    </ul>
+
+    <div class="grid gap-4 md:grid-cols-3">
+      <Card>
+        <CardContent class="pt-4">
+          <div class="flex items-start gap-3">
+            <Icon name="lucide:eye" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
+            <div>
+              <h4 class="font-medium mb-1">Read-only by default</h4>
+              <p class="text-sm text-muted-foreground">Write tools exist for five data kinds and only appear when the token creator turned writing on for that kind.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent class="pt-4">
+          <div class="flex items-start gap-3">
+            <Icon name="lucide:trash-2" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
+            <div>
+              <h4 class="font-medium mb-1">Nothing is deleted</h4>
+              <p class="text-sm text-muted-foreground">No tool deletes anything, whatever the credential.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent class="pt-4">
+          <div class="flex items-start gap-3">
+            <Icon name="lucide:database" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
+            <div>
+              <h4 class="font-medium mb-1">Every storage engine</h4>
+              <p class="text-sm text-muted-foreground">The tools call the same query services as the dashboard, so they work on TimescaleDB, ClickHouse and MongoDB.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  </div>
+
+  <h2 id="credentials" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Credentials
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Send the credential as <code>Authorization: Bearer &lt;credential&gt;</code> or as
+      <code>X-API-Key: &lt;credential&gt;</code>. A user session token is not accepted on
+      <code>/mcp</code>, and the endpoint always requires a key or token, also when authentication
+      is disabled.
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Credential</th>
+            <th class="py-2 pr-4 font-semibold">Format</th>
+            <th class="py-2 font-semibold">Reach</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Access token</td><td class="py-2 pr-4"><code>lta_</code> + 64 hex</td><td class="py-2">The projects, data kinds and write grants chosen when it was created.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Project API key, type <code>full</code></td><td class="py-2 pr-4"><code>lp_</code> + 64 hex</td><td class="py-2">Its project: logs, traces, metrics and alerts, read only.</td></tr>
+          <tr><td class="py-2 pr-4">Project API key, type <code>write</code></td><td class="py-2 pr-4"><code>lp_</code> + 64 hex</td><td class="py-2">Rejected with <code>403</code>. Ingest-only keys cannot read.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="access-tokens" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Access tokens</h3>
+
+    <p>
+      An access token is an MCP-only credential: it does not authenticate the REST API. It has an
+      owner, a set of data kinds, a set of projects and an optional expiry.
+    </p>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li>
+        <strong>Organization token.</strong> Created by owners and admins in
+        <strong>Settings &gt; Access tokens</strong>. It belongs to the organization, so it keeps
+        working when its creator leaves.
+      </li>
+      <li>
+        <strong>Personal token.</strong> Created by any user in
+        <strong>Settings &gt; Account &gt; Access tokens</strong>. It acts with the access the user
+        has right now, and becomes invalid if the user is disabled or deleted.
+      </li>
+      <li>
+        <strong>Data kinds.</strong> Logs, Traces, Alerts, Metrics, Security, Errors, Monitoring,
+        Dashboards and Sessions. In the create dialog each kind is set to <strong>Off</strong>,
+        <strong>Read</strong> or <strong>Read and write</strong>. Only Alerts, Security, Errors,
+        Monitoring and Dashboards can be set to Read and write.
+      </li>
+      <li>
+        <strong>Projects.</strong> A selection of projects, or all projects, which includes projects
+        created later.
+      </li>
+      <li>
+        <strong>Expiry.</strong> Never, 30 days, 90 days or 1 year.
+      </li>
+    </ul>
+
+    <p>
+      The token starts with <code>lta_</code> and is shown once, right after creation. It cannot be
+      retrieved afterwards, so copy it then. Write grants are fixed at creation: to change them,
+      create a new token and revoke the old one. Tokens that existed before write grants were
+      introduced stay read-only.
+    </p>
+
+    <p>
+      To revoke a token, use the revoke button in the token list. Revocation and expiry take effect
+      immediately. Personal tokens are not revoked by signing out of all sessions or by a password
+      reset, which only end user sessions: revoke them from the account settings. Creating and
+      revoking tokens is written to the audit log.
+    </p>
+
+    <p>The projects a token reaches are resolved on every request:</p>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li>An organization token reaches the selected projects that still belong to the organization, or all of its non-deleted projects.</li>
+      <li>A personal token reaches the selected projects (or every project of every organization the user belongs to), limited to what the user can access right now.</li>
+      <li>Soft-deleted projects are never reachable.</li>
+    </ul>
+
+    <h3 id="project-api-keys" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Project API keys</h3>
+
+    <p>
+      A project API key of type <code>full</code> also works on <code>/mcp</code>. It reads logs,
+      traces, metrics and alerts of its own project and never writes. It cannot read the other data
+      kinds (security, errors, monitoring, dashboards, sessions): use an access token for those. API
+      key origin and IP allowlists apply on <code>/mcp</code> exactly as on the rest of the API. See
+      <a href="/docs/api/">API Reference</a> for how API keys are created and used.
+    </p>
+
+    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:alert-triangle" class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">Grant only what the agent needs</h4>
+          <p class="text-sm text-muted-foreground">
+            A data kind gives access to everything that kind's tools return for the selected
+            projects, including log lines attached to error groups and detections. Pick the
+            kinds and projects the agent actually needs, and prefer a short expiry.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="connecting-a-client" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Connecting a Client
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Use <code>https://api.logtide.dev/mcp</code> for LogTide Cloud and
+      <code>https://&lt;your-backend&gt;/mcp</code> for a self-hosted install. After you create an
+      access token, the dashboard shows the same configuration snippet with your instance URL.
+    </p>
+
+    <h3 id="claude-code" class="text-lg font-semibold mb-3 scroll-mt-24">Claude Code</h3>
+
+    <Code
+      lang="bash"
+      theme="one-dark-pro"
+      code={`claude mcp add --transport http logtide https://api.logtide.dev/mcp \\
+  --header "Authorization: Bearer lta_..."`}
+    />
+
+    <h3 id="cursor-and-others" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Cursor and other clients</h3>
+
+    <p>
+      Clients that read an <code>mcpServers</code> JSON file (Cursor and
+      similar) use the same entry. Put it in the client's MCP configuration
+      file:
+    </p>
+
+    <Code
+      lang="json"
+      theme="one-dark-pro"
+      code={`{
+  "mcpServers": {
+    "logtide": {
+      "type": "http",
+      "url": "https://api.logtide.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer lta_..."
+      }
+    }
+  }
+}`}
+    />
+
+    <p>
+      For a self-hosted install, replace the URL with <code>https://&lt;your-backend&gt;/mcp</code>.
+      Any client that supports MCP Streamable HTTP with custom headers can connect the same way.
+    </p>
+
+    <h3 id="header-formats" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Header formats</h3>
+
+    <p>Both headers accept an access token or a project API key:</p>
+
+    <Code
+      lang="http"
+      theme="one-dark-pro"
+      code={`Authorization: Bearer lta_...
+Authorization: Bearer lp_...
+X-API-Key: lp_...`}
+    />
+  </div>
+
+  <h2 id="self-hosting-notes" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Self-Hosting Notes
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      <code>/mcp</code> is served by the backend, not the frontend. If the frontend and the API share
+      one origin behind a reverse proxy, route <code>/mcp</code> to the backend the same way as
+      <code>/api</code>. The bundled <code>docker/docker-compose.traefik.yml</code> already does.
+    </p>
+
+    <p>
+      Organization access tokens are counted by the <code>access_tokens.max</code> capability, which
+      is unlimited unless you configure an entitlement. See
+      <a href="/docs/usage-metering/">Usage &amp; Metering</a>.
+    </p>
+
+    <p>
+      The write rate limit and the <code>wait_for_logs</code> concurrency limit are kept in the
+      memory of each backend process, because the endpoint is stateless and Redis is optional. With
+      several replicas the effective limit is the documented number times the number of replicas.
+    </p>
+  </div>
+
+  <h2 id="tools-reference" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Tools Reference
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The tool list a client sees depends on the credential. A data kind the credential does not
+      have hides that kind's tools, and a kind it cannot write hides that kind's write tools. Every
+      tool declares <code>readOnlyHint</code>, true for reads and false for writes. Results are JSON
+      text. A tool failure (unknown project, bad argument, missing data kind or write grant, invalid
+      query, rate limit) comes back as a tool result with <code>isError: true</code>, not as a
+      protocol error. Unexpected failures are reported as <code>Internal error</code> without
+      details.
+    </p>
+
+    <h3 id="choosing-the-project" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Choosing the project</h3>
+
+    <p>
+      Tools that read project data take <code>projectId</code>. It is optional when the credential
+      reaches exactly one project and required otherwise. A project that does not exist and one
+      outside the credential give the same <code>Project not found or not accessible</code> error.
+      Tools on organization-level objects (channels, members, saved searches, detection packs) take
+      <code>organizationId</code>, optional when the credential reaches exactly one organization.
+      Single-item tools such as <code>get_log</code> or <code>get_incident</code> check the item's
+      organization and project against the credential.
+    </p>
+
+    <p>
+      Time ranges (<code>from</code>, <code>to</code>) are ISO 8601 with an offset. Tools with both
+      cap the range at 31 days and require <code>from</code> before <code>to</code>. When
+      <code>from</code> is omitted the default window is the last hour for logs, traces and metrics,
+      and the last 24 hours for sessions, web vitals, detections and the security overview.
+      <code>list_error_groups</code> has no default window. Single-item reads are not limited by the
+      window.
+    </p>
+
+    <h3 id="tools-general" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Start here</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_projects</code></td><td class="py-2 pr-4">Returns <code>projects</code>, <code>dataKinds</code> (what the credential can read) and <code>writableDataKinds</code> (what it can also change). Call this first.</td><td class="py-2">Read, any credential</td></tr>
+          <tr><td class="py-2 pr-4"><code>list_members</code></td><td class="py-2 pr-4">Id, display name and role of the organization's members, so an agent can assign work. Account emails are not returned.</td><td class="py-2">Read, any credential with a write grant</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="tools-logs" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Logs</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>search_logs</code></td><td class="py-2 pr-4">Searches logs, newest first. <code>query</code> uses the LogTide query language (for example <code>error AND service:api</code>). <code>limit</code> 1 to 200 (default 50), <code>cursor</code> paging.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_log</code></td><td class="py-2 pr-4">The full record, never shortened.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_log_context</code></td><td class="py-2 pr-4">Neighbouring logs. <code>before</code> and <code>after</code> 0 to 50, default 10 each.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_services</code></td><td class="py-2 pr-4">Service names that wrote logs in the range.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>top_errors</code></td><td class="py-2 pr-4">Most frequent error and critical messages, with counts.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>wait_for_logs</code></td><td class="py-2 pr-4">Waits for new logs matching <code>service</code>, <code>level</code> and <code>q</code>. See the limits below.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>find_correlated_logs</code></td><td class="py-2 pr-4">Logs that share an identifier value (request id, user id, trace id) within <code>windowMinutes</code> of a reference time.</td><td class="py-2">Read</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      <code>level</code> values are <code>debug</code>, <code>info</code>, <code>warn</code>,
+      <code>error</code> and <code>critical</code>. <code>wait_for_logs</code> waits up to
+      <code>timeoutSeconds</code> (1 to 30, default 10) and returns at most <code>limit</code> logs
+      (1 to 50, default 20), or <code>{'{'} logs: [], timedOut: true {'}'}</code>. It returns shortly
+      after the first match, collecting up to half a second more to batch a burst, and only returns
+      logs ingested after the call started. It listens for live notifications. When those are not
+      available it polls every two seconds and filters on the log timestamp, so a log shipped with a
+      timestamp older than the start of the call can be missed in that mode.
+    </p>
+
+    <h3 id="tools-traces" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Traces</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>search_traces</code></td><td class="py-2 pr-4">Filters <code>service</code>, <code>errorsOnly</code>, <code>minDurationMs</code>. <code>limit</code> 1 to 100 (default 20), <code>offset</code> 0 to 1000. Durations are in milliseconds.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>get_trace</code></td><td class="py-2 pr-4">The trace and its spans, at most 500 (<code>spanCount</code> is the total, <code>spansTruncated</code> says whether spans were left out). With <code>includeLogs</code> and the Logs data kind it also returns the logs carrying the trace id.</td><td class="py-2">Read</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="tools-metrics" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Metrics</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_metrics</code></td><td class="py-2 pr-4">Metric names a project received in the range, with their type. Optional <code>search</code>.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_metric_labels</code></td><td class="py-2 pr-4">Label keys of a metric, or the values of one key (<code>labelKey</code>).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>query_metric</code></td><td class="py-2 pr-4">Aggregates one metric (<code>avg</code>, <code>sum</code>, <code>rate</code>, ...) into series. The bucket size is chosen automatically. Optional <code>groupBy</code> (up to 2 keys) and label <code>filters</code>. At most 20 series and 300 points per series, and <code>truncated</code> says when something was cut.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>metrics_overview</code></td><td class="py-2 pr-4">Per service, each metric with its latest, average, minimum and maximum value and point count over the range.</td><td class="py-2">Read</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="tools-alerts" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Alerts</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_alert_rules</code></td><td class="py-2 pr-4">Rules of the project plus organization-wide rules of its organization. Without <code>projectId</code>, every reachable project. Each rule lists its notification channels (id, name, type).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_alert_history</code></td><td class="py-2 pr-4">Firings, newest first. <code>ruleId</code>, <code>limit</code> 1 to 100, <code>offset</code> 0 to 1000.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_notification_channels</code></td><td class="py-2 pr-4">Id, name, type and enabled flag of the organization's channels. Nothing from the channel configuration. Available with the Alerts kind, or with write on Security (<code>enable_detection_pack</code> needs channel ids).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_alert_rule</code></td><td class="py-2 pr-4">Creates a log threshold, rate-of-change or metric rule in a project, or an organization-wide rule when <code>projectId</code> is omitted.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>update_alert_rule</code></td><td class="py-2 pr-4">Edits a rule, including enabling and disabling it. Disabling a rule resolves its open incident and sends the resolve notifications.</td><td class="py-2">Write</td></tr>
+          <tr><td class="py-2 pr-4"><code>snooze_alert_rule</code></td><td class="py-2 pr-4">Snoozes until a date within 365 days, or <code>null</code> to end the snooze.</td><td class="py-2">Write</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      Creating or updating a metric alert rule needs the Metrics kind, and a log based rule needs the
+      Logs kind, on top of write on Alerts. Snoozing needs only write on Alerts. Rules notify through
+      channels only: <code>channelIds</code> come from <code>list_notification_channels</code> and
+      each must belong to the rule's organization. Webhook URLs and email recipients cannot be set
+      through MCP.
+    </p>
+
+    <h3 id="tools-security" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Security</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_incidents</code>, <code>get_incident</code></td><td class="py-2 pr-4">Incidents with filters <code>status</code>, <code>severity</code>, <code>source</code>. The detail includes comments, history, linked detections and the stored IP reputation and geolocation data of attacker IPs.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detections</code></td><td class="py-2 pr-4">Sigma rule matches, newest first.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>security_overview</code></td><td class="py-2 pr-4">The dashboard statistics for 24 hours (default), 7 or 30 days.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_sigma_rules</code>, <code>get_sigma_rule</code></td><td class="py-2 pr-4">Rules with filters. The detail has the rule YAML and recent matches.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detection_packs</code></td><td class="py-2 pr-4">Packs with their activation state.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>update_incident</code></td><td class="py-2 pr-4">Status, severity, assignee, title, description. An invalid transition returns the service's error.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>acknowledge_incident</code></td><td class="py-2 pr-4">Moves an open incident to investigating.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>add_incident_comment</code></td><td class="py-2 pr-4">Adds a comment.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>set_sigma_rule_enabled</code></td><td class="py-2 pr-4">Enables or disables a rule. Enabling honors the active rule limit.</td><td class="py-2">Write</td></tr>
+          <tr><td class="py-2 pr-4"><code>enable_detection_pack</code></td><td class="py-2 pr-4">Enables a pack for the organization, creating organization-wide rules. Honors the active rule limit.</td><td class="py-2">Write</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      There is no tool to disable a detection pack. Do that from the LogTide UI: disabling turns the
+      rules the pack created off and keeps them with their detection history and exceptions. New IP
+      reputation or GeoIP lookups are not exposed: only data already stored on an incident is
+      returned.
+    </p>
+
+    <h3 id="tools-errors" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Errors</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_error_groups</code></td><td class="py-2 pr-4">Filters <code>status</code>, <code>search</code>, <code>service</code>, <code>from</code>, <code>to</code>, <code>sort</code>, with <code>limit</code> and <code>offset</code>. No default window: groups of any age are listed. Groups without a project are not listed.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_error_group</code></td><td class="py-2 pr-4">Trend and a small page of recent events with stack frames. Raw stack traces are truncated.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_error_group_logs</code></td><td class="py-2 pr-4">The logs of a group.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>update_error_group</code></td><td class="py-2 pr-4"><code>resolve</code>, <code>reopen</code>, <code>ignore</code> (forever, until a date or until a number of events) or <code>assign</code> to a member. There is no merge.</td><td class="py-2">Write</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="tools-monitoring" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Monitoring</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_monitors</code>, <code>get_monitor</code></td><td class="py-2 pr-4">Status, recent results, uptime summary and outages.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_status_incidents</code>, <code>get_status_incident</code></td><td class="py-2 pr-4">Status page incidents with their updates.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_maintenances</code></td><td class="py-2 pr-4">Scheduled maintenances.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project_health</code></td><td class="py-2 pr-4">Ingestion health of a project: status, last event time, open and recently resolved health issues and 24 hour counters.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_hardware_hosts</code>, <code>get_hardware_host</code></td><td class="py-2 pr-4">Hosts reported by the hardware agent.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>set_monitor_enabled</code></td><td class="py-2 pr-4">Pauses or resumes a monitor. Pausing resolves the open incident.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_maintenance</code></td><td class="py-2 pr-4">Schedules a maintenance. Status page subscribers are notified as from the UI. Accepts <code>autoUpdateStatus</code>.</td><td class="py-2">Write</td></tr>
+          <tr><td class="py-2 pr-4"><code>update_maintenance</code></td><td class="py-2 pr-4">Changes a maintenance. Subscribers are not notified. Accepts <code>autoUpdateStatus</code>.</td><td class="py-2">Write</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      Monitors are returned with the target reduced to scheme, host and port, and without HTTP
+      headers or credentials. Monitors cannot be created or have their target edited through MCP.
+    </p>
+
+    <h3 id="tools-dashboards" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Dashboards and saved searches</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_dashboards</code>, <code>get_dashboard</code></td><td class="py-2 pr-4">The definition of a dashboard, without panel data (the agent should query logs and metrics directly). A panel that reads a project the credential cannot reach comes back as <code>{'{'} id, type, title, hidden: true {'}'}</code> and <code>hiddenPanels</code> counts them.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_saved_searches</code></td><td class="py-2 pr-4">Saved log searches.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_dashboard</code></td><td class="py-2 pr-4">Creates a dashboard, project-scoped or organization-wide, with optional panels.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>add_dashboard_panel</code></td><td class="py-2 pr-4">Appends a panel, validated like in the dashboard editor.</td><td class="py-2">Write</td></tr>
+          <tr><td class="py-2 pr-4"><code>create_saved_search</code></td><td class="py-2 pr-4">Creates a saved log search, within the saved-search limit.</td><td class="py-2">Write</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      An organization token sees shared dashboards and searches only. A personal token also sees the
+      user's own private ones. See <a href="/docs/dashboards/">Custom Dashboards</a>.
+    </p>
+
+    <h3 id="tools-sessions" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Sessions</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_sessions</code></td><td class="py-2 pr-4">Sessions with filters <code>hasErrors</code> and <code>service</code>. <code>limit</code> 1 to 50, <code>cursor</code> paging.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_session_events</code></td><td class="py-2 pr-4">The events of a session. Default 100, at most 300, long metadata shortened.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>web_vitals_summary</code></td><td class="py-2 pr-4">p75, rating and distribution per web vital, and the busiest routes.</td><td class="py-2">Read</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      The session <code>user</code> field comes from your own log data and is returned as stored, so
+      it may contain an email address. Reading sessions is recorded in the audit log like on the REST
+      API.
+    </p>
+  </div>
+
+  <h2 id="writes" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Writes
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Writing is opt-in per data kind and chosen when the token is created. A token with any write
+      grant shows a write badge in the token list. A read-only token does not list write tools, and
+      calling one by name fails. Project API keys never write.
+    </p>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li><strong>Same checks as the REST API.</strong> A write goes through validation, plan and capability limits, project and organization ownership checks and the active rule limits.</li>
+      <li><strong>Audited with the token.</strong> Each write adds an audit log entry with the action the REST route records (for example <code>rule.created</code>, <code>dashboard.updated</code> or <code>detectionpack.enabled</code>), with <code>via: "mcp"</code> and the token id in its metadata. Writes whose REST route has no audit entry get one from the tool.</li>
+      <li><strong>Personal token required for some actions.</strong> <code>create_dashboard</code>, <code>add_dashboard_panel</code>, <code>create_saved_search</code>, <code>acknowledge_incident</code> and <code>add_incident_comment</code> need a person as author. An organization token calling them gets a tool error that says so.</li>
+      <li><strong>Owner or admin only.</strong> <code>create_maintenance</code> and <code>update_maintenance</code> keep the UI rule. An organization token counts as admin, and a personal token acts with the role the user has in that organization right now.</li>
+      <li><strong>Nothing is deleted.</strong> No tool deletes anything. The write tools never set webhook URLs, email recipients or monitor targets.</li>
+      <li><strong>Detection packs.</strong> A pack can be enabled through MCP but not disabled. Disable it from the UI.</li>
+      <li><strong>Write rate limit.</strong> 30 write calls per minute per credential, per backend process. An attempt counts when it reaches the command: one refused earlier by permissions or validation is not counted, one refused by the command itself (a plan limit, for example) is. The error is <code>Write rate limit reached, retry in a minute</code>.</li>
+    </ul>
+
+    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:alert-triangle" class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">Writes change real data</h4>
+          <p class="text-sm text-muted-foreground">
+            The create dialog warns that a write-enabled token can change data in LogTide. Give it
+            only to agents you trust, and keep write grants to the kinds the agent needs.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="privacy-and-limits" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Privacy and Limits
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <h3 id="never-returned" class="text-lg font-semibold mb-3 scroll-mt-24">What is never returned</h3>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li>Webhook URLs, channel configuration (URLs, headers, auth, routing keys) and email recipients, in alert rules, Sigma rules and channels. Channels appear by id, name, type and enabled flag only.</li>
+      <li>Monitor targets beyond scheme, host and port, and monitor HTTP headers or credentials.</li>
+      <li>Email addresses of LogTide accounts (members, assignees, authors, recipients). Assignees and authors appear by display name.</li>
+      <li>Anything the credential cannot reach: other projects, other organizations, soft-deleted projects.</li>
+      <li>The audit log, usage and metering, API keys and access tokens, and organization, member and admin settings.</li>
+    </ul>
+
+    <p>
+      Values that come from your own log data, such as the session <code>user</code> field or a log
+      message, are returned as stored and may contain an email address or other personal data. If
+      that is a concern, configure PII masking on the project before ingestion.
+    </p>
+
+    <h3 id="project-scoping" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Project scoping</h3>
+
+    <p>
+      Items that have no project (organization-wide Sigma rules, detection packs, project-less
+      incidents, detections and error groups, organization-wide dashboards) are readable and
+      writable only with a credential that reaches every non-deleted project of the organization.
+      An incident that groups detections from projects the credential cannot read is returned with
+      <code>crossProject: true</code> and without its aggregate fields. The observed value of an
+      organization-wide alert firing is returned as <code>null</code> with
+      <code>valueRedacted: true</code> when the credential does not reach every project.
+    </p>
+
+    <h3 id="size-limits" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Result size and windows</h3>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li>List results shorten a message over 2,000 characters, with a marker pointing to <code>get_log</code>, and replace metadata over 4,000 characters of JSON with <code>{'{'} "_truncated": true, "keys": [...] {'}'}</code>.</li>
+      <li>Tools with <code>from</code> and <code>to</code> cap the range at 31 days. Longer ranges are rejected with <code>Time range cannot exceed 31 days</code>.</li>
+      <li>Lists have a maximum page size, and offsets stop at 1000 where a tool takes one.</li>
+      <li>JSON-RPC batch requests (arrays of more than one message) are rejected with <code>400</code>.</li>
+    </ul>
+
+    <h3 id="rate-limits" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Rate limits</h3>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li>Requests are rate limited per credential, with the same global limit as the rest of the API.</li>
+      <li>Write tools: 30 calls per minute per credential, as described in <a href="#writes">Writes</a>.</li>
+      <li><code>wait_for_logs</code>: at most 2 waits at the same time per credential, each up to 30 seconds.</li>
+    </ul>
+  </div>
+
+  <h2 id="troubleshooting" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Troubleshooting
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Symptom</th>
+            <th class="py-2 font-semibold">Likely cause</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>401</code></td><td class="py-2">No credential, or an unknown, revoked or expired one. A user session token is not accepted. The response carries <code>WWW-Authenticate: Bearer</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>403</code></td><td class="py-2">A <code>write</code> type API key (ingest-only keys cannot read), or a request from an origin or IP outside the key's allowlist.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>405</code></td><td class="py-2">The client sent <code>GET</code> or <code>DELETE</code>. Only <code>POST</code> is served: check that the client is configured for Streamable HTTP, not SSE.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Requests reach the frontend instead of the API</td><td class="py-2">The reverse proxy does not route <code>/mcp</code> to the backend. See <a href="#self-hosting-notes">Self-Hosting Notes</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>Project not found or not accessible</code></td><td class="py-2">The project id does not exist, is soft-deleted, or is outside the credential. Both cases give the same message. Call <code>list_projects</code> to see what the credential reaches, and pass <code>projectId</code> when it reaches more than one.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">A tool is missing from the list</td><td class="py-2">The token does not have that data kind, or has it read only (write tools are hidden). Create a new token with the kind or the write grant, then revoke the old one. A project API key only offers logs, traces, metrics and alerts tools.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">A write tool fails with a permission message</td><td class="py-2">Some actions need a personal token, and maintenances need an owner or admin. See <a href="#writes">Writes</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>Time range cannot exceed 31 days</code></td><td class="py-2">The <code>from</code> to <code>to</code> range is too long. Ask for a shorter window.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>Write rate limit reached, retry in a minute</code></td><td class="py-2">More than 30 write calls in a minute for that credential.</td></tr>
+          <tr><td class="py-2 pr-4">A token stopped working</td><td class="py-2">It was revoked or expired, or it is a personal token of a user who was disabled or deleted. Revocation and expiry apply immediately.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</DocsLayout>

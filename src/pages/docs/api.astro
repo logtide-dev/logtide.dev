@@ -76,6 +76,8 @@ curl http://localhost:8080/api/v1/organizations \
               <p class="text-muted-foreground mb-4">
                   For log ingestion and query endpoints. API keys are
                   project-scoped and prefixed with <code class="bg-muted px-1 rounded">lp_</code>.
+                  AI agents connect to the <a href="/docs/mcp/" class="text-primary-readable hover:underline">MCP endpoint</a>
+                  with access tokens (<code class="bg-muted px-1 rounded">lta_</code>) instead; access tokens are not accepted by the REST API.
               </p>
 
               <Code
