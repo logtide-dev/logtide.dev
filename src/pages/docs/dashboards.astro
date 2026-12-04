@@ -374,9 +374,26 @@ geo_country          # flat key written by the GeoIP pipeline step`}
   "geo_country": "Italy",
   "geo_country_code": "IT",
   "geo_city": "Milan",
-  "geo_place": "45.46,9.19|Milan, Italy"
+  "geo_place": "45.46,9.19|Milan, Italy",
+  "geo_label": "Milan, Italy"
 }`}
     />
+
+    <p>
+      <code>{'{prefix}'}_place</code> packs rounded coordinates with the place name for the geo map.
+      <code>{'{prefix}'}_label</code> is the same place without coordinates, ready for a Top N or log
+      table. Two options on the step change what is written:
+    </p>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li><strong>Short country names</strong> writes <code>USA</code>, <code>UK</code>, <code>UAE</code> and a few other short forms in the label, so <code>New York, United States</code> becomes <code>New York, USA</code>. The geo map key is never shortened. Off by default.</li>
+      <li><strong>Location and target key</strong> writes <code>{'{prefix}'}_hit</code>, the label joined with the host the client reached, such as <code>New York, USA &rarr; host.domain.com - agent</code>. The host comes from <code>http_host</code> (or the field you choose) and is reduced to a bare hostname, so a full URL does not multiply the rows. The optional role field appends a short value you already set on the log, such as <code>agent</code>, <code>portal</code> or <code>blocked</code>. Logs without the host field get no <code>_hit</code> key.</li>
+    </ul>
+
+    <p>
+      A Top N table with dimension <strong>Metadata</strong> and field <code>geo_label</code> ranks
+      locations; with <code>geo_hit</code> it ranks location and target pairs in one column.
+    </p>
 
     <p>
       In the panel configuration, <strong>Geo field prefix</strong> must match the step's target
