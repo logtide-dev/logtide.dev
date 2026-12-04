@@ -9,6 +9,7 @@ const headings = [
   { text: "Overview", slug: "overview", depth: 2 },
   { text: "Panel Catalog", slug: "panel-catalog", depth: 2 },
   { text: "Time Ranges", slug: "time-ranges", depth: 2 },
+  { text: "Variables", slug: "variables", depth: 2 },
   { text: "Working With Panels", slug: "working-with-panels", depth: 2 },
   { text: "Geo Map Setup", slug: "geo-map-setup", depth: 2 },
   { text: "Sharing Dashboards", slug: "sharing-dashboards", depth: 2 },
@@ -27,7 +28,7 @@ const keywords = [
 
 <DocsLayout
   title="Custom Dashboards"
-  description="Build custom dashboards in LogTide: fifteen panel types over logs, traces, metrics, detections and monitors, per-panel time ranges, and YAML export."
+  description="Build custom dashboards in LogTide: fourteen panel types over logs, traces, metrics, detections and monitors, per-panel time ranges, dashboard variables and YAML export."
   keywords={keywords}
   headings={headings}
 >
@@ -109,7 +110,7 @@ const keywords = [
 
   <div class="mb-8 space-y-4">
     <p>
-      Fifteen panel types are available, covering every LogTide vertical. Panels that scope their
+      Fourteen panel types are available, covering every LogTide vertical. Panels that scope their
       query to a lookback window are marked <strong>windowed</strong>; those are the ones the time
       range controls in the next section apply to.
     </p>
@@ -150,16 +151,19 @@ const keywords = [
         <tbody class="text-muted-foreground">
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>trace_latency</code><br /><span class="text-xs">windowed</span></td><td class="py-2 pr-4">Span latency percentiles over time.</td><td class="py-2">Any combination of p50, p95, p99; optional service filter.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>trace_volume</code><br /><span class="text-xs">windowed</span></td><td class="py-2 pr-4">Span count over time, with an optional errors line.</td><td class="py-2">Service filter, show errors on or off.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>metric_chart</code><br /><span class="text-xs">windowed</span></td><td class="py-2 pr-4">An OTLP metric over time.</td><td class="py-2">Metric name, aggregation (avg, sum, min, max, count, last, p50, p95, p99), bucket interval.</td></tr>
-          <tr><td class="py-2 pr-4"><code>metric_stat</code><br /><span class="text-xs">windowed</span></td><td class="py-2 pr-4">A single OTLP metric value.</td><td class="py-2">Same aggregations, plus an optional unit label.</td></tr>
+          <tr><td class="py-2 pr-4"><code>metrics</code><br /><span class="text-xs">windowed</span></td><td class="py-2 pr-4">Any Metrics Explorer query: several metrics, filters, group by, formulas, across one or more projects.</td><td class="py-2">Display as lines, area, bars, one small chart per group (split), a single stat or a table. A live preview updates while you edit.</td></tr>
         </tbody>
       </table>
     </div>
 
     <p class="text-sm text-muted-foreground">
       Percentiles are computed from raw spans on every storage engine, not from approximations, so
-      the numbers match what the Traces view reports. Metric panels read OTLP metrics ingested
-      through the <a href="/docs/opentelemetry/">OpenTelemetry endpoint</a>.
+      the numbers match what the Traces view reports. The metrics panel reads OTLP metrics ingested
+      through the <a href="/docs/opentelemetry/">OpenTelemetry endpoint</a> and uses the same query
+      model as the <a href="/docs/metrics/#explore">Metrics Explorer</a>, so a chart built there can be
+      added to a dashboard as is. Since 1.8.0 it replaces the older <code>metric_chart</code> and
+      <code>metric_stat</code> panels: existing ones are converted automatically when a dashboard is
+      loaded (schema version 2), with the same metric, aggregation and window.
     </p>
 
     <h3 id="security-uptime-panels" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Security, uptime and overview</h3>
@@ -268,6 +272,42 @@ const keywords = [
     </p>
   </div>
 
+  <h2 id="variables" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Variables
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      A dashboard can declare up to five variables, shown as selectors at the top of the board. The
+      selection is kept in the URL, so a link opens the board on the same host or service.
+    </p>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li><strong>Attribute variable</strong>: a selector over the values of a metric attribute, such as <code>host.name</code> or <code>service.name</code>. In a metrics panel filter, write <code>$name</code> as the value (for example <code>host.name = $host</code>) and the panel follows the selection. With <strong>All</strong> selected, those filters are dropped.</li>
+      <li><strong>Project variable</strong> (at most one): every panel that reads all projects, meaning a metrics panel without a project list or any other panel without a project, reads the chosen project instead. Panels pinned to specific projects keep them.</li>
+    </ul>
+
+    <p>
+      Variable names are lowercase letters, digits and underscores, starting with a letter. Each
+      variable can have a default selection, stored with the dashboard.
+    </p>
+
+    <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:server" class="w-5 h-5 text-blue-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">Start from a host or service page</h4>
+          <p class="text-sm text-muted-foreground">
+            On a host or service page in <a href="/docs/metrics/">Metrics</a>, <strong>Customize</strong>
+            saves the page as a dashboard with one click. The new board keeps every panel and gets a
+            variable for the host or service, and you can add panels from any other source, so an app
+            and the VPS it runs on can share one page.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <h2 id="working-with-panels" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
     Working With Panels
   </h2>
@@ -374,9 +414,26 @@ geo_country          # flat key written by the GeoIP pipeline step`}
   "geo_country": "Italy",
   "geo_country_code": "IT",
   "geo_city": "Milan",
-  "geo_place": "45.46,9.19|Milan, Italy"
+  "geo_place": "45.46,9.19|Milan, Italy",
+  "geo_label": "Milan, Italy"
 }`}
     />
+
+    <p>
+      <code>{'{prefix}'}_place</code> packs rounded coordinates with the place name for the geo map.
+      <code>{'{prefix}'}_label</code> is the same place without coordinates, ready for a Top N or log
+      table. Two options on the step change what is written:
+    </p>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li><strong>Short country names</strong> writes <code>USA</code>, <code>UK</code>, <code>UAE</code> and a few other short forms in the label, so <code>New York, United States</code> becomes <code>New York, USA</code>. The geo map key is never shortened. Off by default.</li>
+      <li><strong>Location and target key</strong> writes <code>{'{prefix}'}_hit</code>, the label joined with the host the client reached, such as <code>New York, USA &rarr; host.domain.com - agent</code>. The host comes from <code>http_host</code> (or the field you choose) and is reduced to a bare hostname, so a full URL does not multiply the rows. The optional role field appends a short value you already set on the log, such as <code>agent</code>, <code>portal</code> or <code>blocked</code>. Logs without the host field get no <code>_hit</code> key.</li>
+    </ul>
+
+    <p>
+      A Top N table with dimension <strong>Metadata</strong> and field <code>geo_label</code> ranks
+      locations; with <code>geo_hit</code> it ranks location and target pairs in one column.
+    </p>
 
     <p>
       In the panel configuration, <strong>Geo field prefix</strong> must match the step's target
@@ -428,7 +485,7 @@ geo_country          # flat key written by the GeoIP pipeline step`}
       theme="one-dark-pro"
       code={`name: Edge Traffic
 description: Public traffic overview
-schema_version: 1
+schema_version: 2
 panels:
   - id: panel-1
     layout: { x: 0, y: 0, w: 8, h: 4 }
