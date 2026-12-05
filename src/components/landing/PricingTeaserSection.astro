@@ -31,7 +31,7 @@ import { plans } from '../../data/pricing-plans';
           <span class="font-display text-[48px] font-bold leading-none tracking-[-0.035em]">{plan.price}</span>
           <span class="text-muted-foreground">{plan.priceNote}</span>
         </p>
-        <p class="text-[15px] text-muted-foreground">{plan.limits[0]}</p>
+        {plan.limits[0] && <p class="text-[15px] text-muted-foreground">{plan.limits[0]}</p>}
       </article>
     ))}
   </div>
