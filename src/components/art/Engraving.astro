@@ -7,6 +7,8 @@ interface Props {
   class?: string;
   /** Edges where the drawing fades out. */
   fade?: Array<'left' | 'right' | 'top' | 'bottom'>;
+  /** Fade used below lg (1024px) instead of `fade`; omit to keep `fade`. */
+  fadeNarrow?: Array<'left' | 'right' | 'top' | 'bottom'>;
   /** Percent where the left fade starts and ends. */
   fadeLeft?: [number, number];
   /** Load right away and preload it; otherwise load near the viewport. */
@@ -15,7 +17,7 @@ interface Props {
   position?: string;
 }
 
-const { name, class: className = '', fade = ['left', 'bottom'], fadeLeft = [18, 52], eager = false, position = 'right center' } = Astro.props;
+const { name, class: className = '', fade = ['left', 'bottom'], fadeNarrow, fadeLeft = [18, 52], eager = false, position = 'right center' } = Astro.props;
 
 const full = `/art/${name}.webp`;
 const small = `/art/${name}-sm.webp`;
@@ -27,13 +29,15 @@ const edges = {
   bottom: 'linear-gradient(to top, transparent 0%, #000 35%)',
 };
 const layers = fade.map((edge) => edges[edge]);
-const mask = layers.length > 0 ? layers.join(', ') : 'linear-gradient(#000, #000)';
+const toMask = (list: string[]) => (list.length > 0 ? list.join(', ') : 'linear-gradient(#000, #000)');
+const mask = toMask(layers);
+const narrow = fadeNarrow ? `; --fade-narrow: ${toMask(fadeNarrow.map((edge) => edges[edge]))}` : '';
 const art = `--art: url(${full}); --art-sm: url(${small})`;
 ---
 
 {eager && <link rel="preload" as="image" href={full} type="image/webp" media="(min-width: 640px)" />}
 {eager && <link rel="preload" as="image" href={small} type="image/webp" media="(max-width: 639px)" />}
-<div class:list={['engraving', className]} style={`--fade: ${mask}; --art-pos: ${position}`} aria-hidden="true">
+<div class:list={['engraving', className]} style={`--fade: ${mask}; --art-pos: ${position}${narrow}`} aria-hidden="true">
   {eager ? (
     <div class="engraving-art" style={art}></div>
   ) : (

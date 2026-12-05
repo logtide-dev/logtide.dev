@@ -361,6 +361,13 @@ html {
     .engraving-art[data-art]:not([data-ready]) {
       visibility: hidden;
     }
+    /* Below lg a head engraving can use its own fade (fadeNarrow prop). */
+    @media (max-width: 1023px) {
+      .engraving {
+        -webkit-mask-image: var(--fade-narrow, var(--fade));
+        mask-image: var(--fade-narrow, var(--fade));
+      }
+    }
     @media (max-width: 639px) {
       .engraving-art {
         -webkit-mask-image: var(--art-sm);
