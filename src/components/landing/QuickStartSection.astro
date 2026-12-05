@@ -1,5 +1,6 @@
 ---
 import { Code } from 'astro:components';
+import Engraving from '../art/Engraving.astro';
 
 // Snippets follow the Quick Start of each SDK page under /docs/sdks/, trimmed
 // to init + one log line. Keep them in sync when an SDK's API changes.
@@ -105,7 +106,9 @@ const steps = [
 ];
 ---
 
-<section class="mx-auto max-w-[77.5rem] px-4 pt-24 sm:px-6 md:pt-40 lg:px-10" aria-labelledby="quickstart-heading">
+<div class="relative">
+  <Engraving name="home-islands" class="inset-x-0 top-[-210px] h-[520px]" fade={['left', 'top', 'bottom', 'right']} fadeLeft={[26, 60]} />
+<section class="relative mx-auto max-w-[77.5rem] px-4 pt-24 sm:px-6 md:pt-40 lg:px-10" aria-labelledby="quickstart-heading">
   <div class="flex flex-wrap gap-x-[4.5rem] gap-y-12">
     <div class="min-w-0 flex-[1_1_22rem]" data-reveal>
       <h2 id="quickstart-heading" class="text-section font-bold">First log in five minutes.</h2>
@@ -185,6 +188,7 @@ const steps = [
     </figure>
   </div>
 </section>
+</div>
 
 <style>
   .qs-code :global(pre) {
