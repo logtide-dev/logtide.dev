@@ -254,10 +254,6 @@ html {
     background: inherit;
     animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
   }
-
-  .glow-drift {
-    animation: glow-drift 14s ease-in-out infinite alternate;
-  }
 }
 
 @keyframes ping {
@@ -265,15 +261,6 @@ html {
   100% {
     transform: scale(2.4);
     opacity: 0;
-  }
-}
-
-@keyframes glow-drift {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(-4%, 3%, 0) scale(1.08);
   }
 }
 
@@ -324,12 +311,6 @@ html {
     background-size: 22px 22px;
     -webkit-mask-image: radial-gradient(70% 60% at 50% 0%, #000 30%, transparent 75%);
     mask-image: radial-gradient(70% 60% at 50% 0%, #000 30%, transparent 75%);
-  }
-
-  .hero-glow {
-    background:
-      radial-gradient(55% 45% at 72% 8%, hsl(var(--primary) / 0.26), transparent 70%),
-      radial-gradient(40% 35% at 15% 0%, hsl(var(--primary) / 0.1), transparent 70%);
   }
 
   /* Sea engravings (components/art/Engraving.astro). The drawing lives in the
@@ -475,12 +456,6 @@ html {
   }
   html:not(.dark) .dot-grid {
     display: none;
-  }
-  html:not(.dark) .hero-glow {
-    background:
-      radial-gradient(55% 45% at 72% 8%, hsl(var(--primary) / 0.16), transparent 70%),
-      radial-gradient(40% 35% at 15% 0%, hsl(var(--primary) / 0.08), transparent 70%),
-      radial-gradient(60% 50% at 50% 95%, hsl(var(--primary) / 0.1), transparent 70%);
   }
   html:not(.dark) .panel-featured {
     background-image: radial-gradient(90% 60% at 50% 0%, hsl(var(--primary) / 0.07), transparent 70%);
