@@ -3,7 +3,7 @@ import Layout from '../layouts/Landing.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Engraving from '../components/art/Engraving.astro';
-import { securityPoints } from '../data/security-points';
+import SecurityGrid from '../components/content/SecurityGrid.astro';
 
 const documents = [
   { label: 'Data processing agreement', href: '/legal/dpa/' },
@@ -39,15 +39,7 @@ const documents = [
     </section>
 
     <section class="mx-auto max-w-[77.5rem] px-4 pt-6 sm:px-6 lg:px-10" aria-label="Security practices">
-      <div class="elevate grid gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08] sm:grid-cols-2 lg:grid-cols-3">
-        {securityPoints.map((point) => (
-          <article class="flex min-w-0 flex-col gap-2.5 bg-card p-7 md:p-8 dark:bg-background">
-            <p class="font-mono text-xs text-primary-readable">{point.label}</p>
-            <h2 class="text-[22px] font-semibold leading-snug tracking-[-0.015em]">{point.title}</h2>
-            <p class="text-[15px] text-muted-foreground">{point.short}</p>
-          </article>
-        ))}
-      </div>
+      <SecurityGrid headingLevel="h2" />
     </section>
 
     <section class="mx-auto max-w-[77.5rem] px-4 pb-24 pt-20 sm:px-6 md:pb-36 md:pt-28 lg:px-10">

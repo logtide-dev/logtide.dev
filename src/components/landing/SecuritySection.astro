@@ -1,5 +1,5 @@
 ---
-import { securityPoints } from '../../data/security-points';
+import SecurityGrid from '../content/SecurityGrid.astro';
 ---
 
 <!-- In the light theme the section is a full-bleed tinted band; in the dark
@@ -11,14 +11,6 @@ import { securityPoints } from '../../data/security-points';
     <a href="/security/" class="text-sm font-medium text-primary-readable hover:underline">Security and compliance →</a>
   </div>
 
-  <div class="elevate mt-12 grid gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08] sm:grid-cols-2 lg:grid-cols-3" data-reveal style="--reveal-delay: 90ms">
-    {securityPoints.map((point) => (
-      <article class="flex min-w-0 flex-col gap-2.5 bg-card p-7 md:p-8 dark:bg-background">
-        <p class="font-mono text-xs text-primary-readable">{point.label}</p>
-        <h3 class="text-[22px] font-semibold leading-snug tracking-[-0.015em]">{point.title}</h3>
-        <p class="text-[15px] text-muted-foreground">{point.short}</p>
-      </article>
-    ))}
-  </div>
+  <SecurityGrid headingLevel="h3" class="mt-12" data-reveal style="--reveal-delay: 90ms" />
 </div>
 </section>
