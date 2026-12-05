@@ -334,9 +334,11 @@ html {
 
   /* Sea engravings (components/art/Engraving.astro). The drawing lives in the
      alpha channel of a webp; the ink colour comes from the theme and the
-     fade is a mask on the outer box. Without mask support the box is hidden
-     so no solid rectangle shows. */
-  .engraving {
+     fade is a mask on the outer box. Without mask support the box and the art
+     are hidden so no solid rectangle shows; the art is hidden on its own too,
+     because caller classes such as sm:block can override the box rule. */
+  .engraving,
+  .engraving-art {
     display: none;
   }
   @supports (mask-image: url("")) or (-webkit-mask-image: url("")) {
@@ -351,6 +353,7 @@ html {
       mask-composite: intersect;
     }
     .engraving-art {
+      display: block;
       position: absolute;
       inset: 0;
       background-color: hsl(var(--engraving-ink));
