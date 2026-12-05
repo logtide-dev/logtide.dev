@@ -27,6 +27,7 @@
     --primary: 262 83% 58%;
     --primary-foreground: 0 0% 100%;
     --primary-readable: 263 70% 50%; /* 6.2:1 on white */
+    --engraving-ink: 263 70% 42%;
 
     --secondary: 240 5% 95%;
     --secondary-foreground: 240 10% 4%;
@@ -74,6 +75,7 @@
     --primary: 262 83% 58%;
     --primary-foreground: 0 0% 100%;
     --primary-readable: 265 95% 78%;
+    --engraving-ink: 265 95% 78%;
 
     --secondary: 240 6% 14%;
     --secondary-foreground: 0 0% 98%;
@@ -154,6 +156,7 @@
     --accent: 0 0% 85%;
     --accent-foreground: 0 0% 0%;
     --primary-readable: 262 83% 36%;
+    --engraving-ink: 262 83% 36%;
   }
 
   .dark {
@@ -168,6 +171,7 @@
     --accent: 0 0% 20%;
     --accent-foreground: 0 0% 100%;
     --primary-readable: 265 100% 86%;
+    --engraving-ink: 265 100% 86%;
   }
 }
 
@@ -326,6 +330,43 @@ html {
     background:
       radial-gradient(55% 45% at 72% 8%, hsl(var(--primary) / 0.26), transparent 70%),
       radial-gradient(40% 35% at 15% 0%, hsl(var(--primary) / 0.1), transparent 70%);
+  }
+
+  /* Sea engravings (components/art/Engraving.astro). The drawing lives in the
+     alpha channel of a webp; the ink colour comes from the theme and the
+     fade is a mask on the outer box. Without mask support the box is hidden
+     so no solid rectangle shows. */
+  .engraving {
+    display: none;
+  }
+  @supports (mask-image: url("")) or (-webkit-mask-image: url("")) {
+    .engraving {
+      display: block;
+      position: absolute;
+      pointer-events: none;
+      overflow: hidden;
+      -webkit-mask-image: var(--fade);
+      -webkit-mask-composite: source-in;
+      mask-image: var(--fade);
+      mask-composite: intersect;
+    }
+    .engraving-art {
+      position: absolute;
+      inset: 0;
+      background-color: hsl(var(--engraving-ink));
+      -webkit-mask: var(--art) center / 100% 100% no-repeat;
+      mask: var(--art) center / 100% 100% no-repeat;
+    }
+    /* Lazy art stays empty until the script sets --art. */
+    .engraving-art[data-art]:not([data-ready]) {
+      visibility: hidden;
+    }
+    @media (max-width: 639px) {
+      .engraving-art {
+        -webkit-mask-image: var(--art-sm);
+        mask-image: var(--art-sm);
+      }
+    }
   }
 
   .glow-line {

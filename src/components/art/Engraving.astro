@@ -1,0 +1,76 @@
+---
+import type { EngravingName } from '../../data/engravings';
+
+interface Props {
+  name: EngravingName;
+  /** Position and size (Tailwind classes) on the outer box. */
+  class?: string;
+  /** Edges where the drawing fades out. */
+  fade?: Array<'left' | 'right' | 'top' | 'bottom'>;
+  /** Percent where the left fade starts and ends. */
+  fadeLeft?: [number, number];
+  /** Load right away and preload it; otherwise load near the viewport. */
+  eager?: boolean;
+}
+
+const { name, class: className = '', fade = ['left', 'bottom'], fadeLeft = [18, 52], eager = false } = Astro.props;
+
+const full = `/art/${name}.webp`;
+const small = `/art/${name}-sm.webp`;
+
+const edges = {
+  left: `linear-gradient(to right, transparent ${fadeLeft[0]}%, #000 ${fadeLeft[1]}%)`,
+  right: 'linear-gradient(to left, transparent 0%, #000 30%)',
+  top: 'linear-gradient(to bottom, transparent 0%, #000 25%)',
+  bottom: 'linear-gradient(to top, transparent 0%, #000 35%)',
+};
+const layers = fade.map((edge) => edges[edge]);
+const mask = layers.length > 0 ? layers.join(', ') : 'linear-gradient(#000, #000)';
+const art = `--art: url(${full}); --art-sm: url(${small})`;
+---
+
+{eager && <link rel="preload" as="image" href={full} type="image/webp" media="(min-width: 640px)" />}
+{eager && <link rel="preload" as="image" href={small} type="image/webp" media="(max-width: 639px)" />}
+<div class:list={['engraving', className]} style={`--fade: ${mask}`} aria-hidden="true">
+  {eager ? (
+    <div class="engraving-art" style={art}></div>
+  ) : (
+    <>
+      <div class="engraving-art" data-art={full} data-art-sm={small}></div>
+      <noscript><div class="engraving-art" style={art}></div></noscript>
+    </>
+  )}
+</div>
+
+<script>
+  // Lazy engravings: set the mask image once the box is near the viewport.
+  // Runs now (layouts without view transitions never fire astro:page-load) and
+  // on astro:page-load so it also fires after view-transition navigation.
+  function loadEngravings() {
+    const pending = document.querySelectorAll<HTMLElement>('.engraving-art[data-art]:not([data-ready])');
+    if (pending.length === 0) return;
+    const show = (el: HTMLElement) => {
+      if (el.hasAttribute('data-ready')) return;
+      el.style.setProperty('--art', `url(${el.dataset.art})`);
+      el.style.setProperty('--art-sm', `url(${el.dataset.artSm})`);
+      el.setAttribute('data-ready', '');
+    };
+    if (!('IntersectionObserver' in window)) {
+      pending.forEach(show);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          show(entry.target as HTMLElement);
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    pending.forEach((el) => observer.observe(el));
+  }
+  loadEngravings();
+  document.addEventListener('astro:page-load', loadEngravings);
+</script>
