@@ -91,7 +91,9 @@ const defaultOgImage = ogImage || `${SITE_URL}/og/home.png`;
     <Header />
 
     <main class="content-page relative">
-      <div class="pointer-events-none absolute inset-x-0 top-0 hidden h-[560px] bg-[radial-gradient(45%_50%_at_25%_0%,hsl(var(--primary)/0.14),transparent_70%)] dark:block" aria-hidden="true"></div>
+      {!hasHeadArt && (
+        <div class="pointer-events-none absolute inset-x-0 top-0 hidden h-[560px] bg-[radial-gradient(45%_50%_at_25%_0%,hsl(var(--primary)/0.14),transparent_70%)] dark:block" aria-hidden="true"></div>
+      )}
       {hasHeadArt ? (
         <div class="pointer-events-none absolute inset-x-0 top-0 h-[420px] overflow-clip" aria-hidden="true">
           <slot name="head-art" />
