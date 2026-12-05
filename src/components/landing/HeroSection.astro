@@ -63,10 +63,8 @@ const facts = [
 ];
 ---
 
-<section class="relative" aria-labelledby="hero-heading">
-  <Engraving name="home-lighthouse" eager class="right-0 top-0 h-[796px] w-[1040px] opacity-30 sm:opacity-60 lg:opacity-75 xl:opacity-100" fadeLeft={[0, 36]} />
-
-  <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
+<section class="relative isolate" aria-labelledby="hero-heading">
+  <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:static lg:px-10">
     <div data-reveal>
       <a
         href="/changelog/v1-8/#v1-8-0"
@@ -118,6 +116,12 @@ const facts = [
           </button>
         </div>
       </div>
+    </div>
+
+    <!-- Lighthouse: a band between the hero text and the product window below lg,
+         the wide drawing behind the text from lg up (the section is the containing block there). -->
+    <div class="relative -mx-4 mt-10 h-[280px] sm:-mx-6 lg:contents">
+      <Engraving name="home-lighthouse" eager class="-z-10 inset-0 opacity-60 lg:inset-auto lg:right-0 lg:top-0 lg:h-[796px] lg:w-[1040px] lg:opacity-75 xl:opacity-100" fadeNarrow={['top', 'bottom']} fadeLeft={[0, 36]} />
     </div>
 
     <!-- Product window. Pinned to the dark tokens (`dark` class) in both
