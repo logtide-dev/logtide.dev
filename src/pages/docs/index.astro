@@ -5,6 +5,7 @@ import CardHeader from '../../components/ui/CardHeader.astro';
 import CardTitle from '../../components/ui/CardTitle.astro';
 import CardDescription from '../../components/ui/CardDescription.astro';
 import CardContent from '../../components/ui/CardContent.astro';
+import Engraving from '../../components/art/Engraving.astro';
 import Button from '../../components/ui/Button.astro';
 import { Code } from 'astro:components';
 import { Icon } from 'astro-icon/components';
@@ -26,11 +27,12 @@ const headings = [
 >
 
   <!-- Hero Section -->
-  <div class="mb-12">
-    <h1 class="text-4xl font-bold mb-4 text-foreground">
+  <div class="relative mb-12">
+    <Engraving name="docs-chart-table" class="right-0 top-0 h-[260px] w-[520px]" fadeLeft={[30, 62]} />
+    <h1 class="relative text-4xl font-bold mb-4 text-foreground">
       LogTide Documentation
     </h1>
-    <p class="text-xl text-muted-foreground">
+    <p class="relative max-w-[520px] text-xl text-muted-foreground">
       Privacy-first log management. Self-hosted or use our cloud at
       <code class="px-2 py-1 bg-muted rounded">api.logtide.dev</code>.
     </p>

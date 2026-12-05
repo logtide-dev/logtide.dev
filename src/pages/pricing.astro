@@ -2,6 +2,7 @@
 import { ogImageUrl } from '../og/paths';
 import { plans, signup } from '../data/pricing-plans';
 import Header from '../components/Header.astro';
+import Engraving from '../components/art/Engraving.astro';
 import Footer from '../components/Footer.astro';
 import SEO from '../components/SEO.astro';
 import { ClientRouter } from 'astro:transitions';
@@ -154,15 +155,14 @@ const offerSchema = {
 
     <main>
       <section class="relative" aria-labelledby="hero-heading">
-        <div class="pointer-events-none absolute inset-x-0 -top-16 hidden h-[760px] bg-[radial-gradient(50%_45%_at_50%_0%,hsl(var(--primary)/0.24),transparent_70%)] dark:block" aria-hidden="true"></div>
-        <div class="dot-grid pointer-events-none absolute inset-x-0 -top-16 h-[620px]" aria-hidden="true"></div>
+        <Engraving name="pricing-merchant-ship" class="right-0 top-16 h-[540px] w-[1100px]" />
 
         <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
           <p class="font-mono text-xs text-primary-readable">pricing · logtide cloud</p>
-          <h1 id="hero-heading" class="mt-4 max-w-[20ch] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
+          <h1 id="hero-heading" class="mt-4 max-w-[660px] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
             Fixed prices.<br /> The SIEM is in every plan.
           </h1>
-          <p class="mt-6 max-w-[58ch] text-lg text-muted-foreground">
+          <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
             One combined quota for logs, traces and metrics. Sigma detection, incidents and MITRE ATT&amp;CK
             mapping with unlimited users on every plan, and never an overage fee.
           </p>
