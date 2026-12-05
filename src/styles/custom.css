@@ -354,8 +354,8 @@ html {
       position: absolute;
       inset: 0;
       background-color: hsl(var(--engraving-ink));
-      -webkit-mask: var(--art) center / 100% 100% no-repeat;
-      mask: var(--art) center / 100% 100% no-repeat;
+      -webkit-mask: var(--art) var(--art-pos) / cover no-repeat;
+      mask: var(--art) var(--art-pos) / cover no-repeat;
     }
     /* Lazy art stays empty until the script sets --art. */
     .engraving-art[data-art]:not([data-ready]) {

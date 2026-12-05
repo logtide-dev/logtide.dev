@@ -11,9 +11,11 @@ interface Props {
   fadeLeft?: [number, number];
   /** Load right away and preload it; otherwise load near the viewport. */
   eager?: boolean;
+  /** CSS mask position of the cropped drawing, e.g. 'center bottom'. */
+  position?: string;
 }
 
-const { name, class: className = '', fade = ['left', 'bottom'], fadeLeft = [18, 52], eager = false } = Astro.props;
+const { name, class: className = '', fade = ['left', 'bottom'], fadeLeft = [18, 52], eager = false, position = 'right center' } = Astro.props;
 
 const full = `/art/${name}.webp`;
 const small = `/art/${name}-sm.webp`;
@@ -31,7 +33,7 @@ const art = `--art: url(${full}); --art-sm: url(${small})`;
 
 {eager && <link rel="preload" as="image" href={full} type="image/webp" media="(min-width: 640px)" />}
 {eager && <link rel="preload" as="image" href={small} type="image/webp" media="(max-width: 639px)" />}
-<div class:list={['engraving', className]} style={`--fade: ${mask}`} aria-hidden="true">
+<div class:list={['engraving', className]} style={`--fade: ${mask}; --art-pos: ${position}`} aria-hidden="true">
   {eager ? (
     <div class="engraving-art" style={art}></div>
   ) : (
