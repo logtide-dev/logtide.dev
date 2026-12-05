@@ -12,4 +12,3 @@ export const ENGRAVINGS = {
   'footer-seabed': { width: 1600, height: 604 },
 } as const;
 export type EngravingName = keyof typeof ENGRAVINGS;
-export const FOOTER_ENGRAVING: EngravingName = 'footer-seabed';
