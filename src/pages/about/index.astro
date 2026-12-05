@@ -1,5 +1,6 @@
 ---
 import ContentPage from '../../layouts/ContentPage.astro';
+import Engraving from '../../components/art/Engraving.astro';
 
 const title = 'About LogTide and Giuseppe Pollio | LogTide';
 const description = 'LogTide is open-source log management and SIEM, created and maintained by Giuseppe Pollio. Where it came from, who builds it and how the project is run.';
@@ -26,9 +27,10 @@ const personSchema = {
   extraSchemas={[personSchema]}
   keywords={["about LogTide", "Giuseppe Pollio", "LogTide creator", "open source log management"]}
 >
+  <Engraving slot="head-art" name="about-harbour-master" class="hidden sm:block inset-x-0 top-0 h-[280px] opacity-60 lg:inset-x-auto lg:right-0 lg:top-8 lg:h-[280px] lg:w-[560px] lg:opacity-100 xl:h-[320px] xl:w-[640px]" fadeNarrow={['top', 'bottom']} fade={['left', 'bottom', 'top']} />
   <p class="font-mono text-xs text-primary-readable">about</p>
-  <h1 class="mt-4">About LogTide</h1>
-  <p class="text-lg text-muted-foreground">
+  <h1 class="mt-4 max-w-[560px]">About LogTide</h1>
+  <p class="max-w-[560px] text-lg text-muted-foreground">
     LogTide is open-source log management and SIEM for teams that want to own their data. You can run it on your
     own servers or use the managed EU cloud, and the core is the same in both.
   </p>

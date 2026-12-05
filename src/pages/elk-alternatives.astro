@@ -2,6 +2,7 @@
 import { ogImageUrl } from '../og/paths';
 import { getCollection } from 'astro:content';
 import Header from '../components/Header.astro';
+import Engraving from '../components/art/Engraving.astro';
 import Footer from '../components/Footer.astro';
 import SEO from '../components/SEO.astro';
 import FAQSection from '../components/content/FAQSection.astro';
@@ -194,15 +195,15 @@ const faqs = [
 
     <main>
       <!-- Hero -->
-      <section class="relative" aria-labelledby="hero-heading">
+      <section class="relative overflow-clip sm:pb-[270px] lg:min-h-[300px] lg:pb-0 xl:min-h-[396px]" aria-labelledby="hero-heading">
         <div class="pointer-events-none absolute inset-x-0 -top-16 hidden h-[640px] bg-[radial-gradient(45%_50%_at_25%_0%,hsl(var(--primary)/0.2),transparent_70%)] dark:block" aria-hidden="true"></div>
-        <div class="dot-grid pointer-events-none absolute inset-x-0 -top-16 h-[520px]" aria-hidden="true"></div>
+        <Engraving name="elk-alternatives-lightship" class="hidden sm:block inset-x-0 bottom-0 h-[280px] opacity-60 lg:inset-x-auto lg:bottom-auto lg:right-0 lg:opacity-100 lg:top-4 lg:h-[280px] lg:w-[560px] xl:h-[380px] xl:w-[760px]" fadeNarrow={['top', 'bottom']} fade={['left', 'bottom', 'top']} />
         <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
           <p class="font-mono text-xs text-primary-readable">open source, self-hosted, cluster-free</p>
-          <h1 id="hero-heading" class="mt-4 max-w-[20ch] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
+          <h1 id="hero-heading" class="mt-4 max-w-[660px] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
             ELK Stack alternatives <span class="text-primary-readable">that don't need a cluster</span>
           </h1>
-          <p class="mt-6 max-w-[58ch] text-lg text-muted-foreground">
+          <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
             This page is about the ELK Stack: Elasticsearch (search and storage), Logstash
             (ingestion) and Kibana (dashboards), not the animal. The stack built the category and
             earned a reputation for using a lot of RAM and engineering time. Here are the serious

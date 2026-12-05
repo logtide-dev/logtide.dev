@@ -33,6 +33,7 @@ const {
   extraSchemas = []
 } = Astro.props;
 
+const hasHeadArt = Astro.slots.has('head-art');
 const SITE_URL = 'https://logtide.dev';
 const defaultOgImage = ogImage || `${SITE_URL}/og/home.png`;
 ---
@@ -91,8 +92,14 @@ const defaultOgImage = ogImage || `${SITE_URL}/og/home.png`;
 
     <main class="content-page relative">
       <div class="pointer-events-none absolute inset-x-0 top-0 hidden h-[560px] bg-[radial-gradient(45%_50%_at_25%_0%,hsl(var(--primary)/0.14),transparent_70%)] dark:block" aria-hidden="true"></div>
-      <div class="dot-grid pointer-events-none absolute inset-x-0 top-0 h-[420px]" aria-hidden="true"></div>
-      <div class="relative mx-auto max-w-[77.5rem] px-4 pb-24 pt-12 sm:px-6 md:pb-36 md:pt-20 lg:px-10">
+      {hasHeadArt ? (
+        <div class="pointer-events-none absolute inset-x-0 top-0 h-[420px] overflow-clip" aria-hidden="true">
+          <slot name="head-art" />
+        </div>
+      ) : (
+        <div class="dot-grid pointer-events-none absolute inset-x-0 top-0 h-[420px]" aria-hidden="true"></div>
+      )}
+      <div class:list={['relative mx-auto max-w-[77.5rem] px-4 pb-24 pt-12 sm:px-6 md:pb-36 lg:px-10', hasHeadArt ? 'sm:pt-[17rem] lg:pt-20' : 'md:pt-20']}>
         <div class="content-container max-w-[46rem]">
           <slot />
           <FAQSection faqs={faqs} />

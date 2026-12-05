@@ -10,5 +10,13 @@ export const ENGRAVINGS = {
   'security-fort': { width: 1600, height: 795 },
   '404-rowing-boat': { width: 1600, height: 795 },
   'footer-seabed': { width: 1600, height: 604 },
+  'use-cases-fishing-fleet': { width: 1600, height: 795 },
+  'vs-regatta': { width: 1600, height: 795 },
+  'about-harbour-master': { width: 1600, height: 795 },
+  'contact-bottle': { width: 1600, height: 795 },
+  'datadog-alternatives-tug': { width: 1600, height: 795 },
+  'elk-alternatives-lightship': { width: 1600, height: 795 },
+  'cloud-logging-pricing-barges': { width: 1600, height: 795 },
+  'self-hosted-boathouse': { width: 1600, height: 795 },
 } as const;
 export type EngravingName = keyof typeof ENGRAVINGS;

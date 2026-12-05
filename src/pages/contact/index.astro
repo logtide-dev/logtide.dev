@@ -1,5 +1,6 @@
 ---
 import ContentPage from '../../layouts/ContentPage.astro';
+import Engraving from '../../components/art/Engraving.astro';
 
 const title = 'Contact - LogTide';
 const description = 'Get in touch with the LogTide team. Reach us for support, security reports, or sales inquiries.';
@@ -33,9 +34,10 @@ const contacts = [
   breadcrumbs={breadcrumbs}
   keywords={["LogTide support", "contact LogTide", "security reporting", "log management help", "sales inquiries", "EU cloud support"]}
 >
+  <Engraving slot="head-art" name="contact-bottle" class="hidden sm:block inset-x-0 top-0 h-[280px] opacity-60 lg:inset-x-auto lg:right-0 lg:top-8 lg:h-[280px] lg:w-[560px] lg:opacity-100 xl:h-[320px] xl:w-[640px]" fadeNarrow={['top', 'bottom']} fade={['left', 'bottom', 'top']} />
   <p class="font-mono text-xs text-primary-readable">contact</p>
-  <h1 class="mt-4">Contact</h1>
-  <p class="text-lg text-muted-foreground">
+  <h1 class="mt-4 max-w-[560px]">Contact</h1>
+  <p class="max-w-[560px] text-lg text-muted-foreground">
     We're a small team - we read every message. Pick the right address and we'll get back to you.
   </p>
 
