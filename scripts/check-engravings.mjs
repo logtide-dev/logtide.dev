@@ -39,7 +39,7 @@ function walk(dir) {
 
 // Yields each <Engraving ...> tag, ending at the first '>' outside quotes and braces.
 function* engravingTags(text) {
-  for (const start of text.matchAll(/<Engraving/g)) {
+  for (const start of text.matchAll(/<Engraving\b/g)) {
     let depth = 0;
     let quote = null;
     let i = start.index;
@@ -64,7 +64,7 @@ for (const f of srcFiles) {
   if (text.includes('[STATO')) errors.push(`${rel} contains the placeholder "[STATO"`);
   if (extname(f) !== '.astro') continue;
   for (const tag of engravingTags(text)) {
-    const m = tag.match(/name=(?:"([^"]*)"|'([^']*)')/);
+    const m = tag.match(/\bname=(?:"([^"]*)"|'([^']*)')/);
     if (!m) {
       errors.push(`${rel} has an <Engraving without a literal name`);
       continue;
