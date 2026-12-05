@@ -37,6 +37,25 @@ function walk(dir) {
   return out;
 }
 
+// Yields each <Engraving ...> tag, ending at the first '>' outside quotes and braces.
+function* engravingTags(text) {
+  for (const start of text.matchAll(/<Engraving/g)) {
+    let depth = 0;
+    let quote = null;
+    let i = start.index;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (quote) {
+        if (c === quote) quote = null;
+      } else if (c === '"' || c === "'" || c === '`') quote = c;
+      else if (c === '{') depth++;
+      else if (c === '}') depth--;
+      else if (c === '>' && depth <= 0) break;
+    }
+    yield text.slice(start.index, i + 1);
+  }
+}
+
 const srcFiles = walk(join(root, 'src'));
 const usage = new Map();
 for (const f of srcFiles) {
@@ -44,10 +63,13 @@ for (const f of srcFiles) {
   const text = readFileSync(f, 'utf8');
   if (text.includes('[STATO')) errors.push(`${rel} contains the placeholder "[STATO"`);
   if (extname(f) !== '.astro') continue;
-  for (const tag of text.matchAll(/<Engraving\b[^>]*>/g)) {
-    const m = tag[0].match(/\bname=["']([^"']+)["']/);
-    if (!m) continue;
-    const name = m[1];
+  for (const tag of engravingTags(text)) {
+    const m = tag.match(/name=(?:"([^"]*)"|'([^']*)')/);
+    if (!m) {
+      errors.push(`${rel} has an <Engraving without a literal name`);
+      continue;
+    }
+    const name = m[1] ?? m[2];
     if (!registry.includes(name)) errors.push(`${rel} uses unknown engraving "${name}"`);
     if (!usage.has(name)) usage.set(name, new Set());
     usage.get(name).add(rel);
