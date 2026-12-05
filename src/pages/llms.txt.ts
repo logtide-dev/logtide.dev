@@ -40,6 +40,8 @@ export const GET: APIRoute = async () => {
     indexLink('Use Cases', `${SITE_URL}/use-cases/`, 'What teams build with LogTide'),
     indexLink('Blog', `${SITE_URL}/blog/`, 'Articles and tutorials'),
     indexLink('Changelog', `${SITE_URL}/changelog/`, 'Release history and roadmap'),
+    indexLink('Security', `${SITE_URL}/security/`, 'Security practices and compliance status'),
+    indexLink('Brand', `${SITE_URL}/brand/`, 'Logos, colours, type and illustrations'),
     '',
   ];
 

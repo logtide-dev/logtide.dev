@@ -1,0 +1,121 @@
+---
+import Layout from '../layouts/Landing.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const logos = [
+  { src: '/logo/white.svg', label: 'white, on dark grounds', ground: 'bg-[#0a0a0c]' },
+  { src: '/logo/dark.svg', label: 'dark, on light grounds', ground: 'bg-white' },
+  { src: '/logo/purple.png', label: 'purple', ground: 'bg-[#121214]' },
+];
+
+// Values mirror the theme variables in src/styles/custom.css; the swatch
+// itself reads the live variable, so it follows the theme.
+const swatches = [
+  { name: 'primary', variable: '--primary', dark: 'hsl(262 83% 58%)', light: 'hsl(262 83% 58%)', note: 'Buttons and fills. Never as text.' },
+  { name: 'primary-readable', variable: '--primary-readable', dark: 'hsl(265 95% 78%)', light: 'hsl(263 70% 50%)', note: 'Purple text, links and the ink of every illustration.' },
+  { name: 'background', variable: '--background', dark: 'hsl(240 10% 4%)', light: 'hsl(0 0% 100%)', note: 'Page ground.' },
+  { name: 'card', variable: '--card', dark: 'hsl(240 8% 7%)', light: 'hsl(0 0% 100%)', note: 'Panels.' },
+  { name: 'border', variable: '--border', dark: 'hsl(240 6% 16%)', light: 'hsl(240 7% 89%)', note: 'Every 1px hairline.' },
+  { name: 'foreground', variable: '--foreground', dark: 'hsl(0 0% 98%)', light: 'hsl(240 10% 4%)', note: 'Copy and headlines.' },
+];
+
+const type = [
+  { label: 'Inter Tight 700', sample: 'Own your logs.', cls: 'font-display text-[44px] font-bold leading-[0.95] tracking-[-0.032em]' },
+  { label: 'Inter 400', sample: 'Open-source observability. Self-hosted or EU cloud, built in Europe.', cls: 'text-lg' },
+  { label: 'JetBrains Mono 400', sample: 'service:payment-svc level:error -host:web-1', cls: 'font-mono text-sm' },
+];
+
+const illustrations = [
+  { name: 'home-lighthouse', alt: 'Engraving of a lighthouse' },
+  { name: 'pricing-merchant-ship', alt: 'Engraving of a merchant ship' },
+  { name: 'blog-logbook', alt: 'Engraving of a ship logbook' },
+  { name: 'changelog-shipyard', alt: 'Engraving of a shipyard' },
+  { name: 'integrations-harbour', alt: 'Engraving of a harbour' },
+  { name: 'security-fort', alt: 'Engraving of a fort' },
+];
+
+const grid = 'elevate grid gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08]';
+const tag = 'font-mono text-xs text-muted-foreground';
+---
+
+<Layout
+  title="Brand | LogTide"
+  description="Logos, colours, type and illustrations for writing about LogTide, with a downloadable brand kit."
+  keywords={['logtide logo', 'logtide brand kit', 'logtide brand colours']}
+  breadcrumbs={[
+    { name: 'Home', url: '/' },
+    { name: 'Brand', url: '/brand/' },
+  ]}
+>
+  <Header />
+  <main>
+    <section class="mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="hero-heading">
+      <p class="font-mono text-xs text-primary-readable">brand</p>
+      <h1 id="hero-heading" class="mt-4 text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">LogTide brand</h1>
+      <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">Logos, colours, type and illustrations for writing about LogTide.</p>
+      <a href="/brand/logtide-brand-kit.zip" download class="btn-primary mt-8 inline-flex h-12 items-center rounded-[10px] bg-primary px-5 font-medium text-primary-foreground">Download the brand kit</a>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="logo-heading">
+      <h2 id="logo-heading" class="text-section font-bold" data-reveal>Logo</h2>
+      <p class="mt-3 max-w-[640px] text-muted-foreground">Use the logos as they are: white on dark, dark on light. Never redraw the mark.</p>
+      <div class={`${grid} mt-8 md:grid-cols-3`}>
+        {logos.map((logo) => (
+          <figure class="m-0 flex min-w-0 flex-col bg-card dark:bg-background">
+            <div class={`flex h-[220px] items-center justify-center ${logo.ground}`}>
+              <img src={logo.src} alt="LogTide logo" class="block h-auto w-[240px]" loading="lazy" />
+            </div>
+            <figcaption class={`border-t border-foreground/[0.08] px-5 py-3.5 ${tag}`}>{logo.label}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="colour-heading">
+      <h2 id="colour-heading" class="text-section font-bold" data-reveal>Colour</h2>
+      <p class="mt-3 max-w-[640px] text-muted-foreground">The dark theme is the brand. Purple is a surface or an ink, never both in one place.</p>
+      <div class={`${grid} mt-8 sm:grid-cols-2 lg:grid-cols-3`}>
+        {swatches.map((swatch) => (
+          <div class="flex min-w-0 flex-col bg-card dark:bg-background">
+            <div class="h-24 border-b border-foreground/[0.08]" style={`background: hsl(var(${swatch.variable}))`}></div>
+            <div class="flex flex-col gap-1 px-5 py-4">
+              <span class="font-semibold">{swatch.name}</span>
+              <span class={tag}>dark {swatch.dark}</span>
+              <span class={tag}>light {swatch.light}</span>
+              <span class="mt-1 text-[13px] text-muted-foreground">{swatch.note}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="type-heading">
+      <h2 id="type-heading" class="text-section font-bold" data-reveal>Type</h2>
+      <p class="mt-3 max-w-[640px] text-muted-foreground">Inter Tight for headlines, Inter for copy, JetBrains Mono for labels, commands and queries.</p>
+      <div class={`${grid} mt-8 md:grid-cols-3`}>
+        {type.map((item) => (
+          <div class="flex min-w-0 flex-col gap-4 bg-card p-7 md:p-8 dark:bg-background">
+            <span class={tag}>{item.label}</span>
+            <span class={item.cls}>{item.sample}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pb-24 pt-20 sm:px-6 md:pb-36 md:pt-28 lg:px-10" aria-labelledby="illustrations-heading">
+      <h2 id="illustrations-heading" class="text-section font-bold" data-reveal>Illustrations</h2>
+      <p class="mt-3 max-w-[640px] text-muted-foreground">
+        Sea engravings in violet ink on the page ground. One subject per page, never repeated, never with text. They fade into the page and never sit in a box.
+      </p>
+      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {illustrations.map((art) => (
+          <div class="flex h-[214px] items-center justify-center overflow-hidden rounded-2xl border border-foreground/[0.08] bg-[#0a0a0c]">
+            <img src={`/brand/illustrations/${art.name}.webp`} alt={art.alt} width="480" class="block h-full w-full object-cover object-right" loading="lazy" />
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>

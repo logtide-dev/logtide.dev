@@ -1,0 +1,79 @@
+---
+import Layout from '../layouts/Landing.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Engraving from '../components/art/Engraving.astro';
+import { securityPoints } from '../data/security-points';
+
+const documents = [
+  { label: 'Data processing agreement', href: '/legal/dpa/' },
+  { label: 'Subprocessors', href: '/legal/subprocessors/' },
+  { label: 'Privacy policy', href: '/legal/privacy/' },
+  { label: 'Terms of service', href: '/legal/terms/' },
+];
+---
+
+<Layout
+  title="Security and compliance | LogTide"
+  description="How LogTide protects your data, in our EU cloud and on your own servers: audit logs, scoped credentials, EU hosting, open source code and compliance status."
+  keywords={['logtide security', 'log management security', 'GDPR log management', 'self-hosted SIEM security']}
+  breadcrumbs={[
+    { name: 'Home', url: '/' },
+    { name: 'Security', url: '/security/' },
+  ]}
+>
+  <Header />
+  <main>
+    <section class="relative min-h-[604px] overflow-x-clip" aria-labelledby="hero-heading">
+      <Engraving name="security-fort" class="right-0 top-16 h-[540px] w-[1100px]" eager />
+
+      <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
+        <p class="font-mono text-xs text-primary-readable">security</p>
+        <h1 id="hero-heading" class="mt-4 max-w-[660px] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
+          Security and compliance
+        </h1>
+        <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
+          How LogTide protects your data, in our EU cloud and on your own servers.
+        </p>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pt-6 sm:px-6 lg:px-10" aria-label="Security practices">
+      <div class="elevate grid gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08] sm:grid-cols-2 lg:grid-cols-3">
+        {securityPoints.map((point) => (
+          <article class="flex min-w-0 flex-col gap-2.5 bg-card p-7 md:p-8 dark:bg-background">
+            <p class="font-mono text-xs text-primary-readable">{point.label}</p>
+            <h2 class="text-[22px] font-semibold leading-snug tracking-[-0.015em]">{point.title}</h2>
+            <p class="text-[15px] text-muted-foreground">{point.short}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pb-24 pt-20 sm:px-6 md:pb-36 md:pt-28 lg:px-10">
+      <div class="grid gap-x-16 gap-y-14 md:grid-cols-2">
+        <div>
+          <h2 class="text-[clamp(1.875rem,1.3rem+1.8vw,2.75rem)] font-bold">What we found, and fixed</h2>
+          <p class="mt-4 text-muted-foreground">
+            Before 1.0 we went through every data access path in the backend looking for queries that could read
+            another organization's data, and fixed the ones we found. Right after 1.0, more issues were reported
+            privately through coordinated disclosure, including a cross-tenant read and a stored XSS. They were
+            fixed in 1.0.3.
+          </p>
+        </div>
+        <div>
+          <h2 class="text-[clamp(1.875rem,1.3rem+1.8vw,2.75rem)] font-bold">Documents</h2>
+          <nav class="mt-4 border-t border-foreground/[0.08]" aria-label="Legal documents">
+            {documents.map((doc) => (
+              <a href={doc.href} class="flex items-center justify-between gap-4 border-b border-foreground/[0.08] py-4 font-medium transition-colors hover:text-primary-readable">
+                {doc.label}
+                <span class="text-primary-readable" aria-hidden="true">→</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>

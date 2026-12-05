@@ -5,10 +5,11 @@ interface Props {
   title: string;
   description: string;
   keywords?: string[];
+  breadcrumbs?: Array<{ name: string; url: string }>;
   noindex?: boolean;
 }
 
-const { title, description, keywords = [], noindex = false } = Astro.props;
+const { title, description, keywords = [], breadcrumbs = [], noindex = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -22,6 +23,7 @@ const { title, description, keywords = [], noindex = false } = Astro.props;
       type="website" 
       ogImage="https://logtide.dev/og/home.png"
       keywords={keywords}
+      breadcrumbs={breadcrumbs}
       noindex={noindex}
     />
     <meta name="theme-color" content="#7c3aed" />
