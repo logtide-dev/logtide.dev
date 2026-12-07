@@ -1,10 +1,19 @@
 ---
 import { Icon } from 'astro-icon/components';
 
-// Bento of five capabilities in one shared-border grid. Wide and narrow cells
-// alternate (flex-basis 620px vs 380px) so rows are uneven on desktop and
-// everything stacks on a phone. Each cell has a small interaction (script at
-// the bottom); the server markup is the final state, so it reads without JS.
+// Five capabilities as an open numbered list: the heading and an index stay
+// pinned on the left while the rows scroll on the right. No surrounding box,
+// so the section reads differently from the product bento above it. Each row
+// has a small interaction (script at the bottom); the server markup is the
+// final state, so it reads without JS.
+
+const index = [
+  { id: 'search', name: 'Search' },
+  { id: 'detect', name: 'Detect' },
+  { id: 'dashboards', name: 'Dashboards' },
+  { id: 'uptime', name: 'Uptime' },
+  { id: 'store', name: 'Store' },
+];
 
 const queries = [
   { q: 'service:api -level:debug', d: 'field filter + exclusion' },
@@ -45,36 +54,50 @@ const engines = [
   { name: 'MongoDB', icon: 'simple-icons:mongodb', value: 'mongodb', note: 'If it is already your store' },
 ];
 
-const label = 'font-mono text-xs text-primary-readable';
-const title = 'mt-2.5 text-[22px] font-semibold leading-snug tracking-[-0.015em]';
+const row = 'grid scroll-mt-28 gap-x-8 gap-y-4 border-t border-foreground/[0.1] py-10 first:border-t-0 first:pt-0 last:pb-0 sm:grid-cols-[3.5rem_minmax(0,1fr)] md:py-12';
+const num = 'font-mono text-[13px] leading-[1.9] text-primary-readable';
+const title = 'text-[22px] font-semibold leading-snug tracking-[-0.015em]';
 const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
 ---
 
-<!-- In the light theme the section is a full-bleed tinted band; in the dark
-     theme it keeps the plain spacing (dark:py-0). -->
 <section class="band mt-24 md:mt-40" aria-labelledby="features-heading">
-<div class="mx-auto max-w-[77.5rem] px-4 py-20 sm:px-6 md:py-28 lg:px-10 dark:py-0">
-  <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-5" data-reveal>
-    <h2 id="features-heading" class="max-w-[17ch] flex-[1_1_32rem] text-section font-bold">
-      Find it, trace it, catch it next time.
-    </h2>
-    <p class="max-w-[40ch] flex-[1_1_18rem] text-muted-foreground">
-      Search, detections, dashboards and uptime in the same app, without stitching four tools together.
-    </p>
-  </div>
+<div class="mx-auto max-w-[77.5rem] px-4 py-20 sm:px-6 md:py-28 lg:px-10">
+  <div class="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
+    <div class="lg:sticky lg:top-28 lg:self-start" data-reveal>
+      <h2 id="features-heading" class="max-w-[12ch] text-section font-bold">
+        Find it, trace it, catch it next time.
+      </h2>
+      <p class="mt-6 max-w-[38ch] text-muted-foreground">
+        Search, detections, dashboards and uptime in the same app, without stitching four tools together.
+      </p>
+      <nav class="mt-10 hidden lg:block" aria-label="Capabilities">
+        <ol class="m-0 flex list-none flex-col p-0">
+          {index.map((item, i) => (
+            <li>
+              <a
+                href={`#feature-${item.id}`}
+                data-feature-link={item.id}
+                aria-current={i === 0 ? 'true' : undefined}
+                class="group flex items-center gap-4 border-l border-foreground/10 py-2 pl-5 text-[15px] text-muted-foreground transition-colors hover:text-foreground aria-[current]:border-primary-readable aria-[current]:text-foreground"
+              >
+                <span class="font-mono text-xs text-muted-foreground/70 group-aria-[current]:text-primary-readable">0{i + 1}</span>
+                {item.name}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </div>
 
-  <!-- Revealed as one block: fading single cells would expose the grey gap
-       colour behind them. -->
-  <div id="features-bento" class="spotlight elevate mt-12 flex flex-wrap gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08]" data-reveal style="--reveal-delay: 90ms">
-    <article class="flex min-w-0 flex-[999_1_620px] flex-col gap-7 bg-card p-7 md:p-9 dark:bg-background">
-      <div>
-        <p class={label}>01 · search</p>
+  <div id="features-bento" class="min-w-0">
+    <article id="feature-search" class={row} data-reveal>
+      <p class={num} aria-hidden="true">01</p>
+      <div class="flex min-w-0 flex-col gap-6">
         <h3 class={title}>
           One query language, every engine.
           <span class="font-normal text-muted-foreground">Words, exact phrases, exclusions, OR and field filters, the same on TimescaleDB, ClickHouse and MongoDB. Live tail takes the full query.</span>
         </h3>
-      </div>
-      <div class="mt-auto flex flex-col gap-2.5" data-query-demo>
+      <div class="flex flex-col gap-2.5" data-query-demo>
         <div class="flex h-10 items-center gap-2 overflow-hidden whitespace-nowrap rounded-[10px] border border-input bg-popover px-3.5 font-mono text-[13px]">
           <svg class="h-3.5 w-3.5 shrink-0 text-muted-foreground" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <span data-query-text>{queries[1].q}</span>
@@ -97,24 +120,25 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
           GET /api/v1/logs?q=<span class="text-foreground/85" data-query-url>{encodeURIComponent(queries[1].q)}</span>
         </p>
       </div>
-      <a href="/docs/query-syntax/" class="text-sm font-medium text-primary-readable hover:underline">Query syntax reference →</a>
+      <a href="/docs/query-syntax/" class="self-start text-sm font-medium text-primary-readable hover:underline">Query syntax reference →</a>
+      </div>
     </article>
 
-    <article class="flex min-w-0 flex-[1_1_380px] flex-col gap-7 bg-card p-7 md:p-9 dark:bg-background" data-sigma-demo>
-      <div>
-        <p class={label}>02 · detect</p>
+    <article id="feature-detect" class={row} data-reveal data-sigma-demo>
+      <p class={num} aria-hidden="true">02</p>
+      <div class="flex min-w-0 flex-col gap-6">
         <h3 class={title}>
           Sigma rules, tested on your data.
           <span class="font-normal text-muted-foreground">Preview a rule on the last 24 hours before enabling it. Exceptions silence the known-good.</span>
         </h3>
-      </div>
-      <div class="mt-auto flex flex-col gap-2.5">
+      <div class="grid items-start gap-2.5 md:grid-cols-2">
         <pre class={`m-0 whitespace-pre-wrap break-words px-4 py-3.5 font-mono text-[12px] leading-[1.7] ${panel}`}><span class="text-primary-readable">title:</span> Brute-force login
 <span class="text-primary-readable">detection:</span>
   <span class="text-primary-readable">selection:</span>
     event: auth.failed
   <span class="text-primary-readable">condition:</span> selection | count() by ip &gt; 20
 <span class="text-primary-readable">level:</span> high</pre>
+        <div class="flex flex-col gap-2.5">
         <div class="relative overflow-hidden rounded-[10px] border border-border">
           <div class="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 text-[13px]">
             <button
@@ -135,18 +159,19 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
         <div class="rounded-[10px] border border-dashed border-input px-3.5 py-2.5 text-[13px] text-muted-foreground">
           Exception: ip = 10.0.4.12 · expires in 7 days
         </div>
+        </div>
+      </div>
       </div>
     </article>
 
-    <article class="flex min-w-0 flex-[1_1_380px] flex-col gap-7 bg-card p-7 md:p-9 dark:bg-background">
-      <div>
-        <p class={label}>03 · dashboards</p>
+    <article id="feature-dashboards" class={row} data-reveal>
+      <p class={num} aria-hidden="true">03</p>
+      <div class="flex min-w-0 flex-col gap-6">
         <h3 class={title}>
           Boards made of panels.
           <span class="font-normal text-muted-foreground">Metrics, log volume, trace latency, detections and monitor status on one page.</span>
         </h3>
-      </div>
-      <div class="mt-auto grid grid-cols-2 gap-2" aria-hidden="true">
+      <div class="grid grid-cols-2 gap-2 md:grid-cols-4" aria-hidden="true">
         {panels.map((p) => (
           <div class={`flex h-[76px] flex-col px-3 py-2.5 ${panel} ${p.span}`}>
             <span class="text-[11px] text-muted-foreground">{p.name}</span>
@@ -172,19 +197,18 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
           </div>
         ))}
       </div>
-      <a href="/docs/dashboards/" class="text-sm font-medium text-primary-readable hover:underline">Dashboards guide →</a>
+      <a href="/docs/dashboards/" class="self-start text-sm font-medium text-primary-readable hover:underline">Dashboards guide →</a>
+      </div>
     </article>
 
-    <article class="flex min-w-0 flex-[999_1_620px] flex-wrap gap-x-10 gap-y-7 bg-card p-7 md:p-9 dark:bg-background">
-      <div class="flex-[1_1_17rem]">
-        <p class={label}>04 · uptime</p>
+    <article id="feature-uptime" class={row} data-reveal>
+      <p class={num} aria-hidden="true">04</p>
+      <div class="flex min-w-0 flex-col gap-6">
         <h3 class={title}>
           Monitors and a public status page.
           <span class="font-normal text-muted-foreground">HTTP, SSL certificate and DNS checks. A monitor going down opens an incident, and subscribers get an email.</span>
         </h3>
-        <a href="/docs/status-page/" class="mt-5 inline-block text-sm font-medium text-primary-readable hover:underline">Status page guide →</a>
-      </div>
-      <div class="flex min-w-0 flex-[1.2_1_20rem] flex-col gap-2.5" data-uptime-demo>
+      <div class="flex min-w-0 flex-col gap-2.5" data-uptime-demo>
         <div class={`overflow-hidden ${panel}`}>
           {monitors.map((m) => (
             <div class="flex items-center gap-3 border-b border-foreground/5 px-3.5 py-2.5 text-[13px] last:border-b-0">
@@ -212,17 +236,18 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
           </div>
         </div>
       </div>
+      <a href="/docs/status-page/" class="self-start text-sm font-medium text-primary-readable hover:underline">Status page guide →</a>
+      </div>
     </article>
 
-    <article class="flex min-w-0 flex-[1_1_100%] flex-wrap items-center gap-x-10 gap-y-6 bg-card p-7 md:p-9 dark:bg-background" data-engine-demo>
-      <div class="flex-[1_1_18rem]">
-        <p class={label}>05 · store</p>
+    <article id="feature-store" class={row} data-reveal data-engine-demo>
+      <p class={num} aria-hidden="true">05</p>
+      <div class="flex min-w-0 flex-col gap-6">
         <h3 class={title}>
           Three storage engines, same results.
           <span class="font-normal text-muted-foreground">Histograms, facets, traces and sessions behave the same on all three, pinned by a shared conformance suite.</span>
         </h3>
-      </div>
-      <div class="flex flex-[2_1_32rem] flex-col gap-3">
+      <div class="flex flex-col gap-3">
         <div class="grid gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Storage engine">
           {engines.map((e, i) => (
             <button
@@ -243,7 +268,9 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
           <span class="ml-3 text-foreground/85">STORAGE_ENGINE=<span class="text-primary-readable" data-engine-value>{engines[0].value}</span></span>
         </p>
       </div>
+      </div>
     </article>
+  </div>
   </div>
 </div>
 </section>
@@ -400,6 +427,23 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
     bento.querySelectorAll<HTMLElement>('[data-sigma-demo]').forEach(setupSigmaDemo);
     bento.querySelectorAll<HTMLElement>('[data-uptime-demo]').forEach(setupUptimeDemo);
     bento.querySelectorAll<HTMLElement>('[data-engine-demo]').forEach(setupEngineDemo);
+
+    // Index on the left follows the row that crosses the middle of the view.
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-feature-link]')];
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const id = entry.target.id.replace('feature-', '');
+          links.forEach((link) => {
+            if (link.dataset.featureLink === id) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
+          });
+        }
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    bento.querySelectorAll('article[id]').forEach((el) => spy.observe(el));
   }
 
   setupFeatures();

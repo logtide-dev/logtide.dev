@@ -1,4 +1,8 @@
 ---
+// An agent session on the left, the pitch on the right: the mirror of the
+// quick-start layout, so the two code-like sections do not look the same.
+// Tool names and limits come from docs/mcp.
+
 const points = [
   {
     title: 'Read-only by default',
@@ -14,45 +18,78 @@ const points = [
   },
 ];
 
-const requests = [
-  'Find the errors in the payment-svc service from the last hour and show the logs around the worst one.',
-  'Follow a trace by id, with the logs that carry the same trace id.',
-  'List the alert rules that fired this week and which channels they notify.',
-  'Wait for a log to appear while you reproduce a bug, then read it.',
+const session = [
+  {
+    ask: 'Find the errors in the payment-svc service from the last hour and show the logs around the worst one.',
+    tools: ['search_logs', 'top_errors', 'get_log_context'],
+  },
+  {
+    ask: 'Follow a trace by id, with the logs that carry the same trace id.',
+    tools: ['get_trace', 'find_correlated_logs'],
+  },
+  {
+    ask: 'List the alert rules that fired this week and which channels they notify.',
+    tools: ['get_alert_history', 'list_alert_rules', 'list_notification_channels'],
+  },
+  {
+    ask: 'Wait for a log to appear while you reproduce a bug, then read it.',
+    tools: ['wait_for_logs', 'get_log'],
+  },
 ];
 ---
 
 <section class="mx-auto mt-24 max-w-[77.5rem] px-4 sm:px-6 md:mt-40 lg:px-10" aria-labelledby="mcp-heading">
-  <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-5" data-reveal>
-    <div class="flex-[1_1_32rem]">
-      <p class="font-mono text-xs text-primary-readable">mcp · new in 1.8.0</p>
-      <h2 id="mcp-heading" class="mt-3 max-w-[17ch] text-section font-bold">Let your agent read the logs.</h2>
-    </div>
-    <p class="max-w-[40ch] flex-[1_1_18rem] text-muted-foreground">
-      An MCP endpoint so AI agents can search, triage and configure LogTide, with a token you scope yourself.
-    </p>
-  </div>
-
-  <div class="elevate mt-12 flex flex-wrap gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08]" data-reveal style="--reveal-delay: 90ms">
-    <div class="flex min-w-0 flex-[1_1_22rem] flex-col gap-7 bg-card p-7 md:p-9 dark:bg-background">
-      {points.map((point) => (
-        <div>
-          <h3 class="text-[19px] font-semibold leading-snug tracking-[-0.015em]">{point.title}</h3>
-          <p class="mt-1.5 text-[15px] text-muted-foreground">{point.body}</p>
-        </div>
-      ))}
-      <a href="/docs/mcp/" class="mt-auto text-sm font-medium text-primary-readable hover:underline">MCP guide →</a>
-    </div>
-    <div class="flex min-w-0 flex-[1.3_1_26rem] flex-col gap-4 bg-card p-7 md:p-9 dark:bg-background">
-      <p class="font-mono text-xs text-muted-foreground">POST /mcp · things you can ask an agent to do</p>
-      <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
-        {requests.map((request) => (
-          <li class="flex gap-3 rounded-[10px] border border-border bg-muted/60 px-4 py-3 text-[15px] dark:bg-card">
-            <span class="font-mono text-primary-readable" aria-hidden="true">&gt;</span>
-            <span>{request}</span>
+  <div class="flex flex-wrap-reverse items-center gap-x-16 gap-y-12">
+    <!-- `dark` pins the window to the dark tokens in both themes, like the
+         quick-start code panel. -->
+    <figure
+      class="dark m-0 min-w-0 flex-[1.25_1_30rem] overflow-hidden rounded-2xl border border-foreground/15 bg-card text-foreground shadow-window-sm"
+      aria-label="Requests an agent can answer through the LogTide MCP endpoint"
+      data-reveal
+      style="--reveal-delay: 90ms"
+    >
+      <div class="flex items-center gap-3 border-b border-border px-5 py-3 font-mono text-xs text-muted-foreground">
+        <span class="flex gap-1.5" aria-hidden="true">
+          <span class="h-2.5 w-2.5 rounded-full bg-foreground/15"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-foreground/15"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-foreground/15"></span>
+        </span>
+        <span>agent session</span>
+        <span class="ml-auto text-muted-foreground/70">POST /mcp</span>
+      </div>
+      <ol class="m-0 flex list-none flex-col p-0">
+        {session.map((turn, i) => (
+          <li class="fade-up border-b border-border/70 px-5 py-4 last:border-b-0 md:px-6" style={`--i: ${i * 8}`}>
+            <p class="flex gap-3 text-[15px] leading-relaxed">
+              <span class="font-mono text-primary-readable" aria-hidden="true">&gt;</span>
+              <span>{turn.ask}</span>
+            </p>
+            <p class="mt-2.5 flex flex-wrap gap-1.5 pl-[1.35rem]">
+              <span class="sr-only">Tools used:</span>
+              {turn.tools.map((tool) => (
+                <code class="rounded-[6px] border border-border bg-background px-2 py-0.5 font-mono text-xs text-muted-foreground">{tool}</code>
+              ))}
+            </p>
           </li>
         ))}
-      </ul>
+      </ol>
+    </figure>
+
+    <div class="min-w-0 flex-[1_1_22rem]" data-reveal>
+      <p class="font-mono text-xs text-primary-readable">mcp · new in 1.8.0</p>
+      <h2 id="mcp-heading" class="mt-3 max-w-[12ch] text-section font-bold">Let your agent read the logs.</h2>
+      <p class="mt-5 max-w-[42ch] text-muted-foreground">
+        An MCP endpoint so AI agents can search, triage and configure LogTide, with a token you scope yourself.
+      </p>
+      <dl class="m-0 mt-8 flex flex-col">
+        {points.map((point) => (
+          <div class="border-t border-foreground/[0.1] py-4">
+            <dt class="font-semibold">{point.title}</dt>
+            <dd class="m-0 mt-1 text-[15px] text-muted-foreground">{point.body}</dd>
+          </div>
+        ))}
+      </dl>
+      <a href="/docs/mcp/" class="mt-4 inline-block text-sm font-medium text-primary-readable hover:underline">MCP guide →</a>
     </div>
   </div>
 </section>
