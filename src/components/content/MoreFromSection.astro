@@ -14,6 +14,13 @@ const { type, currentSlug, currentCategory, limit = 3 } = Astro.props;
 
 const collection = await getCollection(type, ({ data }) => !data.draft);
 
+// Deterministic pseudo-random rank of an entry, seeded by the current page.
+const rank = (id: string) => {
+  let h = 2166136261;
+  for (const ch of `${currentSlug}:${id}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return h >>> 0;
+};
+
 // Filter out current entry and prioritize same category
 const otherEntries = collection
   .filter((entry) => entry.id !== currentSlug)
@@ -22,8 +29,8 @@ const otherEntries = collection
     const aMatch = currentCategory && a.data.category === currentCategory ? 1 : 0;
     const bMatch = currentCategory && b.data.category === currentCategory ? 1 : 0;
     if (aMatch !== bMatch) return bMatch - aMatch;
-    // Then sort alphabetically
-    return a.data.title.localeCompare(b.data.title);
+    // Then a stable order that differs per page, so every entry gets linked from somewhere
+    return rank(a.id) - rank(b.id);
   })
   .slice(0, limit);
 
