@@ -1,8 +1,7 @@
 ---
-// The rest of the app after the logs explorer in the hero: six screens in one
-// shared-border grid, each a small mock of the real page. Wide and narrow
-// cells alternate (flex-basis 620px vs 380px) like the bento below it. The
-// server markup is the final state; the script only moves the selected span.
+// The rest of the app after the logs explorer in the hero: six screens behind
+// one row of tabs, each a mock of the real page shown at full size next to
+// its pitch. Without JS every screen is visible, one under the other.
 
 type Span = {
   name: string;
@@ -90,39 +89,55 @@ const channels = ['Slack #payments-oncall', 'Email oncall@solture.it', 'Webhook'
 // The last seven days, checked against the rule before it is saved.
 const wouldFire = [0, 0, 1, 0, 0, 2, 0];
 
-const label = 'font-mono text-xs text-primary-readable';
-const title = 'mt-2.5 text-[22px] font-semibold leading-snug tracking-[-0.015em]';
+const tabs = [
+  { id: 'traces', name: 'Traces', title: 'Read the request, span by span.', body: 'Every OpenTelemetry trace as a waterfall. Pick a span to see what it carried, and the logs written while it ran.', link: { label: 'OpenTelemetry setup', href: '/docs/opentelemetry/' } },
+  { id: 'errors', name: 'Errors', title: '318 events, one issue.', body: 'Exceptions grouped by fingerprint, with the stack trace, the events over time and the logs around them.', link: { label: 'Error tracking', href: '/docs/error-handling/' } },
+  { id: 'metrics', name: 'Metrics', title: 'Metrics with an alert line on them.', body: 'OTLP metrics next to the logs and traces of the same service. Put a threshold on any query and it becomes an alert rule.', link: { label: 'Metrics guide', href: '/docs/metrics/' } },
+  { id: 'security', name: 'Security', title: 'Detections become incidents.', body: 'Sigma matches are grouped into incidents, mapped to MITRE ATT&CK and worked from open to resolved, with the matching logs attached.', link: { label: 'Incidents guide', href: '/docs/incidents/' } },
+  { id: 'sessions', name: 'Sessions', title: 'What the user did before it broke.', body: 'Navigation, clicks, network calls and errors of one browser session, in order, with its logs one click away.', link: { label: 'Browser SDK', href: '/docs/sdks/browser/' } },
+  { id: 'alerts', name: 'Alerts', title: 'Know how loud a rule is before you save it.', body: 'Threshold, rate-of-change and metric alerts. Preview a rule on your own history, then route it to the channel that owns the service.', link: { label: 'Notification routing', href: '/docs/notification-routing/' } },
+];
+
 const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
-const cell = 'flex min-w-0 flex-col gap-7 bg-card p-7 md:p-9 dark:bg-background';
-const link = 'text-sm font-medium text-primary-readable hover:underline';
 ---
 
-<section class="mx-auto mt-24 max-w-[77.5rem] px-4 sm:px-6 md:mt-40 lg:px-10" aria-labelledby="product-heading">
+<section class="mx-auto mt-24 max-w-[77.5rem] px-4 sm:px-6 md:mt-36 lg:px-10" aria-labelledby="product-heading">
   <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-5" data-reveal>
-    <h2 id="product-heading" class="max-w-[16ch] flex-[1_1_32rem] text-section font-bold">
-      From the alert to the line that caused it.
+    <h2 id="product-heading" class="max-w-[15ch] flex-[1_1_32rem] text-section font-bold">
+      Every screen opens on the next one.
     </h2>
     <p class="max-w-[40ch] flex-[1_1_18rem] text-muted-foreground">
-      Traces, errors, metrics, sessions and security incidents share one trace id, so each screen opens on the next one.
+      Traces, errors, metrics, sessions and security incidents share one trace id, so you follow a problem without copying ids between tools.
     </p>
   </div>
 
-  <div id="product-tour" class="spotlight elevate mt-12 flex flex-wrap gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08]" data-reveal style="--reveal-delay: 90ms">
-    <!-- Traces -->
-    <article class={`flex-[1_1_100%] ${cell}`} data-trace-demo>
-      <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-        <div class="max-w-[52ch]">
-          <p class={label}>traces</p>
-          <h3 class={title}>
-            Read the request, span by span.
-            <span class="font-normal text-muted-foreground">Every OpenTelemetry trace as a waterfall. Pick a span to see what it carried, and the logs written while it ran.</span>
-          </h3>
-        </div>
-        <a href="/docs/opentelemetry/" class={link}>OpenTelemetry setup →</a>
-      </div>
+  <div id="product-tour" class="mt-12" data-reveal style="--reveal-delay: 90ms">
+    <div class="tour-tabs -mx-4 flex gap-1 overflow-x-auto border-b border-foreground/[0.1] px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Product screens">
+      {tabs.map((tab, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tour-tab-${tab.id}`}
+          aria-controls={`tour-panel-${tab.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          class="-mb-px flex shrink-0 items-baseline gap-2.5 border-b-2 border-transparent px-4 pb-3.5 pt-2 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-selected:border-primary-readable aria-selected:text-foreground"
+        >
+          <span class="font-mono text-[11px] text-muted-foreground/70" aria-hidden="true">0{i + 1}</span>
+          {tab.name}
+        </button>
+      ))}
+    </div>
 
+    <article id="tour-panel-traces" role="tabpanel" aria-labelledby="tour-tab-traces" class="tour-panel grid items-center gap-x-14 gap-y-8 pt-10 lg:min-h-[23rem] lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:pt-14" data-active data-trace-demo>
+      <div>
+        <h3 class="text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-bold leading-[1.1] tracking-[-0.025em]">{tabs[0].title}</h3>
+        <p class="mt-4 text-[17px] leading-relaxed text-muted-foreground">{tabs[0].body}</p>
+        <a href={tabs[0].link.href} class="mt-6 inline-block text-sm font-medium text-primary-readable hover:underline">{tabs[0].link.label} →</a>
+      </div>
+      <div class="min-w-0">
       <div class={`flex flex-wrap overflow-hidden ${panel}`}>
-        <div class="min-w-0 flex-[2_1_30rem]">
+        <div class="min-w-0 flex-[2_1_24rem]">
           <div class="flex items-center gap-3 border-b border-foreground/5 px-4 py-2.5 font-mono text-xs text-muted-foreground">
             <span class="truncate">trace 4bf92f3577b34da6a3ce929d0e0e4736</span>
             <span class="ml-auto shrink-0">6 spans · 5.21s</span>
@@ -154,7 +169,7 @@ const link = 'text-sm font-medium text-primary-readable hover:underline';
           </div>
         </div>
 
-        <div class="min-w-0 flex-[1_1_17rem] border-t border-foreground/5 px-4 py-3.5 md:border-l md:border-t-0" aria-live="polite">
+        <div class="min-w-0 flex-[1_1_14rem] border-t border-foreground/5 px-4 py-3.5 md:border-l md:border-t-0" aria-live="polite">
           <p class="text-[13px] font-medium">Span details</p>
           <p class="mt-2.5 flex gap-3.5 border-b border-foreground/5 text-xs text-muted-foreground" aria-hidden="true">
             <span class="pb-2">Overview</span>
@@ -178,18 +193,17 @@ const link = 'text-sm font-medium text-primary-readable hover:underline';
         </div>
       </div>
       <script is:inline type="application/json" data-span-data set:html={JSON.stringify(spans.map((s) => ({ name: s.name, service: s.service, error: !!s.error, attrs: s.attrs })))} />
+      </div>
     </article>
 
-    <!-- Errors -->
-    <article class={`flex-[1_1_380px] ${cell}`}>
+    <article id="tour-panel-errors" role="tabpanel" aria-labelledby="tour-tab-errors" class="tour-panel grid items-center gap-x-14 gap-y-8 pt-10 lg:min-h-[23rem] lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:pt-14">
       <div>
-        <p class={label}>errors</p>
-        <h3 class={title}>
-          318 events, one issue.
-          <span class="font-normal text-muted-foreground">Exceptions grouped by fingerprint, with the stack trace, the events over time and the logs around them.</span>
-        </h3>
+        <h3 class="text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-bold leading-[1.1] tracking-[-0.025em]">{tabs[1].title}</h3>
+        <p class="mt-4 text-[17px] leading-relaxed text-muted-foreground">{tabs[1].body}</p>
+        <a href={tabs[1].link.href} class="mt-6 inline-block text-sm font-medium text-primary-readable hover:underline">{tabs[1].link.label} →</a>
       </div>
-      <div class={`mt-auto overflow-hidden ${panel}`}>
+      <div class="min-w-0">
+      <div class={`overflow-hidden ${panel}`}>
         <div class="px-4 py-3.5">
           <p class="flex items-center gap-2 text-[13px]">
             <span class="truncate font-mono font-medium">TimeoutError</span>
@@ -217,19 +231,17 @@ const link = 'text-sm font-medium text-primary-readable hover:underline';
           ))}
         </ol>
       </div>
-      <a href="/docs/error-handling/" class={link}>Error tracking →</a>
+      </div>
     </article>
 
-    <!-- Metrics -->
-    <article class={`flex-[999_1_620px] ${cell}`}>
-      <div class="max-w-[52ch]">
-        <p class={label}>metrics</p>
-        <h3 class={title}>
-          Metrics with an alert line on them.
-          <span class="font-normal text-muted-foreground">OTLP metrics next to the logs and traces of the same service. Put a threshold on any query and it becomes an alert rule.</span>
-        </h3>
+    <article id="tour-panel-metrics" role="tabpanel" aria-labelledby="tour-tab-metrics" class="tour-panel grid items-center gap-x-14 gap-y-8 pt-10 lg:min-h-[23rem] lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:pt-14">
+      <div>
+        <h3 class="text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-bold leading-[1.1] tracking-[-0.025em]">{tabs[2].title}</h3>
+        <p class="mt-4 text-[17px] leading-relaxed text-muted-foreground">{tabs[2].body}</p>
+        <a href={tabs[2].link.href} class="mt-6 inline-block text-sm font-medium text-primary-readable hover:underline">{tabs[2].link.label} →</a>
       </div>
-      <div class={`mt-auto ${panel}`}>
+      <div class="min-w-0">
+      <div class={`${panel}`}>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-foreground/5 px-4 py-2.5 font-mono text-xs">
           <span class="truncate text-foreground/90">http.server.request.duration</span>
           <span class="text-muted-foreground">service = payment-svc</span>
@@ -256,19 +268,17 @@ const link = 'text-sm font-medium text-primary-readable hover:underline';
           <p class="mt-2 flex justify-between font-mono text-[11px] text-muted-foreground"><span>14:00</span><span>14:30</span><span>15:00</span></p>
         </div>
       </div>
-      <a href="/docs/metrics/" class={link}>Metrics guide →</a>
+      </div>
     </article>
 
-    <!-- Security -->
-    <article class={`flex-[999_1_620px] ${cell}`}>
-      <div class="max-w-[52ch]">
-        <p class={label}>security</p>
-        <h3 class={title}>
-          Detections become incidents.
-          <span class="font-normal text-muted-foreground">Sigma matches are grouped into incidents, mapped to MITRE ATT&amp;CK and worked from open to resolved, with the matching logs attached.</span>
-        </h3>
+    <article id="tour-panel-security" role="tabpanel" aria-labelledby="tour-tab-security" class="tour-panel grid items-center gap-x-14 gap-y-8 pt-10 lg:min-h-[23rem] lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:pt-14">
+      <div>
+        <h3 class="text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-bold leading-[1.1] tracking-[-0.025em]">{tabs[3].title}</h3>
+        <p class="mt-4 text-[17px] leading-relaxed text-muted-foreground">{tabs[3].body}</p>
+        <a href={tabs[3].link.href} class="mt-6 inline-block text-sm font-medium text-primary-readable hover:underline">{tabs[3].link.label} →</a>
       </div>
-      <div class="mt-auto flex flex-col gap-2.5">
+      <div class="min-w-0">
+      <div class="flex flex-col gap-2.5">
         <div class={`overflow-hidden ${panel}`}>
           {incidents.map((incident) => (
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-foreground/5 px-4 py-2.5 text-[13px] last:border-b-0">
@@ -289,19 +299,17 @@ const link = 'text-sm font-medium text-primary-readable hover:underline';
           </div>
         </div>
       </div>
-      <a href="/docs/incidents/" class={link}>Incidents guide →</a>
+      </div>
     </article>
 
-    <!-- Sessions -->
-    <article class={`flex-[1_1_380px] ${cell}`}>
+    <article id="tour-panel-sessions" role="tabpanel" aria-labelledby="tour-tab-sessions" class="tour-panel grid items-center gap-x-14 gap-y-8 pt-10 lg:min-h-[23rem] lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:pt-14">
       <div>
-        <p class={label}>sessions</p>
-        <h3 class={title}>
-          What the user did before it broke.
-          <span class="font-normal text-muted-foreground">Navigation, clicks, network calls and errors of one browser session, in order, with its logs one click away.</span>
-        </h3>
+        <h3 class="text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-bold leading-[1.1] tracking-[-0.025em]">{tabs[4].title}</h3>
+        <p class="mt-4 text-[17px] leading-relaxed text-muted-foreground">{tabs[4].body}</p>
+        <a href={tabs[4].link.href} class="mt-6 inline-block text-sm font-medium text-primary-readable hover:underline">{tabs[4].link.label} →</a>
       </div>
-      <div class={`mt-auto px-4 py-3.5 ${panel}`}>
+      <div class="min-w-0">
+      <div class={`px-4 py-3.5 ${panel}`}>
         <p class="flex justify-between gap-3 font-mono text-[11px] text-muted-foreground">
           <span class="truncate">session 8c1f…e27a</span><span class="shrink-0">6 events · 1 error</span>
         </p>
@@ -316,20 +324,17 @@ const link = 'text-sm font-medium text-primary-readable hover:underline';
           ))}
         </ol>
       </div>
-      <a href="/docs/sdks/browser/" class={link}>Browser SDK →</a>
+      </div>
     </article>
 
-    <!-- Alerts -->
-    <article class={`flex-[1_1_100%] flex-wrap !flex-row items-center gap-x-10 ${cell}`}>
-      <div class="flex-[1_1_20rem]">
-        <p class={label}>alerts</p>
-        <h3 class={title}>
-          Know how loud a rule is before you save it.
-          <span class="font-normal text-muted-foreground">Threshold, rate-of-change and metric alerts. Preview a rule on your own history, then route it to the channel that owns the service.</span>
-        </h3>
-        <a href="/docs/notification-routing/" class={`mt-5 inline-block ${link}`}>Notification routing →</a>
+    <article id="tour-panel-alerts" role="tabpanel" aria-labelledby="tour-tab-alerts" class="tour-panel grid items-center gap-x-14 gap-y-8 pt-10 lg:min-h-[23rem] lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:pt-14">
+      <div>
+        <h3 class="text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-bold leading-[1.1] tracking-[-0.025em]">{tabs[5].title}</h3>
+        <p class="mt-4 text-[17px] leading-relaxed text-muted-foreground">{tabs[5].body}</p>
+        <a href={tabs[5].link.href} class="mt-6 inline-block text-sm font-medium text-primary-readable hover:underline">{tabs[5].link.label} →</a>
       </div>
-      <div class="flex min-w-0 flex-[1.6_1_30rem] flex-wrap gap-2.5">
+      <div class="min-w-0">
+      <div class="flex min-w-0 flex-wrap gap-2.5">
         <div class={`min-w-0 flex-[1.2_1_17rem] px-4 py-3.5 font-mono text-xs ${panel}`}>
           <p class="font-sans text-[13px] font-medium text-foreground">Payment errors <span class="ml-1.5 rounded-[5px] bg-nav-active px-1.5 py-px font-mono text-[11px] font-normal text-nav-active-foreground">Threshold</span></p>
           <dl class="m-0 mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
@@ -361,9 +366,27 @@ const link = 'text-sm font-medium text-primary-readable hover:underline';
           <p class="mt-2 flex justify-between font-mono text-[11px] text-muted-foreground"><span>7d ago</span><span>today</span></p>
         </div>
       </div>
+      </div>
     </article>
+
   </div>
 </section>
+
+<style>
+  /* With JS only the selected screen shows; without it they stack. */
+  :global(html.js) .tour-panel:not([data-active]) {
+    display: none;
+  }
+  :global(html:not(.js)) .tour-tabs {
+    display: none;
+  }
+  .tour-tabs {
+    scrollbar-width: none;
+  }
+  .tour-tabs::-webkit-scrollbar {
+    display: none;
+  }
+</style>
 
 <script>
   type SpanData = { name: string; service: string; error: boolean; attrs: [string, string][] };
@@ -418,6 +441,26 @@ const link = 'text-sm font-medium text-primary-readable hover:underline';
     if (!tour || tour.dataset.bound) return;
     tour.dataset.bound = 'true';
     tour.querySelectorAll<HTMLElement>('[data-trace-demo]').forEach(setupTraceDemo);
+
+    const tabs = [...tour.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...tour.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const select = (index: number, focus = false) => {
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('aria-selected', String(i === index));
+        tab.tabIndex = i === index ? 0 : -1;
+      });
+      panels.forEach((item, i) => item.toggleAttribute('data-active', i === index));
+      if (focus) tabs[index].focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i));
+      tab.addEventListener('keydown', (event) => {
+        const dir = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (!dir) return;
+        event.preventDefault();
+        select((i + dir + tabs.length) % tabs.length, true);
+      });
+    });
   }
 
   setupProduct();
