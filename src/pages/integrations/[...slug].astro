@@ -7,6 +7,7 @@ import CategoryBadge from '../../components/content/CategoryBadge.astro';
 import RelatedContent from '../../components/content/RelatedContent.astro';
 import MoreFromSection from '../../components/content/MoreFromSection.astro';
 import { Icon } from 'astro-icon/components';
+import AgentSetup from '../../components/ui/AgentSetup.astro';
 import { execSync } from 'child_process';
 
 export async function getStaticPaths() {
@@ -122,6 +123,8 @@ try {
         ))}
       </ul>
     )}
+
+    <AgentSetup page={{ path: `/integrations/${entry.id}.md`, name: `${title}, LogTide guide` }} class="mt-7" />
   </header>
 
   <!-- MDX Content -->

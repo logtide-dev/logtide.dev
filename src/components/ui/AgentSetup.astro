@@ -1,0 +1,70 @@
+---
+import { Icon } from 'astro-icon/components';
+import { agentPrompt } from '../../lib/agent-prompt';
+
+// "Set up with your agent": copies a prompt for a coding agent. `page` points
+// the prompt at one guide (docs, SDK and integration pages); without it the
+// prompt is the general one used in the home hero. The script is included
+// here so the button works in every layout.
+
+interface Props {
+  page?: { path: string; name: string };
+  size?: 'md' | 'lg';
+  class?: string;
+}
+
+const { page, size = 'md', class: className } = Astro.props;
+const sizes = {
+  md: 'h-10 gap-2.5 rounded-lg pl-2.5 pr-3.5 text-sm',
+  lg: 'h-12 gap-3 rounded-[10px] pl-3 pr-4',
+};
+const chip = 'grid h-6 w-6 place-items-center rounded-full border border-border bg-background';
+---
+
+<button
+  type="button"
+  class:list={[
+    'agent-setup btn-ghost inline-flex items-center justify-center whitespace-nowrap border border-foreground/15 bg-background font-medium text-foreground',
+    sizes[size],
+    className,
+  ]}
+  data-prompt={agentPrompt(page)}
+  aria-label="Copy a setup prompt for your coding agent"
+  title="Copies a prompt to paste into your coding agent"
+>
+  <span class="flex -space-x-1.5" aria-hidden="true">
+    <span class:list={[chip, 'text-[#D97757]']}><Icon name="simple-icons:claude" class="h-3.5 w-3.5" /></span>
+    <span class={chip}><Icon name="simple-icons:openai" class="h-3.5 w-3.5" /></span>
+    <span class={chip}><Icon name="simple-icons:cursor" class="h-3.5 w-3.5" /></span>
+  </span>
+  <span data-label>Set up with your agent</span>
+  <svg class="copy-icon h-4 w-4 text-muted-foreground" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+  <svg class="check-icon hidden h-4 w-4 text-success-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+</button>
+
+<script>
+  // One delegated listener for every button on the page.
+  if (!document.documentElement.dataset.agentSetupBound) {
+    document.documentElement.dataset.agentSetupBound = 'true';
+    document.addEventListener('click', async (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.agent-setup');
+      const prompt = button?.dataset.prompt;
+      if (!button || !prompt) return;
+      try {
+        await navigator.clipboard.writeText(prompt);
+      } catch {
+        return;
+      }
+      const label = button.querySelector<HTMLElement>('[data-label]');
+      const text = label?.textContent ?? '';
+      if (label) label.textContent = 'Prompt copied, paste it to your agent';
+      button.querySelector('.copy-icon')?.classList.add('hidden');
+      button.querySelector('.check-icon')?.classList.remove('hidden');
+      window.setTimeout(() => {
+        if (label) label.textContent = text;
+        button.querySelector('.copy-icon')?.classList.remove('hidden');
+        button.querySelector('.check-icon')?.classList.add('hidden');
+      }, 2200);
+    });
+  }
+</script>

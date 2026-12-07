@@ -9,6 +9,7 @@ import SEO from '../components/SEO.astro';
 import { ClientRouter } from 'astro:transitions';
 import { Icon } from 'astro-icon/components';
 import { execSync } from 'child_process';
+import AgentSetup from '../components/ui/AgentSetup.astro';
 
 interface Props {
   title?: string;
@@ -25,6 +26,14 @@ interface Props {
 const { title: propTitle, description: propDescription, keywords: propKeywords = [], headings: propHeadings = [], frontmatter } = Astro.props;
 
 const title = frontmatter?.title || propTitle || 'LogTide Documentation';
+
+// Setup guides get a "Set up with your agent" button next to the breadcrumbs:
+// the pages where a reader is about to install something.
+const agentPaths = ['/docs/getting-started/', '/docs/opentelemetry/', '/docs/no-sdk-setup/', '/docs/sdks/'];
+const docPath = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const agentPage = agentPaths.some((prefix) => docPath.startsWith(prefix))
+  ? { path: docPath, name: `${title}, LogTide docs` }
+  : undefined;
 const description = frontmatter?.description || propDescription || 'LogTide Documentation';
 const keywords = frontmatter?.keywords || propKeywords;
 
@@ -178,7 +187,10 @@ try {
 
         <main class="docs-main">
           <div class="docs-content mx-auto max-w-4xl p-8">
-            <div data-pagefind-ignore><Breadcrumbs /></div>
+            <div class="flex flex-wrap items-start justify-between gap-x-6" data-pagefind-ignore>
+              <Breadcrumbs />
+              {agentPage && <AgentSetup page={agentPage} class="mb-6" />}
+            </div>
             <article data-pagefind-body data-pagefind-meta={`title:${title}`}>
               <slot />
             </article>
