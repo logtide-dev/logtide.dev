@@ -5,6 +5,7 @@ import { pricingFaqs as faqs } from '../data/pricing-faqs';
 import Header from '../components/Header.astro';
 import Engraving from '../components/art/Engraving.astro';
 import Footer from '../components/Footer.astro';
+import PricingCalculator from '../components/content/PricingCalculator.astro';
 import SEO from '../components/SEO.astro';
 import { ClientRouter } from 'astro:transitions';
 import { Icon } from 'astro-icon/components';
@@ -211,6 +212,8 @@ const offerSchema = {
           </div>
         </div>
       </section>
+
+      <PricingCalculator />
 
       <section class="mx-auto max-w-[77.5rem] px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="selfhost-heading">
         <div class="flex flex-wrap items-center gap-x-14 gap-y-7 rounded-2xl border border-foreground/15 bg-card p-7 md:p-12">

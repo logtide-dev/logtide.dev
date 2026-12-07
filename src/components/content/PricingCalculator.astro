@@ -1,0 +1,338 @@
+---
+// Comparison calculator: pick a vendor, set a workload on that vendor's own
+// meters, and read both bills side by side. Every vendor panel is rendered at
+// build time with its default workload, so the section is complete without
+// JavaScript; the script below reprices the open panel as the sliders move.
+import { Icon } from 'astro-icon/components';
+import { signup } from '../../data/pricing-plans';
+import {
+  vendors,
+  defaults,
+  priceLogtide,
+  money,
+  sliderText,
+  PRICES_VERIFIED,
+  type Estimate,
+} from '../../data/vendor-pricing';
+
+const fill = (value: number, min: number, max: number) => `${((value - min) / (max - min)) * 100}%`;
+
+const panels = vendors.map((vendor) => {
+  const values = defaults(vendor);
+  return { vendor, values, theirs: vendor.price(values), ours: priceLogtide(vendor.volume(values)) };
+});
+
+const amount = (value: number) => (value === 0 ? 'Included' : money(value));
+type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
+---
+
+<section id="calculator" class="mx-auto max-w-[77.5rem] scroll-mt-24 px-4 pt-24 sm:px-6 md:pt-36 lg:px-10" aria-labelledby="calculator-heading">
+  <p class="font-mono text-xs text-primary-readable">compare</p>
+  <h2 id="calculator-heading" class="mt-3 max-w-[18ch] text-[clamp(2.25rem,1.5rem+2.4vw,3.5rem)] font-bold">
+    The same volume, on someone else's price list.
+  </h2>
+  <p class="mt-4 max-w-[58ch] text-lg text-muted-foreground">
+    Pick a vendor and set the workload on its own meters. Their published list price is on the right,
+    the LogTide Cloud plan that holds the same data on the left.
+  </p>
+
+  <div class="mt-10 flex flex-wrap items-center gap-2" role="tablist" aria-label="Compare against">
+    {vendors.map((vendor, i) => (
+      <button
+        type="button"
+        role="tab"
+        id={`calc-tab-${vendor.id}`}
+        aria-controls={`calc-panel-${vendor.id}`}
+        aria-selected={i === 0 ? 'true' : 'false'}
+        tabindex={i === 0 ? 0 : -1}
+        data-calc-tab={vendor.id}
+        class="inline-flex h-10 items-center gap-2 rounded-[10px] border border-foreground/15 px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-selected:border-primary-readable/45 aria-selected:bg-nav-active aria-selected:text-nav-active-foreground"
+      >
+        {vendor.icon ? (
+          <Icon name={vendor.icon} class="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <span class="grid h-4 w-4 place-items-center rounded-[4px] bg-foreground/15 font-mono text-[10px] leading-none" aria-hidden="true">{vendor.name[0]}</span>
+        )}
+        {vendor.name}
+      </button>
+    ))}
+  </div>
+
+  {panels.map(({ vendor, values, theirs, ours }, i) => (
+    <div
+      id={`calc-panel-${vendor.id}`}
+      role="tabpanel"
+      aria-labelledby={`calc-tab-${vendor.id}`}
+      data-calc-panel={vendor.id}
+      hidden={i !== 0}
+      class="elevate mt-4 overflow-hidden rounded-2xl border border-foreground/[0.08] bg-card dark:bg-background"
+    >
+      <div class="grid gap-x-12 gap-y-7 p-7 md:grid-cols-2 md:p-9">
+        {vendor.sliders.map((slider) => (
+          <label class="block min-w-0">
+            <span class="flex items-baseline justify-between gap-4 text-[15px]">
+              <span>{slider.label}</span>
+              <output class="font-mono text-[13px] font-medium tabular-nums" data-calc-out={slider.key}>{sliderText(slider, values[slider.key])}</output>
+            </span>
+            <input
+              type="range"
+              class="calc-range mt-3"
+              name={slider.key}
+              min={slider.min}
+              max={slider.max}
+              step={slider.step}
+              value={values[slider.key]}
+              style={`--fill: ${fill(values[slider.key], slider.min, slider.max)}`}
+            />
+          </label>
+        ))}
+      </div>
+
+      <div class="grid gap-px border-t border-foreground/[0.08] bg-foreground/[0.08] md:grid-cols-2">
+        {([{ estimate: ours, who: 'ours' }, { estimate: theirs, who: 'theirs' }] as Column[]).map(({ estimate, who }) => (
+          <div class="bg-card p-7 md:p-9 dark:bg-background" data-calc-col={who}>
+            <p class:list={['font-mono text-xs', who === 'ours' ? 'text-primary-readable' : 'text-muted-foreground']}>
+              {who === 'ours' ? 'logtide cloud' : vendor.name.toLowerCase()}
+            </p>
+            <p class="mt-3 flex items-baseline gap-1.5">
+              <span
+                class:list={['font-display text-[48px] font-bold leading-none tracking-[-0.035em] tabular-nums', who === 'ours' && 'text-primary-readable']}
+                data-calc-total
+              >{who === 'ours' && !ours.plan ? 'Custom' : money(estimate.total)}</span>
+              <span class="text-muted-foreground" data-calc-per hidden={who === 'ours' && !ours.plan}>/mo</span>
+            </p>
+            <dl class="calc-lines m-0 mt-6" data-calc-lines>
+              {estimate.lines.map((line) => (
+                <div>
+                  <dt>{line.label}</dt>
+                  <dd>{amount(line.amount)}</dd>
+                  {line.note !== 'included' && <dd class="calc-note">{line.note}</dd>}
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-foreground/[0.08] bg-primary/[0.07] p-7 md:px-9">
+        <div class="min-w-0">
+          <p class="font-display text-[clamp(1.5rem,1.2rem+1.2vw,2.125rem)] font-bold leading-tight tracking-[-0.025em]" data-calc-headline></p>
+          <p class="mt-1.5 text-muted-foreground" data-calc-sub></p>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <a href={signup} class="btn-primary inline-flex h-12 items-center rounded-[10px] bg-primary px-5 font-medium text-primary-foreground" data-calc-cta>Start for free</a>
+          <a href="/contact/" class="btn-ghost inline-flex h-12 items-center rounded-[10px] border border-foreground/15 bg-background px-5 font-medium" data-calc-contact hidden>Talk to us</a>
+        </div>
+      </div>
+
+      <p class="border-t border-foreground/[0.08] px-7 py-5 text-[13px] leading-relaxed text-muted-foreground md:px-9">
+        {vendor.caveat} LogTide counts the same data as uncompressed GB on one combined quota for logs, traces and metrics,
+        at monthly billing. List prices checked in {PRICES_VERIFIED} on
+        <a href={vendor.source} rel="noopener nofollow" class="underline underline-offset-[3px] hover:text-foreground">{new URL(vendor.source).hostname.replace('www.', '')}</a>;
+        an estimate, not a quote.
+      </p>
+    </div>
+  ))}
+</section>
+
+<style is:global>
+  /* The buttons carry a display utility, which would beat the hidden attribute. */
+  #calculator [hidden] {
+    display: none !important;
+  }
+
+  .calc-range {
+    display: block;
+    width: 100%;
+    height: 20px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .calc-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, hsl(var(--primary-readable)) var(--fill), hsl(var(--foreground) / 0.12) var(--fill));
+  }
+  .calc-range::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: hsl(var(--foreground) / 0.12);
+  }
+  .calc-range::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: hsl(var(--primary-readable));
+  }
+  .calc-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border-radius: 50%;
+    border: 2px solid hsl(var(--background));
+    background: hsl(var(--primary-readable));
+    box-shadow: 0 0 0 1px hsl(var(--primary-readable) / 0.5);
+    transition: transform 120ms ease;
+  }
+  .calc-range::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid hsl(var(--background));
+    background: hsl(var(--primary-readable));
+    box-shadow: 0 0 0 1px hsl(var(--primary-readable) / 0.5);
+  }
+  .calc-range:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+
+  .calc-lines > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 1rem;
+    padding-block: 0.55rem;
+    border-top: 1px solid hsl(var(--foreground) / 0.06);
+    font-size: 15px;
+  }
+  .calc-lines dd {
+    margin: 0;
+    font-family: theme('fontFamily.mono');
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .calc-lines .calc-note {
+    grid-column: 1 / -1;
+    margin-top: 0.15rem;
+    font-size: 12px;
+    text-align: left;
+    color: hsl(var(--muted-foreground));
+  }
+</style>
+
+<script>
+  import { vendors, priceLogtide, money, sliderText, LARGEST_QUOTA_GB, type Estimate, type Vendor } from '../../data/vendor-pricing';
+
+  function writeLines(list: Element, estimate: Estimate) {
+    list.replaceChildren(
+      ...estimate.lines.map((line) => {
+        const row = document.createElement('div');
+        const label = document.createElement('dt');
+        label.textContent = line.label;
+        const value = document.createElement('dd');
+        value.textContent = line.amount === 0 ? 'Included' : money(line.amount);
+        row.append(label, value);
+        if (line.note !== 'included') {
+          const note = document.createElement('dd');
+          note.className = 'calc-note';
+          note.textContent = line.note;
+          row.append(note);
+        }
+        return row;
+      }),
+    );
+  }
+
+  function price(panel: HTMLElement, vendor: Vendor) {
+    const values: Record<string, number> = {};
+    for (const slider of vendor.sliders) {
+      const input = panel.querySelector<HTMLInputElement>(`input[name="${slider.key}"]`);
+      if (!input) return;
+      const value = Number(input.value);
+      values[slider.key] = value;
+      input.style.setProperty('--fill', `${((value - slider.min) / (slider.max - slider.min)) * 100}%`);
+      const out = panel.querySelector(`[data-calc-out="${slider.key}"]`);
+      if (out) out.textContent = sliderText(slider, value);
+    }
+
+    const theirs = vendor.price(values);
+    const ours = priceLogtide(vendor.volume(values));
+    const set = (selector: string, text: string) => {
+      const el = panel.querySelector(selector);
+      if (el) el.textContent = text;
+    };
+    const show = (selector: string, visible: boolean) => {
+      const el = panel.querySelector<HTMLElement>(selector);
+      if (el) el.hidden = !visible;
+    };
+
+    set('[data-calc-col="theirs"] [data-calc-total]', money(theirs.total));
+    set('[data-calc-col="ours"] [data-calc-total]', ours.plan ? money(ours.total) : 'Custom');
+    show('[data-calc-col="ours"] [data-calc-per]', ours.plan !== null);
+    const theirLines = panel.querySelector('[data-calc-col="theirs"] [data-calc-lines]');
+    const ourLines = panel.querySelector('[data-calc-col="ours"] [data-calc-lines]');
+    if (theirLines) writeLines(theirLines, theirs);
+    if (ourLines) {
+      writeLines(
+        ourLines,
+        ours.plan
+          ? ours
+          : { total: 0, lines: [{ label: 'Workload', amount: 0, note: `${ours.totalGb.toLocaleString('en-US')} GB a month, above the ${LARGEST_QUOTA_GB} GB of Pro Plus` }] },
+      );
+      // "Included" makes no sense for the workload row of a custom plan.
+      if (!ours.plan) ourLines.querySelector('dd')!.textContent = '';
+    }
+
+    show('[data-calc-contact]', ours.plan === null);
+    show('[data-calc-cta]', ours.plan !== null);
+    const difference = theirs.total - ours.total;
+    if (!ours.plan) {
+      set('[data-calc-headline]', `Past ${LARGEST_QUOTA_GB} GB a month, the plan is yours to shape.`);
+      set('[data-calc-sub]', 'We size a custom plan on your volume and retention. Or self-host: the licence costs $0 at any volume.');
+    } else if (difference >= 1) {
+      set('[data-calc-headline]', `Save ${money(difference)}/month`);
+      set(
+        '[data-calc-sub]',
+        `${Math.round((difference / theirs.total) * 100)}% less than ${vendor.name}, or ${money(difference * 12)} over twelve months.`,
+      );
+    } else if (difference <= -1) {
+      set('[data-calc-headline]', `${vendor.name} is ${money(-difference)}/month cheaper here.`);
+      set('[data-calc-sub]', 'At this volume their meter wins. The LogTide price is fixed and has the SIEM and every user in it.');
+    } else {
+      set('[data-calc-headline]', 'Same bill at this volume.');
+      set('[data-calc-sub]', 'The LogTide price is fixed and has the SIEM and every user in it.');
+    }
+  }
+
+  function setupCalculator() {
+    const section = document.getElementById('calculator');
+    if (!section || section.dataset.bound) return;
+    section.dataset.bound = 'true';
+
+    const tabs = [...section.querySelectorAll<HTMLButtonElement>('[data-calc-tab]')];
+    const panels = [...section.querySelectorAll<HTMLElement>('[data-calc-panel]')];
+
+    const open = (id: string) => {
+      tabs.forEach((tab) => {
+        const on = tab.dataset.calcTab === id;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach((panel) => (panel.hidden = panel.dataset.calcPanel !== id));
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => open(tab.dataset.calcTab!));
+      tab.addEventListener('keydown', (event) => {
+        const dir = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (!dir) return;
+        event.preventDefault();
+        const next = tabs[(i + dir + tabs.length) % tabs.length];
+        open(next.dataset.calcTab!);
+        next.focus();
+      });
+    });
+
+    panels.forEach((panel) => {
+      const vendor = vendors.find((v) => v.id === panel.dataset.calcPanel);
+      if (!vendor) return;
+      panel.addEventListener('input', () => price(panel, vendor));
+      price(panel, vendor);
+    });
+  }
+
+  setupCalculator();
+  document.addEventListener('astro:after-swap', setupCalculator);
+</script>
