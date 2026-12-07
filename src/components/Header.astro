@@ -1,16 +1,86 @@
 ---
+import { Icon } from 'astro-icon/components';
 import ThemeToggle from './ThemeToggle.astro';
 import GitHubIcon from './ui/GitHubIcon.astro';
 import { getGitHubStars, formatStars } from '../lib/github';
 
-const navLinks = [
-  { href: '/docs/', label: 'Docs' },
-  { href: '/pricing/', label: 'Pricing' },
-  { href: '/integrations/', label: 'Integrations' },
-  { href: '/use-cases/', label: 'Use cases' },
-  { href: '/vs/', label: 'Compare' },
-  { href: '/blog/', label: 'Blog' },
-  { href: '/changelog/', label: 'Changelog' },
+// Three menus and two plain links. Each menu opens a panel under the bar on
+// hover, click or keyboard (script at the bottom); on small screens the same
+// data becomes collapsible groups in the mobile menu.
+
+const product = [
+  { name: 'Logs', note: 'Search and live tail with one query language', href: '/docs/query-syntax/', icon: 'lucide:scroll-text' },
+  { name: 'Traces', note: 'OpenTelemetry waterfalls with the logs of each span', href: '/docs/opentelemetry/', icon: 'lucide:workflow' },
+  { name: 'Metrics', note: 'OTLP metrics, an explorer and metric alerts', href: '/docs/metrics/', icon: 'lucide:activity' },
+  { name: 'Errors', note: 'Exceptions grouped into issues, with stack traces', href: '/docs/error-handling/', icon: 'lucide:bug' },
+  { name: 'Sessions', note: 'What a user did in the browser before it broke', href: '/docs/sdks/browser/', icon: 'lucide:mouse-pointer-click' },
+  { name: 'SIEM', note: 'Sigma rules, incidents and MITRE ATT&CK', href: '/docs/incidents/', icon: 'lucide:shield-check' },
+  { name: 'Alerts', note: 'Preview a rule, then route it to the right channel', href: '/docs/notification-routing/', icon: 'lucide:bell' },
+  { name: 'Uptime', note: 'HTTP, SSL and DNS monitors with a status page', href: '/docs/status-page/', icon: 'lucide:heart-pulse' },
+  { name: 'MCP for agents', note: 'Let AI agents search and triage with a scoped token', href: '/docs/mcp/', icon: 'lucide:bot' },
+];
+
+const productMore = [
+  { name: 'Dashboards', href: '/docs/dashboards/' },
+  { name: 'Storage engines', href: '/docs/storage-engines/' },
+  { name: 'Hardware health', href: '/docs/hardware-health/' },
+  { name: 'Webhooks', href: '/docs/webhooks/' },
+  { name: 'SDKs', href: '/docs/sdks/' },
+  { name: 'API', href: '/docs/api/' },
+];
+
+const useCases = [
+  { name: 'Security monitoring', note: 'Detect threats with Sigma rules', href: '/use-cases/security-monitoring/' },
+  { name: 'Incident response', note: 'From the alert to the log line', href: '/use-cases/incident-response/' },
+  { name: 'Logging for GDPR', note: 'Keep logs in the EU or on your servers', href: '/use-cases/gdpr-compliance/' },
+  { name: 'All use cases', note: 'Twelve guides by problem', href: '/use-cases/' },
+];
+
+const integrations = [
+  { name: 'All integrations', note: 'Frameworks, platforms and infrastructure', href: '/integrations/' },
+  { name: 'Node.js', note: 'Express, Fastify, Next.js and more', href: '/integrations/nodejs/' },
+  { name: 'Python', note: 'Django, FastAPI and Flask', href: '/integrations/python/' },
+  { name: 'Kubernetes', note: 'Cluster and pod logs', href: '/integrations/kubernetes/' },
+];
+
+const switching = [
+  { name: 'Datadog', href: '/vs/datadog/', icon: 'simple-icons:datadog' },
+  { name: 'Splunk', href: '/vs/splunk/', icon: 'simple-icons:splunk' },
+  { name: 'ELK Stack', href: '/vs/elk-stack/', icon: 'simple-icons:elastic' },
+  { name: 'Grafana Loki', href: '/vs/grafana-loki/', icon: 'simple-icons:grafana' },
+  { name: 'New Relic', href: '/vs/new-relic/', icon: 'simple-icons:newrelic' },
+  { name: 'SigNoz', href: '/vs/signoz/', icon: 'signoz' },
+  { name: 'Graylog', href: '/vs/graylog/', icon: 'simple-icons:graylog' },
+  { name: 'Better Stack', href: '/vs/better-stack/', icon: 'simple-icons:betterstack' },
+];
+
+const resources = [
+  {
+    title: 'read',
+    links: [
+      { name: 'Blog', note: 'Engineering notes and release posts', href: '/blog/' },
+      { name: 'Changelog', note: 'What shipped in each release', href: '/changelog/' },
+      { name: 'Migration guides', note: 'Move from Datadog, ELK, Loki, SigNoz or Splunk', href: '/docs/migration/' },
+    ],
+  },
+  {
+    title: 'guides',
+    links: [
+      { name: 'Self-hosted log management', href: '/self-hosted-log-management/' },
+      { name: 'Datadog alternatives', href: '/datadog-alternatives/' },
+      { name: 'ELK alternatives', href: '/elk-alternatives/' },
+      { name: 'Cloud logging pricing', href: '/cloud-logging-pricing/' },
+    ],
+  },
+  {
+    title: 'company',
+    links: [
+      { name: 'About', href: '/about/' },
+      { name: 'Security', href: '/security/' },
+      { name: 'Contact', href: '/contact/' },
+      { name: 'Status', href: 'https://app.logtide.dev/status/logtide/overview' },
+    ],
+  },
 ];
 
 const githubUrl = 'https://github.com/logtide-dev/logtide';
@@ -18,44 +88,153 @@ const stars = await getGitHubStars();
 
 const path = Astro.url.pathname;
 const isActive = (href: string) => path.startsWith(href);
+const inAny = (...prefixes: string[]) => prefixes.some((prefix) => path.startsWith(prefix));
+const guidePaths = resources[1].links.map((link) => link.href);
+const active = {
+  solutions: inAny('/use-cases/', '/integrations/', '/vs/'),
+  resources: inAny('/blog/', '/changelog/', '/about/', '/security/', '/contact/', ...guidePaths),
+};
+
+const trigger =
+  'flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground';
+const plain = 'flex h-9 items-center whitespace-nowrap rounded-lg px-3 text-sm transition-colors hover:text-foreground';
+const panel =
+  'nav-panel absolute left-1/2 top-full z-50 max-w-[calc(100vw-2rem)] overflow-hidden rounded-b-2xl border border-t-0 border-border bg-popover text-popover-foreground shadow-[0_24px_48px_-24px_hsl(240_30%_2%/0.55)]';
+const colTitle = 'font-mono text-xs text-primary-readable';
+const item = 'group/item -mx-2.5 block rounded-lg px-2.5 py-2 transition-colors hover:bg-muted';
+const itemName = 'block text-sm font-medium group-hover/item:text-primary-readable';
+const itemNote = 'mt-0.5 block text-[13px] leading-snug text-muted-foreground';
 ---
 
 <header class="sticky top-0 z-50 border-b border-border/70 bg-background/75 backdrop-blur-md">
-  <div class="header-container flex h-16 items-center gap-8">
-    <a href="/" class="flex shrink-0 items-center rounded-lg" aria-label="LogTide home">
+  <div class="header-container flex h-16 items-center gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+    <a href="/" class="flex shrink-0 items-center justify-self-start rounded-lg" aria-label="LogTide home">
       <span class="block h-7 w-[102px] bg-foreground [mask:url(/logo/white.svg)_center/contain_no-repeat]" aria-hidden="true"></span>
     </a>
 
-    <nav class="hidden items-center gap-7 lg:flex" aria-label="Main">
-      {navLinks.map((link) => (
-        <a
-          href={link.href}
-          class:list={[
-            'whitespace-nowrap text-sm transition-colors hover:text-foreground',
-            isActive(link.href) ? 'text-foreground' : 'text-muted-foreground',
-          ]}
-          aria-current={isActive(link.href) ? 'page' : undefined}
-        >
-          {link.label}
-        </a>
-      ))}
+    <nav class="hidden items-center gap-0.5 lg:flex" aria-label="Main" data-nav>
+      <div data-menu>
+        <button type="button" class:list={[trigger, 'text-muted-foreground']} aria-expanded="false" aria-controls="nav-product">
+          Product
+          <Icon name="lucide:chevron-down" class="nav-chevron h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <div id="nav-product" class:list={[panel, 'w-[54rem]']} data-panel>
+          <ul class="m-0 grid list-none grid-cols-3 gap-x-4 gap-y-1 p-5">
+            {product.map((entry) => (
+              <li>
+                <a href={entry.href} class="group/item flex gap-3.5 rounded-lg p-2.5 transition-colors hover:bg-muted">
+                  <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground transition-colors group-hover/item:border-primary-readable/45 group-hover/item:text-primary-readable">
+                    <Icon name={entry.icon} class="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <span class="min-w-0">
+                    <span class={itemName}>{entry.name}</span>
+                    <span class={itemNote}>{entry.note}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div class="border-t border-border px-7 py-4">
+            <p class={colTitle}>also in logtide</p>
+            <ul class="m-0 mt-2.5 flex list-none flex-wrap gap-x-6 gap-y-1.5 p-0">
+              {productMore.map((entry) => (
+                <li><a href={entry.href} class="text-sm text-muted-foreground transition-colors hover:text-foreground">{entry.name}</a></li>
+              ))}
+            </ul>
+          </div>
+          <div class="flex items-center justify-between gap-6 border-t border-border bg-background/50 px-7 py-3.5 text-sm">
+            <span class="text-muted-foreground">Self-hosted or EU cloud, the same AGPLv3 code</span>
+            <a href="/security/" class="font-medium text-primary-readable hover:underline">Security and compliance →</a>
+          </div>
+        </div>
+      </div>
+
+      <div data-menu>
+        <button type="button" class:list={[trigger, active.solutions ? 'text-foreground' : 'text-muted-foreground']} aria-expanded="false" aria-controls="nav-solutions">
+          Solutions
+          <Icon name="lucide:chevron-down" class="nav-chevron h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <div id="nav-solutions" class:list={[panel, 'w-[50rem]']} data-panel>
+          <div class="grid grid-cols-[1fr_1fr_1.15fr] divide-x divide-border">
+            <div class="p-6">
+              <p class={colTitle}>use cases</p>
+              <ul class="m-0 mt-3 flex list-none flex-col gap-0.5 p-0">
+                {useCases.map((entry) => (
+                  <li><a href={entry.href} class={item}><span class={itemName}>{entry.name}</span><span class={itemNote}>{entry.note}</span></a></li>
+                ))}
+              </ul>
+            </div>
+            <div class="p-6">
+              <p class={colTitle}>integrations</p>
+              <ul class="m-0 mt-3 flex list-none flex-col gap-0.5 p-0">
+                {integrations.map((entry) => (
+                  <li><a href={entry.href} class={item}><span class={itemName}>{entry.name}</span><span class={itemNote}>{entry.note}</span></a></li>
+                ))}
+              </ul>
+            </div>
+            <div class="flex flex-col p-6">
+              <p class={colTitle}>switching from</p>
+              <ul class="m-0 mt-3 grid list-none grid-cols-2 gap-x-3 gap-y-0.5 p-0">
+                {switching.map((entry) => (
+                  <li>
+                    <a href={entry.href} class="group/item -mx-2.5 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-primary-readable">
+                      <Icon name={entry.icon} class="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover/item:text-primary-readable" aria-hidden="true" />
+                      {entry.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a href="/vs/" class="mt-auto pt-4 text-sm font-medium text-primary-readable hover:underline">All comparisons →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div data-menu>
+        <button type="button" class:list={[trigger, active.resources ? 'text-foreground' : 'text-muted-foreground']} aria-expanded="false" aria-controls="nav-resources">
+          Resources
+          <Icon name="lucide:chevron-down" class="nav-chevron h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <div id="nav-resources" class:list={[panel, 'w-[46rem]']} data-panel>
+          <div class="grid grid-cols-[1.3fr_1fr_0.8fr] divide-x divide-border">
+            {resources.map((group) => (
+              <div class="p-6">
+                <p class={colTitle}>{group.title}</p>
+                <ul class="m-0 mt-3 flex list-none flex-col gap-0.5 p-0">
+                  {group.links.map((entry) => (
+                    <li>
+                      <a href={entry.href} class={item}>
+                        <span class={itemName}>{entry.name}</span>
+                        {'note' in entry && <span class={itemNote}>{entry.note}</span>}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <a href="/docs/" class:list={[plain, isActive('/docs/') ? 'text-foreground' : 'text-muted-foreground']} aria-current={isActive('/docs/') ? 'page' : undefined}>Docs</a>
+      <a href="/pricing/" class:list={[plain, isActive('/pricing/') ? 'text-foreground' : 'text-muted-foreground']} aria-current={isActive('/pricing/') ? 'page' : undefined}>Pricing</a>
     </nav>
 
-    <div class="ml-auto flex shrink-0 items-center gap-2">
+    <div class="ml-auto flex shrink-0 items-center gap-2 justify-self-end">
       <a
         href={githubUrl}
         target="_blank"
         rel="noopener noreferrer"
-        class="hidden h-9 items-center gap-2 rounded-lg border border-border px-3 font-mono text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground md:inline-flex"
+        class="hidden h-9 items-center rounded-lg border border-border font-mono text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground md:inline-flex"
         aria-label={stars ? `LogTide on GitHub, ${stars} stars (opens in new tab)` : 'LogTide on GitHub (opens in new tab)'}
       >
-        <GitHubIcon class="h-4 w-4" />
-        {stars ? <span>{formatStars(stars)}</span> : <span>GitHub</span>}
+        <span class="grid h-full place-items-center px-2.5"><GitHubIcon class="h-4 w-4" /></span>
+        <span class="flex h-full items-center border-l border-border px-2.5">{stars ? formatStars(stars) : 'GitHub'}</span>
       </a>
       <ThemeToggle />
       <a
         href="https://app.logtide.dev/login"
-        class="hidden h-9 items-center rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+        class="hidden h-9 items-center whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
       >
         Log in
       </a>
@@ -84,17 +263,31 @@ const isActive = (href: string) => path.startsWith(href);
 
   <nav
     id="mobile-menu"
-    class="hidden border-t border-border bg-background/95 backdrop-blur-md lg:hidden"
+    class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background lg:hidden"
     aria-label="Mobile navigation"
   >
-    <div class="header-container flex flex-col gap-1 py-4">
-      {navLinks.map((link) => (
+    <div class="header-container flex flex-col py-3">
+      {[
+        { title: 'Product', links: [...product, ...productMore] },
+        { title: 'Solutions', links: [{ name: 'Use cases', href: '/use-cases/' }, { name: 'Integrations', href: '/integrations/' }, { name: 'Compare', href: '/vs/' }, ...switching.map((entry) => ({ name: `vs ${entry.name}`, href: entry.href }))] },
+        { title: 'Resources', links: resources.flatMap((group) => group.links) },
+      ].map((group) => (
+        <details class="group border-b border-border">
+          <summary class="flex cursor-pointer list-none items-center justify-between px-2 py-3.5 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+            {group.title}
+            <Icon name="lucide:chevron-down" class="h-4 w-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <ul class="m-0 grid list-none grid-cols-2 gap-x-2 p-0 pb-3">
+            {group.links.map((link) => (
+              <li><a href={link.href} class="block rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">{link.name}</a></li>
+            ))}
+          </ul>
+        </details>
+      ))}
+      {[{ href: '/docs/', label: 'Docs' }, { href: '/pricing/', label: 'Pricing' }].map((link) => (
         <a
           href={link.href}
-          class:list={[
-            'rounded-lg px-4 py-3 text-sm transition-colors hover:bg-muted hover:text-foreground',
-            isActive(link.href) ? 'bg-nav-active font-medium text-nav-active-foreground' : 'text-muted-foreground',
-          ]}
+          class:list={['border-b border-border px-2 py-3.5 text-[15px] font-medium', isActive(link.href) && 'text-primary-readable']}
           aria-current={isActive(link.href) ? 'page' : undefined}
         >
           {link.label}
@@ -104,21 +297,21 @@ const isActive = (href: string) => path.startsWith(href);
         href={githubUrl}
         target="_blank"
         rel="noopener noreferrer"
-        class="flex items-center gap-2 rounded-lg px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        class="flex items-center gap-2 px-2 py-3.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <GitHubIcon />
         GitHub{stars ? ` · ${formatStars(stars)} stars` : ''}
       </a>
-      <div class="mt-2 flex flex-col gap-2 border-t border-border pt-4">
+      <div class="mt-1 flex gap-2 pb-2">
         <a
           href="https://app.logtide.dev/login"
-          class="rounded-lg px-4 py-3 text-center text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          class="btn-ghost flex-1 rounded-lg border border-foreground/15 py-3 text-center text-sm font-medium"
         >
           Log in
         </a>
         <a
           href="https://app.logtide.dev/register"
-          class="btn-primary mx-4 rounded-lg bg-primary py-3 text-center text-sm font-medium text-primary-foreground"
+          class="btn-primary flex-1 rounded-lg bg-primary py-3 text-center text-sm font-medium text-primary-foreground"
         >
           Start free
         </a>
@@ -126,6 +319,34 @@ const isActive = (href: string) => path.startsWith(href);
     </div>
   </nav>
 </header>
+
+<style>
+  /* Menu panels: hidden until the script sets data-open on the wrapper. */
+  .nav-panel {
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(-50%, -6px);
+    transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+  }
+  [data-menu][data-open] > .nav-panel {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition-delay: 0s;
+  }
+  .nav-chevron {
+    transition: transform 160ms ease;
+  }
+  [data-menu][data-open] .nav-chevron {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-panel,
+    .nav-chevron {
+      transition: none;
+    }
+  }
+</style>
 
 <script>
   function setupMobileMenu() {
@@ -146,6 +367,57 @@ const isActive = (href: string) => path.startsWith(href);
     });
   }
 
+  // Desktop menus: hover opens after a short intent delay and closes when the
+  // pointer leaves button and panel; click and keyboard toggle; Escape closes.
+  function setupNavMenus() {
+    const nav = document.querySelector<HTMLElement>('[data-nav]');
+    if (!nav || nav.dataset.bound) return;
+    nav.dataset.bound = 'true';
+    const menus = [...nav.querySelectorAll<HTMLElement>('[data-menu]')];
+    let closeTimer: number | undefined;
+
+    const setOpen = (menu: HTMLElement, open: boolean) => {
+      menu.toggleAttribute('data-open', open);
+      menu.querySelector('button')?.setAttribute('aria-expanded', String(open));
+    };
+    const openOnly = (target: HTMLElement | null) => {
+      window.clearTimeout(closeTimer);
+      menus.forEach((menu) => setOpen(menu, menu === target));
+    };
+
+    menus.forEach((menu) => {
+      const button = menu.querySelector('button');
+      if (!button) return;
+      menu.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse') openOnly(menu);
+      });
+      menu.addEventListener('pointerleave', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        closeTimer = window.setTimeout(() => setOpen(menu, false), 180);
+      });
+      button.addEventListener('click', (event) => {
+        // A mouse click on an already hovered menu keeps it open.
+        const viaMouse = (event as PointerEvent).pointerType === 'mouse';
+        openOnly(menu.hasAttribute('data-open') && !viaMouse ? null : menu);
+      });
+      menu.addEventListener('focusout', (event) => {
+        if (!menu.contains(event.relatedTarget as Node | null)) setOpen(menu, false);
+      });
+      menu.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        setOpen(menu, false);
+        button.focus();
+      });
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (!nav.contains(event.target as Node)) openOnly(null);
+    });
+  }
+
   setupMobileMenu();
-  document.addEventListener('astro:after-swap', setupMobileMenu);
+  setupNavMenus();
+  document.addEventListener('astro:after-swap', () => {
+    setupMobileMenu();
+    setupNavMenus();
+  });
 </script>

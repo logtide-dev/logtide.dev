@@ -7,6 +7,16 @@ import Engraving from '../art/Engraving.astro';
 // is on, level facets filter the rows and a row opens on click. The server
 // markup is the complete final state, so without JS it is a static mock.
 
+// Copied by the "Set up with your agent" button: a prompt for a coding agent.
+// Every step points at a page that exists (llms.txt, the SDK and OTLP docs).
+const agentPrompt = `Set up LogTide (open-source log management, https://logtide.dev) in this project.
+
+1. Read https://logtide.dev/llms.txt and open the SDK or integration guide that matches this project's stack.
+2. Install that SDK and initialise it from environment variables, with the DSN in LOGTIDE_DSN. Never hard-code it. Ask me for the DSN: I copy it from my LogTide project, on https://app.logtide.dev or on my self-hosted instance.
+3. Send one test log, then tell me how to check that it arrived in LogTide.
+
+If there is no SDK for this stack, send data with OpenTelemetry (OTLP) or the HTTP API, as the docs describe.`;
+
 type Level = 'warn' | 'error' | 'critical';
 
 // Same tones as packages/frontend/src/lib/utils/severity.ts.
@@ -102,7 +112,8 @@ const facts = [
             Read the docs
           </a>
         </div>
-        <div class="flex h-11 max-w-full items-center gap-3 rounded-[10px] border border-border bg-card pl-3.5 pr-1.5 font-mono text-[13px]">
+        <div class="flex flex-wrap gap-2.5">
+        <div class="flex h-11 min-w-0 max-w-full flex-[1_1_14rem] items-center gap-3 rounded-[10px] border border-border bg-card pl-3.5 pr-1.5 font-mono text-[13px]">
           <span class="text-primary-readable" aria-hidden="true">$</span>
           <code class="truncate text-foreground/85">docker compose up -d</code>
           <button
@@ -114,6 +125,19 @@ const facts = [
             <svg class="copy-icon h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
             <svg class="check-icon hidden h-4 w-4 text-success-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
           </button>
+        </div>
+        <button
+          type="button"
+          class="js-copy flex h-11 flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-[10px] sm:flex-none border border-border bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground/30"
+          data-copy={agentPrompt}
+          aria-label="Copy a setup prompt for your coding agent"
+          title="Copies a prompt to paste into your coding agent"
+        >
+          <svg class="h-4 w-4 text-primary-readable" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2M20 14h2M15 13v2M9 13v2" /></svg>
+          Set up with your agent
+          <svg class="copy-icon h-4 w-4 text-muted-foreground" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+          <svg class="check-icon hidden h-4 w-4 text-success-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+        </button>
         </div>
       </div>
     </div>
