@@ -341,9 +341,14 @@ html {
       -webkit-mask: var(--art) var(--art-pos) / cover no-repeat;
       mask: var(--art) var(--art-pos) / cover no-repeat;
     }
-    /* Lazy art stays empty until the script sets --art. */
-    .engraving-art[data-art]:not([data-ready]) {
-      visibility: hidden;
+    /* Art stays clear until the script has decoded the file and set --art,
+       then fades in. */
+    .engraving-art[data-art] {
+      opacity: 0;
+      transition: opacity 0.5s ease-out;
+    }
+    .engraving-art[data-art][data-ready] {
+      opacity: 1;
     }
     /* Below lg a head engraving can use its own fade (fadeNarrow prop). */
     @media (max-width: 1023px) {
