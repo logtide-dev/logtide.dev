@@ -245,14 +245,17 @@ const offerSchema = {
               <a href="/contact/" class="text-primary-readable underline underline-offset-[3px]">Talk to us</a> about a custom plan.
             </p>
           </div>
-          <dl class="m-0 grid flex-[2.2_1_34rem] gap-x-12 md:grid-cols-2">
+          <div class="flex-[2.2_1_34rem] border-b border-foreground/[0.08]">
             {faqs.map((faq) => (
-              <div class="border-t border-foreground/[0.08] py-5">
-                <dt class="text-[17px] font-semibold">{faq.question}</dt>
-                <dd class="m-0 mt-2 text-[15px] text-muted-foreground">{faq.answer}</dd>
-              </div>
+              <details class="group border-t border-foreground/[0.08]">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-semibold transition-colors hover:text-primary-readable [&::-webkit-details-marker]:hidden">
+                  <span>{faq.question}</span>
+                  <Icon name="lucide:plus" class="h-[18px] w-[18px] shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45" />
+                </summary>
+                <p class="m-0 max-w-[68ch] pb-6 text-[15px] text-muted-foreground">{faq.answer}</p>
+              </details>
             ))}
-          </dl>
+          </div>
         </div>
       </section>
 
