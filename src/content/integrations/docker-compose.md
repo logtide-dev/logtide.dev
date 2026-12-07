@@ -8,7 +8,7 @@ highlights:
   - "Zero code changes"
   - "Service auto-tagging"
   - "Multi-container support"
-  - "Production-ready config"
+  - "Disk-buffered delivery"
 relatedIntegrations:
   - "docker"
   - "nginx"
@@ -42,7 +42,7 @@ Docker Compose makes it easy to run multi-container applications, but logs are s
 - **Automatic service tagging**: Logs are tagged with service name, container ID, and compose project
 - **Unified view**: See all your services' logs in one place
 - **Persistent logging**: Logs survive container restarts and redeployments
-- **Production-ready**: Battle-tested configuration for high-volume logging
+- **Disk buffering**: Logs are queued on disk and delivered once the connection is restored
 
 ## Prerequisites
 

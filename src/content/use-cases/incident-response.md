@@ -10,7 +10,7 @@ industries:
   - "E-commerce"
   - "DevOps"
 highlights:
-  - "Reduce MTTR by 50%"
+  - "Faster incident triage"
   - "Request correlation"
   - "Runbook integration"
   - "Post-mortem workflows"
@@ -30,7 +30,7 @@ keywords:
   - "observability"
 faqs:
   - question: "How does LogTide help reduce MTTR during incidents?"
-    answer: "LogTide reduces MTTR by giving on-call engineers a single place to search structured logs with correlation IDs, so they can trace a failing request across every service in seconds instead of grepping through fragmented log files. Structured events with consistent fields and alert-driven detection mean issues are surfaced and triaged faster."
+    answer: "LogTide helps reduce MTTR by giving on-call engineers one place to search structured logs with correlation IDs, so they can trace a failing request across every service in seconds instead of grepping through fragmented log files. Structured events with consistent fields and alert-driven detection mean issues are surfaced and triaged faster."
   - question: "What is request correlation and why does it matter for incident response?"
     answer: "Request correlation assigns a unique trace ID to every incoming request and forwards it through every downstream service call. During an incident, a single query like trace_id:abc-123 in LogTide instantly shows the complete timeline of that request across all services, eliminating the 30+ minutes teams typically spend reconstructing what happened."
   - question: "Does LogTide support post-mortem workflows?"

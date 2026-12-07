@@ -43,7 +43,7 @@ The LogTide PHP SDK provides structured logging for any PHP application, whether
 - **Distributed tracing**: W3C Trace Context (traceparent) propagation across services
 - **Automatic batching**: Reduces network overhead by batching log entries
 - **Zero framework lock-in**: Works with plain PHP, Laravel, Symfony, Slim, or WordPress
-- **Privacy-first**: Self-hosted option keeps logs in your infrastructure
+- **Privacy-first**: Self-host to keep logs in your infrastructure, or use LogTide Cloud
 
 ## Prerequisites
 

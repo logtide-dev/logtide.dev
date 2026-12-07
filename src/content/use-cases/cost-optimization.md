@@ -1,6 +1,6 @@
 ---
 title: "Logging Cost Optimization"
-description: "Cut log management costs by 80-90% by switching from SaaS platforms to self-hosted LogTide. Real TCO comparison with numbers."
+description: "Compare per-GB logging list prices with self-hosted LogTide or fixed-price LogTide Cloud, and how to size and migrate."
 category: "cost"
 difficulty: "medium"
 icon: "lucide:wallet"
@@ -10,10 +10,10 @@ industries:
   - "Enterprise"
   - "DevOps"
 highlights:
-  - "80-90% cost reduction"
-  - "No per-GB pricing"
-  - "Unlimited users"
-  - "Infrastructure-only costs"
+  - "Fixed monthly price"
+  - "No per-GB fees self-hosted"
+  - "No per-user fees"
+  - "Self-host or EU cloud"
 relatedIntegrations:
   - "docker"
   - "kubernetes"
@@ -29,43 +29,47 @@ keywords:
   - "open source SIEM"
 faqs:
   - question: "How does LogTide reduce log management costs?"
-    answer: "LogTide is self-hosted, so you pay only for compute and storage instead of per-GB ingestion fees. At 100 GB/day, typical infrastructure costs run $220-$340 per month compared to $1,130+ per month on Datadog or $1,250-$4,166 per month on Splunk Cloud - a saving of 70-95%."
-  - question: "What does it cost to run LogTide at 500 GB per day?"
-    answer: "At 500 GB/day, LogTide infrastructure typically runs $500-$800 per month, versus $10,000-$20,000 per month on Datadog or $8,300-$14,500 per month on Splunk Cloud. That translates to an annual saving of roughly $110,000-$230,000."
+    answer: "Self-hosted LogTide has no per-GB or per-user fees: you pay only for the servers and disks you run it on. LogTide Cloud has a fixed monthly price instead: Pro is $29/month for 100 GB (about $0.29/GB) with no overage fees. How much you save depends on your volume and on what you spend on servers and operations."
+  - question: "What does LogTide Cloud cost compared with per-GB pricing?"
+    answer: "Free is $0 for 10 GB per month with 7-day retention. Pro is $29/month for 100 GB with 30-day retention, and Pro Plus is $99/month for 400 GB with 90-day retention. The quota is combined across logs, traces and metrics, there are no overage fees, and detection and SIEM are included on every plan. Above 400 GB there is a custom plan, or you can self-host."
   - question: "Does switching to LogTide mean losing SIEM or alerting features?"
-    answer: "No. LogTide includes a built-in SIEM with Sigma detection rules, MITRE ATT&CK mapping, real-time alerting, and incident management at no extra cost. Equivalent features on Datadog or Splunk typically require expensive add-ons."
+    answer: "No. LogTide includes Sigma detection rules, MITRE ATT&CK mapping, alerting and incident management on every plan and when self-hosted, with no add-on to buy."
   - question: "How long does it take to migrate from Datadog or Splunk to LogTide?"
-    answer: "LogTide deploys as a single Docker Compose stack and most teams complete migration in 1-2 weeks by running both platforms in parallel, validating data consistency, then cutting over. Initial setup takes roughly 1-2 hours."
+    answer: "LogTide deploys from one Docker Compose file, and most teams run both platforms in parallel for a week or two, validate the data, then cut over. Initial setup of a self-hosted instance takes about an hour or two."
 ---
 
-Log management costs are the fastest-growing line item in many engineering budgets. If you're spending $5K-50K+/month on Datadog, Splunk, or Elastic Cloud, this guide shows you exactly how much you can save with LogTide.
+Log management costs grow with volume on most hosted platforms. This guide compares per-GB list prices with self-hosted LogTide and LogTide Cloud, and walks through sizing and migration.
 
 ## The SaaS Logging Cost Problem
 
 ### How SaaS Pricing Works
 
-Most SaaS logging platforms charge based on data volume:
+Most hosted logging platforms charge by data volume. List prices, checked November 2026:
 
-| Platform | Pricing Model | Typical Cost (100 GB/day) |
-|----------|---------------|--------------------------|
-| Datadog | $0.10-$1.70/GB ingested + per-user | $3,000-$15,000/month |
-| Splunk Cloud | $150-$1,800/GB/day indexed | $15,000-$180,000/year |
-| Elastic Cloud | $0.274/GB storage + compute | $2,000-$8,000/month |
-| New Relic | $0.30/GB ingested (beyond free) | $900-$3,000/month |
-| Grafana Cloud | $0.50/GB logs | $1,500-$5,000/month |
+| Platform | List price |
+|----------|-----------|
+| Datadog | $0.10/GB ingested + $1.70 per million indexed events |
+| New Relic | $0.40/GB past 100 GB free per month |
+| Grafana Cloud | $0.05/GB processed + $0.40/GB written past 50 GB |
+| Dash0 | $0.60 per million logs/spans |
+| SigNoz Cloud | $0.30/GB |
+| OpenObserve | $0.50/GB |
+| Splunk | No published list price |
+
+Units differ between vendors, so the rows are not directly comparable. Volume discounts, contracts and add-ons change the real number.
 
 ### The Hidden Costs
 
 Volume-based pricing creates perverse incentives:
 
 ```typescript
-// ❌ BAD: Engineers stop logging to save money
+// BAD: Engineers stop logging to save money
 if (process.env.NODE_ENV === 'production') {
   // "We can't afford to log debug data"
   logger.setLevel('error');
 }
 
-// ❌ BAD: Sampling reduces visibility
+// BAD: Sampling reduces visibility
 const SAMPLE_RATE = 0.01; // Only log 1% of requests
 if (Math.random() < SAMPLE_RATE) {
   logger.info('Request processed', metadata);
@@ -78,67 +82,31 @@ if (Math.random() < SAMPLE_RATE) {
 - Longer MTTR (Mean Time to Resolution) during outages
 - Compliance gaps (audit trails with holes)
 
-### Cost Growth Is Exponential
+## The LogTide Approach: Two Ways to Pay Less Per Log
 
-As your application grows, log volume grows faster:
+The same code runs in both options.
 
-| Stage | Daily Log Volume | Datadog Cost/Month | Splunk Cost/Year |
-|-------|-----------------|-------------------|-----------------|
-| Seed (2 services) | 5 GB/day | $150-$500 | $9,000-$18,000 |
-| Growth (10 services) | 50 GB/day | $1,500-$5,000 | $90,000-$180,000 |
-| Scale (50 services) | 500 GB/day | $15,000-$50,000 | $900,000+ |
-| Enterprise (200+ services) | 2 TB/day | $60,000-$200,000 | $3,600,000+ |
+**Self-hosted (free):** one Docker Compose file starts five containers (PostgreSQL with TimescaleDB, Redis, backend, worker, frontend). You pay for the servers and disks, not per GB. Retention is limited only by your disk, and users are unlimited. Storage engines are TimescaleDB (default), ClickHouse and MongoDB.
 
-## The LogTide Approach: Infrastructure-Only Costs
+**LogTide Cloud (fixed price):** hosted in the EU (OVH, Strasbourg, France) and operated by Solture S.R.L. (Italy). Plans are listed on the [pricing page](/pricing/).
 
-LogTide is self-hosted. You pay for compute and storage, not per-GB.
+| Plan | Price | Quota | Retention |
+|------|-------|-------|-----------|
+| Free | $0 | 10 GB/month | 7 days |
+| Pro | $29/month ($24 billed annually) | 100 GB | 30 days |
+| Pro Plus | $99/month ($79 billed annually) | 400 GB | 90 days |
 
-### TCO Comparison: 100 GB/Day
-
-**Datadog (SaaS):**
-- Log ingestion: 100 GB × $0.10 × 30 = $300/month (cheapest tier)
-- Log retention (15 days): included in ingestion
-- 10 users × $23/user = $230/month
-- Cloud SIEM: 100 GB × $0.20 × 30 = $600/month
-- **Total: ~$1,130/month minimum** (often 3-5x higher with retention and features)
-
-**Splunk Cloud (SaaS):**
-- 100 GB/day license: ~$15,000-$50,000/year
-- **Total: ~$1,250-$4,166/month**
-
-**LogTide (Self-hosted on typical cloud provider):**
-- VPS (8 vCPU, 32 GB RAM): $150-$200/month
-- SSD storage (2 TB): $50-$100/month
-- Backup storage: $20-$40/month
-- **Total: ~$220-$340/month**
-
-**Savings: 70-90% compared to Datadog, 80-95% compared to Splunk.**
-
-### TCO Comparison: 500 GB/Day
-
-| Cost Item | Datadog | Splunk Cloud | LogTide |
-|-----------|---------|-------------|---------|
-| Ingestion/License | $5,000-$15,000/mo | $75,000-$150,000/yr | $0 |
-| Retention (30 days) | $1,500/mo | Included | $0 |
-| Users (20) | $460/mo | Included | $0 |
-| SIEM | $3,000/mo | $25,000/yr extra | $0 (built-in) |
-| Infrastructure | N/A | N/A | $500-$800/mo |
-| **Monthly Total** | **$10,000-$20,000** | **$8,300-$14,500** | **$500-$800** |
-| **Annual Total** | **$120,000-$240,000** | **$100,000-$175,000** | **$6,000-$9,600** |
+The quota is combined across logs, traces and metrics. There are no overage fees, users are unlimited, and detection and SIEM are included on every plan. Above 400 GB, ask for a custom plan or self-host.
 
 ### What You Get With LogTide
 
-For that infrastructure cost, you get:
-
-- **Unlimited log ingestion** (no per-GB fees)
-- **Unlimited users** (no per-seat licensing)
+- **No per-user fees** on either option
 - **Built-in SIEM** with Sigma detection rules
-- **Incident management** included
-- **MITRE ATT&CK mapping** included
+- **Incident management** and **MITRE ATT&CK mapping**
 - **Full-text search** across all logs
 - **Real-time streaming** via SSE
-- **OpenTelemetry** native support
-- **REST API** with SDKs for Node.js, Python, PHP, Go, Kotlin, C#
+- **OpenTelemetry** native support (OTLP), plus Vector, Syslog and an HTTP API
+- **SDKs** for Node.js, Browser, Python, Go, Ruby, PHP, Java/Kotlin and .NET
 
 ## Implementation: Migrating to Save Costs
 
@@ -157,15 +125,9 @@ Before migrating, understand your baseline:
 # This is the number you'll use to size LogTide
 ```
 
-### 2. Size Your LogTide Deployment
+### 2. Pick Cloud or Self-Hosted
 
-| Daily Volume | CPU | RAM | Storage (30d retention) | Monthly Cost |
-|-------------|-----|-----|------------------------|-------------|
-| 10 GB/day | 4 cores | 16 GB | 500 GB SSD | $80-$120 |
-| 50 GB/day | 8 cores | 32 GB | 2 TB SSD | $200-$350 |
-| 100 GB/day | 8 cores | 32 GB | 4 TB SSD | $300-$500 |
-| 500 GB/day | 16 cores | 64 GB | 20 TB SSD | $800-$1,200 |
-| 1 TB/day | 32 cores | 128 GB | 40 TB SSD | $1,500-$2,500 |
+If your volume fits in a Cloud plan, the fixed price is the simplest start. If it is larger, or the data must stay on your own servers, self-host. Size servers and disks from your daily volume and retention, and measure before you commit.
 
 ### 3. Deploy LogTide
 
@@ -217,46 +179,19 @@ After 1-2 weeks of parallel operation:
 5. Switch off the old platform
 6. Cancel SaaS subscription
 
-## Real-World Example: B2B SaaS Startup
-
-**Company profile:**
-- 15 microservices
-- 80 GB/day log volume
-- 12 engineers
-- Previously on Datadog
-
-**Before (Datadog):**
-- Log ingestion: $2,400/month
-- APM: $1,200/month
-- Infrastructure monitoring: $600/month
-- 12 users × $23 = $276/month
-- **Total: $4,476/month ($53,712/year)**
-
-**After (LogTide on Hetzner):**
-- Dedicated server (AMD Ryzen 9, 64 GB RAM, 2×2 TB NVMe): €65/month
-- Backup storage: €10/month
-- **Total: €75/month (~$82/month, ~$984/year)**
-
-**Annual savings: $52,728 (98%)**
-
-The team also stopped sampling logs and enabled debug-level logging in production, improving their MTTR by 40%.
-
 ## When LogTide Isn't the Right Choice
 
-Be honest with yourself about trade-offs:
-
 **LogTide might not fit if:**
-- You need advanced APM with deep metrics correlation (LogTide supports basic metrics, but focuses on logs + SIEM)
-- You have no DevOps capacity to manage infrastructure
+- You need continuous profiling, RUM, synthetics or a full APM suite, which LogTide does not have
+- You have no capacity to run infrastructure and your volume is above the Cloud plans
 - You need 100+ pre-built integrations with cloud services
 - Compliance requires a SOC2-certified SaaS vendor
 
-**LogTide is ideal if:**
+**LogTide is a good fit if:**
 - Logging costs are a significant budget concern
-- You value data ownership and privacy (GDPR)
+- You want to decide where your data lives (self-hosted, or EU-hosted on Cloud)
 - You need SIEM capabilities without extra cost
-- You have basic infrastructure management skills
-- You want to log everything without worrying about per-GB costs
+- You want to log everything without watching a per-GB meter
 
 ## Cost Optimization Checklist
 
@@ -265,21 +200,21 @@ Be honest with yourself about trade-offs:
     - [ ] Calculate cost per GB
     - [ ] Identify hidden costs (users, retention, SIEM add-ons)
 
-- [ ] **Size LogTide Deployment**
+- [ ] **Choose a Deployment**
     - [ ] Measure daily log volume
-    - [ ] Choose infrastructure provider
-    - [ ] Estimate monthly infrastructure cost
+    - [ ] Compare Cloud plans with self-hosting
+    - [ ] Estimate monthly infrastructure cost if self-hosting
     - [ ] Calculate projected savings
 
 - [ ] **Migration Plan**
-    - [ ] Set up LogTide instance
+    - [ ] Set up LogTide instance or Cloud project
     - [ ] Configure SDK/log forwarding
     - [ ] Run parallel for 1-2 weeks
     - [ ] Validate data consistency
     - [ ] Cut over and cancel SaaS
 
 - [ ] **Ongoing Optimization**
-    - [ ] Monitor storage usage
+    - [ ] Monitor storage usage or Cloud quota
     - [ ] Configure retention policies
     - [ ] Right-size infrastructure quarterly
 
@@ -287,25 +222,22 @@ Be honest with yourself about trade-offs:
 
 ### 1. "Self-hosted is too much work"
 
-LogTide runs as a single Docker Compose stack. If you can run PostgreSQL, you can run LogTide.
+LogTide starts from one Docker Compose file. If you can run PostgreSQL, you can run LogTide. If you would rather not operate it, LogTide Cloud is hosted for you.
 
-**Reality:** Initial setup takes 1-2 hours. Ongoing maintenance is minimal (backups, updates).
+**Reality:** Ongoing maintenance for a self-hosted instance is backups, updates and disk capacity.
 
 ### 2. "We'll lose features"
 
-LogTide includes SIEM, alerting, and incident management that cost extra on SaaS platforms.
+LogTide includes SIEM, alerting and incident management in every plan and when self-hosted.
 
-**Reality:** You gain features (Sigma rules, MITRE ATT&CK) that would cost $10K+/year on Datadog or Splunk.
+### 3. "The migration is risky"
 
-### 3. "The savings aren't worth the risk"
-
-Run both platforms in parallel during migration. Zero risk.
-
-**Reality:** Most teams complete migration in 1-2 weeks with no incidents.
+Run both platforms in parallel during migration, so you can compare before you cut over.
 
 ## Next Steps
 
-- [Docker Deployment](/integrations/docker/) - Production deployment guide
+- [Pricing](/pricing/) - LogTide Cloud plans
+- [Docker Deployment](/integrations/docker/) - Deployment guide
 - [Kubernetes Integration](/integrations/kubernetes/) - K8s deployment
 - [Security Monitoring](/use-cases/security-monitoring/) - Built-in SIEM features
 - [GDPR Compliance](/use-cases/gdpr-compliance/) - Data privacy benefits

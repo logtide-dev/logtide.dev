@@ -5,11 +5,11 @@ competitor: "Graylog"
 competitorUrl: "https://graylog.org/"
 brandIcon: "simple-icons:graylog"
 competitorPricing: "Open (free, SSPL) / Enterprise from $15,000/year"
-logtidePricing: "Free (self-hosted)"
+logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
 highlights:
   - "Simpler setup (Docker Compose)"
   - "Built-in SIEM with Sigma rules"
-  - "Lower resource requirements"
+  - "Self-hosted or EU cloud"
   - "Modern UI"
 relatedIntegrations:
   - "docker"
@@ -31,7 +31,7 @@ keywords:
   - "self-hosted log management"
 faqs:
   - question: "Is LogTide cheaper to run than Graylog?"
-    answer: "Both tools are free open-source software, but infrastructure costs differ dramatically. Graylog requires Elasticsearch (3 nodes), MongoDB, and a JVM-based server, which in our sizing estimate totals 30-60 GB of RAM (not a benchmark; size for your own load). LogTide's estimate is 6-12 GB. For a 50 GB/day workload, LogTide infrastructure costs around $250/month versus ~$700/month for Graylog Open - and if you need SIEM, Graylog Security starts at $18,000/year (about $1,500/month) on top of the infrastructure."
+    answer: "Both have a free self-hosted edition, but the infrastructure differs. Graylog requires Elasticsearch (3 nodes), MongoDB, and a JVM-based server, which in typical sizing totals 30-60 GB of RAM. LogTide runs from one Docker Compose file with no Elasticsearch cluster and no JVM. For a 50 GB/day workload, LogTide infrastructure costs around $250/month versus ~$700/month for Graylog Open, and if you need SIEM, Graylog Security starts at $18,000/year (about $1,500/month) on top of the infrastructure. LogTide Cloud is also available, with plans from $0."
   - question: "Does LogTide include SIEM features that Graylog locks behind a paid tier?"
     answer: "Yes. Sigma detection rules, MITRE ATT&CK mapping, and incident management are locked behind the paid Graylog Security tier (from $18,000/year, Graylog pricing page, checked November 2026). LogTide includes all of these capabilities in its free, open-source AGPLv3 release with no feature gating."
   - question: "How do I migrate from Graylog to LogTide?"
@@ -40,7 +40,7 @@ faqs:
     answer: "Graylog is the stronger choice if you already receive logs primarily via Syslog or GELF from network devices and firewalls, need its mature processing pipelines and extractors for complex log transformation, or have an existing team with deep Graylog expertise and established dashboards. If you are already running an Elasticsearch cluster and want to leverage that investment, Graylog integrates naturally."
 ---
 
-Graylog is an established open-source log management platform built on Java, MongoDB, and Elasticsearch (or OpenSearch). LogTide is a modern alternative with simpler architecture, lower resource needs, and built-in SIEM. Both are self-hosted and open-source, so this comparison focuses on architecture, operational complexity, and capabilities. If you are weighing several Elasticsearch-based stacks, the [ELK alternatives](/elk-alternatives/) overview puts Graylog next to the others, and [self-hosted log management](/self-hosted-log-management/) covers what running your own involves.
+Graylog is an established open-source log management platform built on Java, MongoDB, and Elasticsearch (or OpenSearch). LogTide is an alternative with a simpler architecture and a built-in SIEM (Sigma rules, incidents, MITRE ATT&CK mapping), plus traces, metrics and dashboards. Both can be self-hosted; LogTide is also available as LogTide Cloud, hosted in the EU. This comparison focuses on architecture, operational complexity, and capabilities. If you are weighing several Elasticsearch-based stacks, the [ELK alternatives](/elk-alternatives/) overview puts Graylog next to the others, and [self-hosted log management](/self-hosted-log-management/) covers what running your own involves.
 
 ## Architecture Comparison
 
@@ -48,9 +48,9 @@ Graylog is an established open-source log management platform built on Java, Mon
 
 Graylog requires three separate components to function:
 
-- **Graylog Server** - Java-based log processing and UI (requires JVM tuning)
-- **MongoDB** - Configuration and metadata storage
-- **Elasticsearch/OpenSearch** - Log storage and full-text search engine
+- **Graylog Server**: Java-based log processing and UI (requires JVM tuning)
+- **MongoDB**: Configuration and metadata storage
+- **Elasticsearch/OpenSearch**: Log storage and full-text search engine
 
 Each component must be installed, configured, version-matched, and maintained independently. Production deployments typically require clustering Elasticsearch nodes for redundancy and performance.
 
@@ -58,34 +58,30 @@ Each component must be installed, configured, version-matched, and maintained in
 
 ### LogTide
 
-LogTide is a single application stack:
+LogTide is one Docker Compose file:
 
-- **Backend** - API, ingestion, search, alerting, SIEM
-- **Frontend** - Built-in web UI
-- **TimescaleDB or ClickHouse** - Storage (via Reservoir abstraction)
+- **Backend**: API, ingestion, search, alerting, SIEM
+- **Frontend**: Built-in web UI
+- **Storage**: TimescaleDB (default), ClickHouse or MongoDB (via Reservoir abstraction)
 
-**Production setup:** `docker compose up -d` = 3 containers, one command. No Elasticsearch, no MongoDB, no JVM.
+**Production setup:** `docker compose up -d` starts five containers (PostgreSQL with TimescaleDB, Redis, backend, worker, frontend), one command. No Elasticsearch cluster, no JVM.
 
 ## Resource Comparison
 
-One difference is resource footprint. Typical sizing (our estimates, not measured benchmarks):
+Graylog's footprint comes from three separate components. Typical sizing for the Graylog side:
 
-| Component | Graylog | LogTide |
-|-----------|---------|---------|
-| Elasticsearch (3 nodes) | 24-48 GB RAM | - |
-| MongoDB | 2-4 GB RAM | - |
-| Graylog Server (JVM) | 4-8 GB RAM | - |
-| Backend | - | 2-4 GB RAM |
-| TimescaleDB | - | 4-8 GB RAM |
-| **Total RAM** | **30-60 GB** | **6-12 GB** |
-| **CPU cores** | **12-24** | **4-8** |
-| **Disk IOPS** | High (ES indexing) | Moderate |
+| Component | Graylog (typical RAM) |
+|-----------|---------|
+| Elasticsearch (3 nodes) | 24-48 GB |
+| MongoDB | 2-4 GB |
+| Graylog Server (JVM) | 4-8 GB |
+| **Total** | **30-60 GB** |
 
-These are our sizing estimates, not benchmark results, so test with your own workload. The structural reason for the difference is that LogTide avoids the Elasticsearch cluster and the JVM-based server.
+LogTide has no Elasticsearch cluster and no JVM server: one Docker Compose file starts PostgreSQL with TimescaleDB, Redis, a backend, a worker and a frontend.
 
 ## Cost Comparison
 
-Both offer free self-hosted options, but operational costs differ significantly due to infrastructure requirements and feature gating.
+Both offer free self-hosted options, but operational costs differ due to infrastructure requirements and feature gating. LogTide Cloud is a hosted alternative with plans from $0.
 
 ### Graylog Pricing
 
@@ -116,13 +112,14 @@ To get SIEM features, you need Graylog Security at $1,500+/month, bringing the t
 | Storage (1 TB SSD) | ~$50-80/month |
 | SIEM features | Included |
 | Users | Unlimited |
+| LogTide Cloud (EU) | Free $0, Pro $29/month, Pro Plus $99/month; no overage fees |
 
-**Same 50 GB/day scenario:**
+**Same 50 GB/day scenario (self-hosted):**
 
 - Infrastructure: ~$200-300/month
 - **Total: ~$250/month ($3,000/year)**
 
-Difference on these estimates: ~$5,400/year versus Graylog Open, and ~$23,400/year versus Graylog Open plus Graylog Security. Infrastructure figures are our estimates, not quotes.
+Difference on these estimates: ~$5,400/year versus Graylog Open, and ~$23,400/year versus Graylog Open plus Graylog Security.
 
 ## Feature Comparison
 
@@ -130,7 +127,7 @@ Difference on these estimates: ~$5,400/year versus Graylog Open, and ~$23,400/ye
 |---------|-------------|---------|
 | Log ingestion (Syslog, GELF) | Yes | Syslog (via Fluent Bit) + HTTP API |
 | HTTP API ingestion | Yes (GELF HTTP) | Yes (native) |
-| Native SDKs | No (GELF libraries) | Yes (Node.js, Python, Go) |
+| Native SDKs | No (GELF libraries) | Yes (Node.js, Browser, Python, Go, Ruby, PHP, Java/Kotlin, .NET) |
 | OpenTelemetry support | Plugin | Native OTLP |
 | Full-text search | Yes (Elasticsearch) | Yes (indexed) |
 | Real-time streaming | Yes | Yes (SSE) |
@@ -141,7 +138,7 @@ Difference on these estimates: ~$5,400/year versus Graylog Open, and ~$23,400/ye
 | MITRE ATT&CK mapping | No (Graylog Security only) | Included |
 | Incident management | No (Graylog Security only) | Included |
 | Multi-tenancy | Limited (streams) | Yes (organizations/projects) |
-| Self-hosted | Yes | Yes |
+| Deployment | Self-hosted, or Graylog Cloud (paid editions) | Self-hosted or EU cloud |
 | Open source | Source-available (SSPL) | AGPLv3 |
 | Architecture complexity | High (Java + MongoDB + ES) | Low (Docker Compose) |
 | Index management | Manual (rotation, retention) | Automatic |
@@ -160,15 +157,15 @@ Difference on these estimates: ~$5,400/year versus Graylog Open, and ~$23,400/ye
 
 ## Where LogTide Wins
 
-**Dramatically simpler operations.** Graylog requires managing Elasticsearch clusters (shard allocation, replica management, index rotation, JVM garbage collection tuning), MongoDB (replica sets for HA, WiredTiger cache sizing), and the Graylog JVM (heap sizing, thread pool tuning). LogTide is a single Docker Compose deployment with your choice of TimescaleDB or ClickHouse.
+**Simpler operations.** Graylog requires managing Elasticsearch clusters (shard allocation, replica management, index rotation, JVM garbage collection tuning), MongoDB (replica sets for HA, WiredTiger cache sizing), and the Graylog JVM (heap sizing, thread pool tuning). LogTide is one Docker Compose file with TimescaleDB, ClickHouse or MongoDB as storage.
 
-**Lower resource footprint.** Graylog depends on an Elasticsearch or OpenSearch cluster plus MongoDB and a JVM server. In our sizing estimate that is 30-60 GB of RAM against 6-12 GB for LogTide; measure with your own load.
+**No Elasticsearch cluster or JVM.** Graylog depends on an Elasticsearch or OpenSearch cluster plus MongoDB and a JVM server. LogTide has no JVM cluster and no shard or heap tuning.
 
 **Built-in SIEM at no extra cost.** Graylog locks SIEM features (Sigma rules, MITRE ATT&CK mapping, incident management) behind the paid Graylog Security tier at $18,000+/year. LogTide includes all SIEM capabilities in the free open-source version.
 
-**Native SDKs.** Graylog relies on GELF (Graylog Extended Log Format) libraries or Syslog for application logging. GELF is non-standard and Graylog-specific. LogTide provides native SDKs for Node.js, Python, and Go with structured logging, automatic batching, and retry support.
+**Native SDKs.** Graylog relies on GELF (Graylog Extended Log Format) libraries or Syslog for application logging. GELF is non-standard and Graylog-specific. LogTide provides native SDKs for Node.js, Browser, Python, Go, Ruby, PHP, Java/Kotlin and .NET with structured logging, automatic batching, and retry support.
 
-**Flexible storage backends.** LogTide supports TimescaleDB (PostgreSQL-based, default) and ClickHouse via its Reservoir abstraction. Both are easier to manage than Elasticsearch. With TimescaleDB, standard SQL tooling, pg_dump, and pgAdmin all work out of the box. With ClickHouse, you get columnar storage optimized for high-volume analytical queries.
+**Flexible storage backends.** LogTide supports TimescaleDB (PostgreSQL-based, default), ClickHouse and MongoDB via its Reservoir abstraction. TimescaleDB and ClickHouse are easier to manage than Elasticsearch. With TimescaleDB, standard SQL tooling, pg_dump, and pgAdmin all work out of the box. With ClickHouse, you get columnar storage optimized for high-volume analytical queries.
 
 **True open source.** Graylog Open has been licensed under the Server Side Public License (SSPL) since version 4.0. The SSPL is source-available, not OSI-approved open source, and restricts offering the software as a service. LogTide is fully AGPLv3 with no feature gating between free and paid tiers.
 
@@ -186,11 +183,11 @@ Difference on these estimates: ~$5,400/year versus Graylog Open, and ~$23,400/ye
 ## When to Choose LogTide
 
 - You want simpler operations without managing Elasticsearch and MongoDB
-- Infrastructure budget is limited (smaller footprint by our estimate)
+- Infrastructure budget is limited and you want to avoid an Elasticsearch cluster
 - You need SIEM capabilities without paying for Graylog Security
 - You prefer native application SDKs over GELF format
-- You want a modern stack with flexible storage (TimescaleDB or ClickHouse)
-- You're starting fresh and want the fastest path to production
+- You want a modern stack with flexible storage (TimescaleDB, ClickHouse or MongoDB)
+- You're starting fresh and want a quick start (one Docker Compose file, or LogTide Cloud with no servers to run)
 - You want all features included with no commercial tier gating
 
 ## Migration Path
@@ -291,12 +288,12 @@ Compare LogTide and Graylog results for 1-2 weeks:
 | Content Pack | N/A | Use Sigma rules from SigmaHQ |
 | Lookup Table | metadata JSON | Store enrichment data in metadata |
 | Graylog Security | Sigma Rules + SIEM | Built-in, no extra license |
-| Dashboard | SIEM Dashboard | Security-focused dashboards |
+| Dashboard | Custom dashboards | Dashboards over logs, traces and metrics |
 
 ---
 
 **Ready to simplify your log management?**
 
-- [Deploy LogTide](https://github.com/logtide-dev/logtide) - Free, open-source
-- [Docker Compose Integration](/integrations/docker-compose/) - One-command deployment
-- [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions) - Get help from the community
+- [Deploy LogTide](https://github.com/logtide-dev/logtide): Free, open-source
+- [Docker Compose Integration](/integrations/docker-compose/): One-command deployment
+- [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions): Get help from the community

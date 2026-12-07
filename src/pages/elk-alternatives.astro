@@ -46,7 +46,7 @@ const painPoints = [
     icon: 'lucide:wrench',
     title: 'Operational burden',
     description:
-      'Shard rebalancing, index lifecycle management, mapping explosions, cluster-state yellow at 3 AM. Running Elasticsearch well is a part-time job in itself.',
+      'Shard rebalancing, index lifecycle management, mapping explosions, cluster-state yellow at 3 AM. Running Elasticsearch well takes ongoing engineering time.',
   },
   {
     icon: 'lucide:scale',
@@ -65,13 +65,13 @@ const painPoints = [
 const alternatives = [
   {
     name: 'LogTide',
-    tagline: 'Single-service log management with built-in SIEM',
+    tagline: 'Log management with built-in SIEM, one Docker Compose file',
     bestFor: 'Teams that want ELK-style search and alerting without the cluster, plus security detection out of the box.',
     points: [
-      'One service on TimescaleDB or ClickHouse - no JVM cluster, a fraction of the RAM',
+      'One Docker Compose file, storage on TimescaleDB, ClickHouse or MongoDB. No JVM cluster, no shard or heap tuning',
       'Built-in SIEM: Sigma rules, MITRE ATT&CK mapping, incident management',
-      'SDKs for Node.js, Python, JVM, Go, PHP, .NET plus HTTP/syslog ingestion',
-      'AGPLv3 open source, unlimited users and retention',
+      'SDKs for Node.js, Browser, Python, Go, Ruby, PHP, Java/Kotlin and .NET, plus OpenTelemetry, HTTP and syslog ingestion',
+      'AGPLv3 open source, unlimited users, retention limited only by your disk (self-hosted); LogTide Cloud is the EU-hosted option',
     ],
     link: '/vs/elk-stack/',
     linkLabel: 'LogTide vs ELK Stack in depth',
@@ -82,7 +82,7 @@ const alternatives = [
     tagline: 'Label-indexed logs for Prometheus shops',
     bestFor: 'Teams already deep in the Grafana/Prometheus ecosystem who accept label-only indexing.',
     points: [
-      'Very cheap storage - only labels are indexed, log content is not',
+      'Very cheap storage: only labels are indexed, log content is not',
       'Full-text-style queries (grep over chunks) are slow at scale',
       'Needs Grafana for visualization and Alertmanager for alerting',
     ],
@@ -95,7 +95,7 @@ const alternatives = [
     tagline: 'The classic Elasticsearch-based ELK packaging',
     bestFor: 'Teams that want a more product-like ELK with pipelines and role-based access built in.',
     points: [
-      'Still runs on Elasticsearch/OpenSearch + MongoDB - the cluster overhead remains',
+      'Still runs on Elasticsearch/OpenSearch + MongoDB, so the cluster overhead remains',
       'Mature processing pipelines and extractors for syslog-heavy environments',
       'Open edition is solid; SIEM and advanced features sit behind the paid Enterprise and Security tiers',
     ],
@@ -108,7 +108,7 @@ const alternatives = [
     tagline: 'OpenTelemetry-native observability on ClickHouse',
     bestFor: 'Teams standardizing on OpenTelemetry that want traces, metrics and logs in one tool.',
     points: [
-      'ClickHouse backend - efficient storage, fast aggregations',
+      'ClickHouse backend: efficient storage, fast aggregations',
       'Strongest as an APM/tracing tool; log management is one pillar of three',
       'No SIEM or security detection capabilities',
     ],
@@ -122,22 +122,22 @@ const faqs = [
   {
     question: 'What is the best alternative to the ELK Stack?',
     answer:
-      'It depends on what drove you away from ELK. For ELK-style log search and alerting without the cluster overhead, LogTide replaces all three components with a single service plus a built-in SIEM. For Prometheus-centric teams, Grafana Loki is the natural fit. For OpenTelemetry-first observability, SigNoz covers logs alongside traces and metrics.',
+      'It depends on what drove you away from ELK. For ELK-style log search and alerting without the cluster overhead, LogTide replaces all three components with one application and one database, plus a built-in SIEM. For Prometheus-centric teams, Grafana Loki is the natural fit. For OpenTelemetry-first observability, SigNoz covers logs alongside traces and metrics.',
   },
   {
     question: 'Why do teams move away from the ELK Stack?',
     answer:
-      'The three most cited reasons are resource consumption (multi-node JVM clusters with large heaps), operational complexity (shard management, index lifecycle, upgrades across three components), and licensing churn. For pure log management workloads, lighter purpose-built tools deliver the same outcome at a fraction of the footprint.',
+      'The three most cited reasons are resource consumption (multi-node JVM clusters with large heaps), operational complexity (shard management, index lifecycle, upgrades across three components), and licensing churn. For pure log management workloads, lighter purpose-built tools can cover the same needs with a smaller footprint.',
   },
   {
     question: 'Is LogTide a drop-in replacement for Elasticsearch, Logstash and Kibana?',
     answer:
-      'For log management use cases, functionally yes: ingestion via SDKs, HTTP or shippers like Fluent Bit replaces Logstash/Beats; structured search and live tail replace Kibana Discover; alert rules and the SIEM dashboard replace Watcher and Kibana dashboards. ELK remains stronger for petabyte-scale full-text search and non-logging search workloads.',
+      'For log management use cases, functionally yes: ingestion via SDKs, HTTP or shippers like Fluent Bit replaces Logstash/Beats; structured search and live tail replace Kibana Discover; alert rules, custom dashboards and the built-in SIEM (Sigma rules, incidents, MITRE ATT&CK mapping) replace Watcher and Kibana dashboards. ELK remains stronger for petabyte-scale full-text search and non-logging search workloads.',
   },
   {
     question: 'How much lighter than ELK is LogTide?',
     answer:
-      'We do not have a benchmark to quote. The structural difference is that ELK means running Elasticsearch (a JVM cluster) plus Logstash and Kibana, while LogTide is a backend, worker and frontend on PostgreSQL with TimescaleDB (ClickHouse optional), with no shard or heap tuning. Test both with your own log volume before sizing hardware.',
+      'ELK means running Elasticsearch (a JVM cluster) plus Logstash and Kibana. LogTide is a backend, worker and frontend on PostgreSQL with TimescaleDB (ClickHouse or MongoDB optional), started from one Docker Compose file. No JVM cluster, no shard or heap tuning. Test both with your own log volume before sizing hardware.',
   },
   {
     question: 'How do I migrate from ELK to LogTide?',
@@ -205,8 +205,8 @@ const faqs = [
           <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
             This page is about the ELK Stack: Elasticsearch (search and storage), Logstash
             (ingestion) and Kibana (dashboards), not the animal. The stack built the category and
-            earned a reputation for using a lot of RAM and engineering time. Here are the serious
-            alternatives for self-hosted log management, compared honestly. For the broader picture, see
+            earned a reputation for needing a lot of RAM and engineering time. Here are the serious
+            alternatives for self-hosted log management, compared. For the broader picture, see
             <a href="/self-hosted-log-management/" class="text-foreground underline decoration-primary/30 underline-offset-4 hover:decoration-primary">self-hosted log management</a>;
             for a hands-on setup, the
             <a href="/blog/self-hosted-centralized-logging-server/" class="text-foreground underline decoration-primary/30 underline-offset-4 hover:decoration-primary">centralized logging server guide</a>.
@@ -249,11 +249,11 @@ const faqs = [
       <!-- Alternatives -->
       <section class="mx-auto max-w-[77.5rem] px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="alts-heading">
         <h2 id="alts-heading" class="max-w-[22ch] text-[clamp(2.25rem,1.5rem+2.6vw,4rem)] font-bold leading-none tracking-[-0.03em]">
-          Four ELK alternatives, honestly compared
+          Four ELK alternatives compared
         </h2>
         <p class="mt-5 max-w-[58ch] text-lg text-muted-foreground">
-          Each of these replaces ELK for a different reason. Pick by what you actually need -
-          including the cases where we're not the right answer.
+          Each of these replaces ELK for a different reason. Pick by what you need,
+          including the cases where LogTide is not the right answer.
         </p>
 
         <div class="mt-10 grid gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] cell-grid md:grid-cols-2">
@@ -317,7 +317,7 @@ const faqs = [
               <tr class="border-b border-foreground/[0.08]">
                 <td class="px-5 py-3 text-muted-foreground">Components to run</td>
                 <td class="px-5 py-3">3+ (E, L, K, Beats)</td>
-                <td class="px-5 py-3 font-medium">1 + database</td>
+                <td class="px-5 py-3 font-medium">App + database</td>
                 <td class="px-5 py-3">2+ (Loki, Grafana)</td>
                 <td class="px-5 py-3">3 (Graylog, ES, Mongo)</td>
               </tr>
@@ -361,8 +361,8 @@ const faqs = [
           <div class="flex-[1_1_24rem]">
             <h2 id="cta-heading" class="text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">Retire the cluster</h2>
             <p class="mt-4 max-w-[58ch] text-lg text-muted-foreground">
-              LogTide deploys with Docker Compose in minutes - search, alerting and SIEM included,
-              no shards to babysit.
+              LogTide deploys with Docker Compose in minutes, with search, alerting and SIEM included
+              and no shards to manage. Or use LogTide Cloud, hosted in the EU.
             </p>
           </div>
           <div class="flex flex-wrap gap-3">
@@ -370,7 +370,7 @@ const faqs = [
               href="/docs/getting-started/"
               class="btn-primary inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 font-medium text-primary-foreground"
             >
-              Get started
+              Self-host with Docker Compose
               <Icon name="lucide:arrow-right" class="h-4 w-4" aria-hidden="true" />
             </a>
             <a

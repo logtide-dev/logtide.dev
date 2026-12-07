@@ -4,11 +4,11 @@ description: "Compare LogTide and Sumo Logic for log management. Self-hosted vs 
 competitor: "Sumo Logic"
 competitorUrl: "https://www.sumologic.com/"
 competitorPricing: "Contact sales (no public per-GB price)"
-logtidePricing: "Free (self-hosted)"
+logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
 highlights:
   - "No per-GB license"
-  - "Full data sovereignty"
-  - "No data caps or throttling"
+  - "Self-hosted or EU cloud"
+  - "No overage fees"
   - "Built-in SIEM included"
 relatedIntegrations:
   - "docker"
@@ -21,6 +21,7 @@ relatedComparisons:
   - "papertrail"
   - "datadog"
   - "splunk"
+  - "loggly"
 keywords:
   - "Sumo Logic alternative"
   - "Sumo Logic vs LogTide"
@@ -30,16 +31,16 @@ keywords:
   - "Sumo Logic pricing alternative"
 faqs:
   - question: "How much cheaper is LogTide compared to Sumo Logic?"
-    answer: "We cannot give a verified figure: Sumo Logic does not publish an Essentials per-GB price (its pricing page says contact sales, checked November 2026). Get a quote for your daily volume, add Cloud SIEM and retention, and compare it with your own estimate of LogTide infrastructure (servers, disks and the time to run them). LogTide has no per-GB license fee."
+    answer: "Sumo Logic does not publish an Essentials per-GB price (its pricing page says contact sales, checked November 2026). Get a quote for your daily volume, add Cloud SIEM and retention, and compare it with your own estimate of LogTide infrastructure (servers, disks and the time to run them) or with a LogTide Cloud plan (from $0, no overage fees). LogTide has no per-GB license fee."
   - question: "Does LogTide enforce daily data caps like Sumo Logic does?"
-    answer: "No. Sumo Logic enforces daily ingestion limits tied to your plan, and exceeding them triggers overage charges or throttling - which can cause you to lose logs during incidents, exactly when you need them most. LogTide has no artificial ingestion caps; it processes as much data as your underlying infrastructure can handle."
+    answer: "No. Sumo Logic enforces daily ingestion limits tied to your plan, and exceeding them triggers overage charges or throttling, which can cause you to lose logs during incidents, exactly when you need them most. Self-hosted LogTide has no artificial ingestion caps and processes as much data as your infrastructure can handle; LogTide Cloud has a monthly quota with no overage fees."
   - question: "How do I migrate from Sumo Logic to LogTide?"
     answer: "Run both systems in parallel for 1-2 weeks by adding the LogTide SDK alongside existing Sumo Logic Installed Collectors, or by using Fluent Bit to fan out logs to both platforms simultaneously. Once you have verified that search results, alerts, and SIEM detection rules match expectations in LogTide, remove the Sumo Logic collectors and cancel your subscription."
   - question: "When is Sumo Logic still the better option over LogTide?"
     answer: "Sumo Logic is the stronger choice when your organization requires pre-existing enterprise compliance certifications (FedRAMP Moderate, SOC 2, HIPAA, PCI DSS) without managing them yourself, when you need advanced ML analytics like LogReduce or anomaly detection, or when your team has no capacity to manage infrastructure and wants a fully managed SaaS platform with zero operational overhead."
 ---
 
-Sumo Logic is a cloud-native SaaS platform for log management, analytics, and security. LogTide is a self-hosted, open-source log management platform with built-in SIEM. Here's an honest comparison to help you evaluate both options for your log management needs. The [hosted log management comparison](/blog/hosted-log-management-compared/) covers other SaaS options, and [self-hosted log management](/self-hosted-log-management/) covers what running your own involves.
+Sumo Logic is a cloud-native SaaS platform for log management, analytics, and security. LogTide is an open-source platform for logs, traces and metrics with built-in SIEM, self-hosted or as LogTide Cloud (EU-hosted). This comparison should help you evaluate both options for your log management needs. The [hosted log management comparison](/blog/hosted-log-management-compared/) covers other SaaS options, and [self-hosted log management](/self-hosted-log-management/) covers what running your own involves.
 
 ## Cost Comparison
 
@@ -47,11 +48,11 @@ Sumo Logic is one of the more expensive SaaS log management platforms, with pric
 
 ### Sumo Logic Pricing
 
-Sumo Logic does not publish per-GB log prices. Its [pricing page](https://www.sumologic.com/pricing) lists plans with "Contact Sales" for Essentials and shows no rate (checked November 2026), so we do not quote dollar figures for Sumo Logic. Older versions of this page quoted a free tier and a per-GB Essentials price that we could not verify, and removed them.
+Sumo Logic does not publish per-GB log prices. Its [pricing page](https://www.sumologic.com/pricing) lists plans with "Contact Sales" for Essentials and shows no rate (checked November 2026), so no dollar figures are quoted for Sumo Logic here.
 
 | Item | Sumo Logic | LogTide |
 |------|------------|---------|
-| License | Quote-based, annual commitment for Essentials | Free (AGPLv3) |
+| License | Quote-based, annual commitment for Essentials | Free (AGPLv3), or LogTide Cloud from $0 |
 | Cloud SIEM | Separate licensing | Included |
 | Extended retention | Additional fees, ask in the quote | Storage-bound, no per-GB fee |
 | Users | Depends on plan | Unlimited |
@@ -60,7 +61,7 @@ Sumo Logic does not publish per-GB log prices. Its [pricing page](https://www.su
 
 ### LogTide Pricing
 
-LogTide is free, open-source software. You pay only for infrastructure:
+LogTide is free, open-source software. Self-hosted, you pay only for infrastructure; LogTide Cloud is the hosted option:
 
 | Component | Cost |
 |-----------|------|
@@ -69,12 +70,13 @@ LogTide is free, open-source software. You pay only for infrastructure:
 | Storage (1 TB SSD) | ~$50-80/month |
 | SIEM features | Included |
 | Users | Unlimited |
+| LogTide Cloud (EU) | Free $0, Pro $29/month, Pro Plus $99/month; no overage fees |
 
-**50 GB/day (our estimate, not a quote):**
+**50 GB/day (estimate):**
 
 - Infrastructure: ~$200-300/month
 
-**200 GB/day (our estimate, 8 CPU, 32 GB RAM, 4 TB):**
+**200 GB/day (estimate, 8 CPU, 32 GB RAM, 4 TB):**
 
 - Infrastructure: ~$400/month
 
@@ -86,24 +88,24 @@ Compare these with your Sumo Logic quote. They exclude the time your team spends
 |---------|-----------|---------|
 | Log ingestion (HTTP) | Yes | Yes |
 | Installed collectors | Yes | Fluent Bit |
-| SDKs | Limited (API-based) | Yes (Node.js, Python, Go) |
+| SDKs | Limited (API-based) | Yes (Node.js, Browser, Python, Go, Ruby, PHP, Java/Kotlin, .NET) |
 | OpenTelemetry support | Yes | Native OTLP |
 | Full-text search | Yes | Yes |
 | Real-time streaming | Live Tail | SSE |
 | Query language | Sumo Logic QL (pipe-based) | REST API + Full-text |
 | Alert rules | Yes | Yes |
-| Custom dashboards | Yes (extensive) | SIEM dashboard |
+| Custom dashboards | Yes (extensive) | Yes |
 | LogReduce (clustering) | Yes | N/A |
 | Anomaly detection | Yes | Roadmap |
 | Cloud SIEM | Yes (add-on) | Built-in |
 | Sigma detection rules | No | Built-in |
 | MITRE ATT&CK mapping | Yes (SIEM add-on) | Included |
 | Compliance certifications | SOC 2, FedRAMP, HIPAA, PCI | Self-managed |
-| Self-hosted option | No | Yes |
+| Self-hosted option | No | Yes (or EU cloud) |
 | Open source | No | AGPLv3 |
-| Data caps | Yes (daily limits, overage fees) | No |
+| Data caps | Yes (daily limits, overage fees) | No (self-hosted); monthly quota, no overage fees (Cloud) |
 | Multi-tenancy | Yes (partitions) | Yes (organizations/projects) |
-| Data retention | Plan-dependent | Unlimited (storage-bound) |
+| Data retention | Plan-dependent | Limited only by your disk (self-hosted); 7 to 90 days (Cloud) |
 
 ## Where Sumo Logic Wins
 
@@ -123,15 +125,15 @@ Compare these with your Sumo Logic quote. They exclude the time your team spends
 
 **No per-GB license.** Sumo Logic pricing is quote-based and tied to ingest volume and add-ons. LogTide has no license fee, so cost is infrastructure and operations.
 
-**No data caps or throttling.** Sumo Logic enforces daily ingestion limits tied to your plan. Exceeding your committed tier triggers overage charges or log throttling, which can cause you to lose critical data during peak traffic or incidents - exactly when you need logs most. LogTide ingests as much as your infrastructure can handle with no artificial caps.
+**No overage fees or throttling.** Sumo Logic enforces daily ingestion limits tied to your plan. Exceeding your committed tier triggers overage charges or log throttling, which can cause you to lose critical data during peak traffic or incidents, exactly when you need logs most. Self-hosted LogTide ingests as much as your infrastructure can handle with no artificial caps; LogTide Cloud has a monthly quota with no overage fees.
 
-**Data sovereignty.** Sumo Logic stores your data in their cloud infrastructure. With LogTide, logs never leave your infrastructure. Run on-premises, in your own VPC, or in any cloud region for full control over data residency. This is essential for organizations subject to GDPR, CCPA, HIPAA, or industry-specific data regulations.
+**Data location.** Sumo Logic stores your data in their cloud infrastructure. Self-hosted LogTide runs on-premises, in your own VPC, or in any cloud region; LogTide Cloud is hosted in the EU. You decide where the data lives, which matters for organizations subject to GDPR, CCPA, HIPAA, or industry-specific data regulations; compliance still depends on how you run it.
 
 **Built-in SIEM at no extra cost.** Sumo Logic's Cloud SIEM is a separate add-on with additional licensing that can double your costs. LogTide includes Sigma detection rules, MITRE ATT&CK mapping, and incident management in the free open-source version. You get 2,000+ community Sigma rules from SigmaHQ out of the box.
 
-**No vendor lock-in.** LogTide is AGPLv3 open-source. Your data lives in TimescaleDB or ClickHouse (your choice) using standard SQL. Your detection rules are portable Sigma YAML files. Nothing is proprietary - you can fork, modify, or migrate at any time.
+**No vendor lock-in.** LogTide is AGPLv3 open-source. Your data lives in TimescaleDB, ClickHouse or MongoDB (your choice). Your detection rules are portable Sigma YAML files. Nothing is proprietary, you can fork, modify, or migrate at any time.
 
-**Unlimited retention.** Sumo Logic's free tier retains logs for only 7 days. Even paid tiers have retention limits, and extended retention incurs additional fees. LogTide retains logs for as long as your storage allows - months or years at just the cost of disk space. This is critical for compliance requirements that mandate long-term log retention.
+**Long retention.** Sumo Logic's free tier retains logs for only 7 days. Even paid tiers have retention limits, and extended retention incurs additional fees. Self-hosted LogTide retains logs for as long as your disk allows, months or years at just the cost of disk space; LogTide Cloud plans keep 7 to 90 days. This matters for compliance requirements that mandate long-term log retention.
 
 **Transparent operations.** With LogTide, you have full visibility into how your logs are stored, indexed, and queried. No black boxes, no proprietary formats, no surprises on your invoice.
 
@@ -147,12 +149,12 @@ Compare these with your Sumo Logic quote. They exclude the time your team spends
 ## When to Choose LogTide
 
 - Log costs are a significant line item (10+ GB/day makes a meaningful difference)
-- Data sovereignty or regulatory compliance requires self-hosting your logs
+- Data residency requires self-hosting or an EU-hosted service such as LogTide Cloud
 - You need SIEM capabilities without additional licensing costs
 - You want to avoid daily data caps and ingestion throttling
-- You need unlimited log retention for compliance or forensic analysis
+- You need long log retention (self-hosted, limited only by your disk) for compliance or forensic analysis
 - You prefer open-source with no vendor lock-in
-- You're comfortable managing a Docker Compose deployment
+- You're comfortable managing one Docker Compose file, or prefer LogTide Cloud
 
 ## Migration Path
 
@@ -250,17 +252,17 @@ Compare LogTide and Sumo Logic results for 1-2 weeks:
 | Partition | Project | Data isolation and routing |
 | Search query | REST API params | Query via API parameters |
 | Scheduled Search | Alert Rule | Threshold-based alerts |
-| Dashboard | SIEM Dashboard | Security-focused dashboards |
+| Dashboard | Custom dashboards | Dashboards over logs, traces and metrics |
 | Cloud SIEM | Sigma Rules + SIEM | Built-in, no extra license |
 | Access Key | API Key (per project) | Prefix: `lp_` |
 | LogReduce | N/A | Manual log pattern analysis |
 | Field Extraction Rule | N/A (auto JSON) | Send structured JSON logs |
-| Ingest Budget | N/A | No ingestion limits |
+| Ingest Budget | N/A | No ingest budget (self-hosted); Cloud quota is monthly |
 
 ---
 
 **Ready to cut your log management costs?**
 
-- [Deploy LogTide](https://github.com/logtide-dev/logtide) - Free, open-source
-- [Docker Integration](/integrations/docker/) - Quick start on any infrastructure
-- [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions) - Get help from the community
+- [Deploy LogTide](https://github.com/logtide-dev/logtide): Free, open-source
+- [Docker Integration](/integrations/docker/): Quick start on any infrastructure
+- [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions): Get help from the community

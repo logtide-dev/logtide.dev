@@ -25,18 +25,18 @@ faqs:
   - question: "Do I need to change my application code to ship nginx logs to LogTide?"
     answer: "No. Log collection is handled entirely by nginx and Fluent Bit running out-of-band. You only need to update your nginx configuration to use the JSON log format and set up Fluent Bit as a sidecar or system service."
   - question: "Does LogTide support structured parsing of nginx logs including request timing?"
-    answer: "Yes. The JSON log format defined in this guide includes fields like request_time, upstream_response_time, status, request_method, and request_uri, all of which become queryable structured fields in LogTide."
+    answer: "Yes. The JSON log format includes fields like request_time, upstream_response_time, status, request_method, and request_uri, all of which become queryable structured fields in LogTide."
   - question: "Can I use LogTide alongside existing nginx monitoring tools like Prometheus or Datadog?"
     answer: "Yes. Fluent Bit reads nginx log files independently and forwards them to LogTide without affecting nginx itself or any other monitoring agents. You can run multiple collectors in parallel with no conflict."
 ---
 
-nginx is one of the most popular web servers. This guide shows you how to send nginx access and error logs to LogTide with full structured parsing, enabling powerful queries and alerting.
+nginx is one of the most popular web servers. This guide shows you how to send nginx access and error logs to LogTide with full structured parsing, enabling queries and alerting.
 
 ## Why send nginx logs to LogTide?
 
 - **Request analytics**: Analyze response times, status codes, and traffic patterns
 - **Error detection**: Get alerted on 5xx errors, slow requests, and security issues
-- **Compliance**: Audit trail for GDPR and security requirements
+- **Compliance**: Audit trail to support GDPR and security work
 - **Correlation**: Link nginx logs with application logs using request IDs
 - **Real-time visibility**: Live tail for debugging production issues
 

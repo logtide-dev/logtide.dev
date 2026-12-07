@@ -43,7 +43,7 @@ const reasons = [
     icon: 'lucide:server',
     title: 'Data residency and control',
     description:
-      'Datadog is SaaS only. Teams with strict residency, audit or air-gap requirements need something they can run on their own infrastructure.',
+      'Datadog is SaaS only. Teams with strict residency, audit or air-gap requirements need something they can run on their own infrastructure or an EU-hosted service.',
   },
   {
     icon: 'lucide:lock',
@@ -134,15 +134,15 @@ const alternatives = [
   },
   {
     name: 'LogTide',
-    tagline: 'Self-hosted log management with built-in SIEM',
+    tagline: 'Logs, traces and metrics with built-in SIEM, self-hosted or EU cloud',
     bestFor: 'Teams whose Datadog bill is mostly logs, or who need logs to stay on their own infrastructure, with security detection included.',
     points: [
-      'One service on TimescaleDB or ClickHouse, deployed with Docker Compose',
+      'One Docker Compose file, storage on TimescaleDB, ClickHouse or MongoDB, or LogTide Cloud hosted in the EU',
       'Sigma rules, incident management and alerting with email and webhook notifications',
       'Native OTLP ingestion for logs, traces and metrics, plus trace-to-log correlation',
-      'AGPLv3, no per-seat pricing',
+      'AGPLv3, unlimited users, no per-seat pricing. Cloud plans start free (10 GB per month)',
     ],
-    limits: 'A log management and SIEM product, not a full Datadog replacement. See the gaps below.',
+    limits: 'No continuous profiling, RUM, synthetics or full APM suite. See the gaps below.',
     link: '/vs/datadog/',
     linkLabel: 'LogTide vs Datadog in depth',
     featured: true,
@@ -187,12 +187,12 @@ const faqs = [
   {
     question: 'Is there a free, open-source alternative to Datadog?',
     answer:
-      'Yes. The Grafana stack, SigNoz (community edition) and LogTide are open source and can be self-hosted. They differ in scope: SigNoz and Grafana cover metrics and traces more deeply, while LogTide focuses on logs and security detection.',
+      'Yes. The Grafana stack, SigNoz (community edition) and LogTide are open source and can be self-hosted. They differ in scope: SigNoz and Grafana cover metrics and traces more deeply, while LogTide covers logs, traces and metrics with built-in security detection.',
   },
   {
     question: 'Can LogTide replace Datadog completely?',
     answer:
-      'Not for every team. LogTide covers log management, alerting, OTLP ingestion and a built-in SIEM. If you rely on Datadog for APM, profiling, RUM, synthetics or its large integration catalog, LogTide will not replace those today.',
+      'Not for every team. LogTide covers logs, traces and metrics, alerting, OTLP ingestion, dashboards and a built-in SIEM. LogTide does not have continuous profiling, RUM, synthetics or a full APM suite, so if you rely on those or on the large Datadog integration catalog, it will not replace them.',
   },
   {
     question: 'When should I stay on Datadog?',
@@ -260,11 +260,11 @@ const faqs = [
         <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
           <p class="font-mono text-xs text-primary-readable">checked November 2026</p>
           <h1 id="hero-heading" class="mt-4 lg:max-w-[600px] xl:max-w-[740px] min-[1400px]:max-w-[820px] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
-            Datadog alternatives, <span class="text-primary-readable">compared honestly</span>
+            Datadog alternatives, <span class="text-primary-readable">compared</span>
           </h1>
           <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
             Seven real options, who each one fits, where each falls short, and when it is
-            better to stay on Datadog. We make LogTide, so we say plainly where it does not
+            better to stay on Datadog. We make LogTide, and we list where it does not
             cover what Datadog does.
           </p>
           <div class="mt-8 flex flex-wrap gap-3">
@@ -308,7 +308,7 @@ const faqs = [
           Seven alternatives, one by one
         </h2>
         <p class="mt-5 max-w-[58ch] text-lg text-muted-foreground">
-          Pick by what you actually use Datadog for. A tool that is great at logs may be the
+          Pick by what you use Datadog for. A tool that is great at logs may be the
           wrong answer if your main use is APM.
         </p>
 
@@ -412,9 +412,9 @@ const faqs = [
               </tr>
               <tr>
                 <td class="px-5 py-3 font-medium text-primary-readable">LogTide</td>
-                <td class="px-5 py-3">Self-hosted</td>
-                <td class="px-5 py-3">Logs with built-in SIEM</td>
-                <td class="px-5 py-3">Self-hosted, no seat pricing</td>
+                <td class="px-5 py-3">Self-hosted or EU cloud</td>
+                <td class="px-5 py-3">Logs, traces, metrics with built-in SIEM</td>
+                <td class="px-5 py-3">Free self-hosted, fixed-price cloud, no seat pricing</td>
                 <td class="px-5 py-3">Yes (AGPLv3)</td>
               </tr>
             </tbody>
@@ -432,7 +432,7 @@ const faqs = [
           Taken from each vendor's public pricing page. List prices only: volume discounts,
           contracts and plan minimums change the real number, and the units differ between
           vendors, so these are not directly comparable. Elastic and Graylog are omitted
-          because we could not verify a simple comparable figure. Self-hosted tools cost
+          because they have no simple comparable list figure. Self-hosted tools cost
           infrastructure and engineering time instead of licence fees.
         </p>
         <ul class="m-0 mt-8 list-none divide-y divide-foreground/[0.08] overflow-hidden rounded-2xl border border-foreground/[0.08] p-0">
@@ -447,8 +447,8 @@ const faqs = [
       </section>
 
       <!-- Stay / not for -->
-      <section class="mx-auto max-w-[77.5rem] px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="honest-heading">
-        <h2 id="honest-heading" class="max-w-[22ch] text-[clamp(2.25rem,1.5rem+2.6vw,4rem)] font-bold leading-none tracking-[-0.03em]">
+      <section class="mx-auto max-w-[77.5rem] px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="fit-heading">
+        <h2 id="fit-heading" class="max-w-[22ch] text-[clamp(2.25rem,1.5rem+2.6vw,4rem)] font-bold leading-none tracking-[-0.03em]">
           When to stay, and where LogTide falls short
         </h2>
         <div class="mt-10 grid gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] cell-grid md:grid-cols-2">
@@ -472,10 +472,10 @@ const faqs = [
             <h3 class="text-xl font-semibold tracking-[-0.015em]">LogTide is not the right fit if</h3>
             <ul class="m-0 mt-4 list-none space-y-2 p-0">
               {[
-                'You need a full APM suite. LogTide ingests OTLP traces and correlates them with logs, but it is a log management product.',
-                'You rely on profiling, real user monitoring or synthetic checks. The docs do not describe these features.',
+                'You need a full APM suite. LogTide ingests OTLP traces and correlates them with logs, but it is not a full APM product.',
+                'You rely on continuous profiling, real user monitoring or synthetic checks. LogTide does not have these.',
                 'You want a large drag-and-drop dashboard builder and hundreds of ready-made integrations.',
-                'You want a managed service and do not want to operate anything yourself.',
+                'You need profiling, RUM, synthetics and full APM in a single vendor.',
               ].map((t) => (
                 <li class="flex items-start gap-2 text-sm text-muted-foreground">
                   <Icon name="lucide:chevron-right" class="mt-0.5 h-4 w-4 shrink-0 text-primary-readable" aria-hidden="true" />
@@ -510,7 +510,7 @@ const faqs = [
           <div class="flex-[1_1_24rem]">
             <h2 id="cta-heading" class="text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">Try it on your own logs</h2>
             <p class="mt-4 max-w-[58ch] text-lg text-muted-foreground">
-              Deploy LogTide with Docker Compose, send a copy of your logs, and compare it with
+              Deploy LogTide with Docker Compose or start on LogTide Cloud, send a copy of your logs, and compare it with
               your current setup before you commit.
             </p>
           </div>
@@ -519,7 +519,7 @@ const faqs = [
               href="/docs/getting-started/"
               class="btn-primary inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 font-medium text-primary-foreground"
             >
-              Get started
+              Self-host with Docker Compose
               <Icon name="lucide:arrow-right" class="h-4 w-4" aria-hidden="true" />
             </a>
             <a

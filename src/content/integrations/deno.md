@@ -26,16 +26,16 @@ faqs:
   - question: "Does Deno's permission model affect how LogTide sends logs?"
     answer: "Yes. LogTide makes outbound HTTP requests to your ingest endpoint, which requires the --allow-net flag. You can scope it to just your LogTide host (for example --allow-net=api.logtide.dev) to follow the principle of least privilege. On Deno Deploy, network permissions are granted automatically."
   - question: "Can I use LogTide with Deno Deploy edge functions?"
-    answer: "Yes. Set LOGTIDE_API_URL and LOGTIDE_API_KEY in the Deno Deploy dashboard environment variables and use smaller batchSize and flushInterval values (the guide suggests batchSize: 10 and flushInterval: 2000) because edge function processes may terminate quickly before a full batch is ready."
+    answer: "Yes. Set LOGTIDE_API_URL and LOGTIDE_API_KEY in the Deno Deploy dashboard environment variables and use smaller batchSize and flushInterval values (for example batchSize: 10 and flushInterval: 2000) because edge function processes may terminate quickly before a full batch is ready."
   - question: "Does LogTide work with Deno frameworks like Fresh or Oak?"
-    answer: "Yes. The guide includes a Fresh middleware example that injects the client into ctx.state for use in API route handlers, and an Oak middleware example that wraps app.use to log every request with method, path, status code, and duration."
+    answer: "Yes. A Fresh middleware example injects the client into ctx.state for use in API route handlers, and an Oak middleware example that wraps app.use to log every request with method, path, status code, and duration."
 ---
 
 Deno supports npm packages via `npm:` specifiers, making the LogTide JavaScript SDK work directly. This guide covers setup, Fresh framework integration, Deno.serve patterns, and Deno Deploy considerations.
 
 ## Why use LogTide with Deno?
 
-- **npm: specifier**: Import `@logtide/sdk-node` directly - no import maps needed
+- **npm: specifier**: Import `@logtide/sdk-node` directly, with no import maps needed
 - **Secure-by-default**: Deno's permission model means logging requires explicit `--allow-net`
 - **Native TypeScript**: No build step, full type checking out of the box
 - **Deno Deploy**: Ship logs from edge functions to your LogTide instance
@@ -216,7 +216,7 @@ export const handler: Handlers = {
 
 ### Islands (Client Components)
 
-Islands run in the browser - don't import server logging there. Keep logging in routes and middleware only.
+Islands run in the browser, so don't import server logging there. Keep logging in routes and middleware only.
 
 ## Oak Framework Integration
 
@@ -355,12 +355,7 @@ CMD ["deno", "run", "--allow-net", "--allow-env", "main.ts"]
 
 ## Performance
 
-| Metric | Value |
-|--------|-------|
-| Startup time | ~100ms |
-| Log call overhead | <0.3ms (batched) |
-| Memory overhead | ~8MB |
-| npm: specifier load | First run only (cached after) |
+Logs are batched in the background, so log calls do not wait on the network. The `npm:` specifier is resolved on first run and cached after.
 
 ## Troubleshooting
 

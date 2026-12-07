@@ -15,7 +15,7 @@ const allComparisons = await getCollection('comparisons', ({ data }) => !data.dr
 allComparisons.sort((a, b) => a.data.competitor.localeCompare(b.data.competitor));
 
 const title = 'LogTide vs Competitors | LogTide';
-const description = 'Honest feature, cost, and architecture comparisons between LogTide and popular log management platforms like Datadog, Splunk, ELK, Grafana Loki, and SigNoz.';
+const description = 'Feature, cost, and architecture comparisons between LogTide and popular log management platforms like Datadog, Splunk, ELK, Grafana Loki, and SigNoz.';
 ---
 
 <!doctype html>
@@ -70,7 +70,7 @@ const description = 'Honest feature, cost, and architecture comparisons between 
             LogTide vs Competitors
           </h1>
           <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
-            Honest comparisons between LogTide and popular log management platforms.
+            How LogTide compares with popular log management platforms.
             We compare features, pricing, architecture, and migration paths. Prices are list
             prices with the check date shown on each page, and vendors that do not publish prices
             are marked as quote-based. For wider overviews, see the

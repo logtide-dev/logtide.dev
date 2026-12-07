@@ -1,11 +1,11 @@
 ---
 title: "LogTide vs AWS CloudWatch Logs"
-description: "LogTide vs AWS CloudWatch Logs: self-hosted vs cloud-native, a sourced cost example (checked November 2026), SIEM and a migration path."
+description: "LogTide vs AWS CloudWatch Logs: self-hosted or EU cloud, a sourced cost example (checked November 2026), SIEM and a migration path."
 competitor: "AWS CloudWatch"
 competitorUrl: "https://aws.amazon.com/cloudwatch/"
 brandIcon: "simple-icons:amazonwebservices"
 competitorPricing: "$0.50/GB ingestion + $0.03/GB/month storage"
-logtidePricing: "Free (self-hosted)"
+logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
 migrationDoc: "/docs/migration/"
 highlights:
   - "Flat infrastructure cost"
@@ -32,16 +32,16 @@ keywords:
   - "AWS logging alternative"
 faqs:
   - question: "Is LogTide cheaper than AWS CloudWatch Logs?"
-    answer: "Yes, significantly for most workloads. A mid-size SaaS ingesting 50 GB/day pays roughly $870/month with CloudWatch ($0.50/GB ingestion plus storage and query costs), versus about $330/month for the EC2 and EBS we estimate LogTide needs on AWS - roughly $6,480/year (62%) less, before engineering time. The gap widens with volume because the CloudWatch bill is linear in GB while a server is a step cost. Figures use AWS list prices checked November 2026 and our own sizing assumptions."
+    answer: "Yes, significantly for most workloads. A mid-size SaaS ingesting 50 GB/day pays roughly $870/month with CloudWatch ($0.50/GB ingestion plus storage and query costs), versus about $330/month for the EC2 and EBS we estimate LogTide needs on AWS, roughly $6,480/year (62%) less, before engineering time. The gap widens with volume because the CloudWatch bill is linear in GB while a server is a step cost. Figures use AWS list prices checked November 2026 and our own sizing assumptions."
   - question: "Does LogTide include SIEM, unlike CloudWatch?"
-    answer: "Yes. LogTide ships Sigma detection rules, MITRE ATT&CK mapping, and incident management at no extra cost. CloudWatch has no native SIEM - you would need Amazon Security Lake or a separate third-party tool to reach equivalent security-detection capabilities."
+    answer: "Yes. LogTide ships Sigma detection rules, MITRE ATT&CK mapping, and incident management at no extra cost. CloudWatch has no native SIEM. You would need Amazon Security Lake or a separate third-party tool to reach equivalent security-detection capabilities."
   - question: "When is AWS CloudWatch the better choice over LogTide?"
     answer: "CloudWatch is the better fit when you run entirely on AWS, rely heavily on Lambda (which logs to CloudWatch automatically with zero configuration), or keep log volume under 10 GB/day where the cost difference is small. Its native integration with EC2, ECS, RDS, and API Gateway also eliminates any agent setup."
   - question: "How do I migrate from CloudWatch Logs to LogTide?"
     answer: "The recommended path is a parallel run: first ship logs to both platforms via the LogTide SDK or a CloudWatch subscription filter forwarded by a Lambda function, then compare results for 1-2 weeks, and finally cut over by pointing applications directly to LogTide and reducing CloudWatch retention. See the migration overview at /docs/migration/ for the general step-by-step process."
 ---
 
-AWS CloudWatch Logs is the default log management service for AWS workloads. LogTide is a self-hosted, open-source log management platform with built-in SIEM. Here's an honest comparison. (Not on AWS only? See [Azure Monitor](/vs/azure-monitor/) and [Google Cloud Logging](/vs/gcp-cloud-logging/) for the other two clouds.)
+AWS CloudWatch Logs is the default log management service for AWS workloads. LogTide is an open-source platform for logs, traces and metrics with built-in SIEM, self-hosted or on LogTide Cloud (EU-hosted). Here's how they compare. (Not on AWS only? See [Azure Monitor](/vs/azure-monitor/) and [Google Cloud Logging](/vs/gcp-cloud-logging/) for the other two clouds.)
 
 ## Cost Comparison
 
@@ -72,6 +72,7 @@ AWS CloudWatch pricing scales linearly with volume. Rates below are for US East 
 | EBS storage (1 TB gp3) | ~$80/month |
 | SIEM features | Included |
 | Users | Unlimited |
+| LogTide Cloud (alternative) | Free plan 10 GB/month; Pro $29/month for 100 GB, no overage fees (see [pricing](/pricing/)) |
 
 **Same 50 GB/day scenario on AWS infrastructure:**
 - EC2 + storage: ~$330/month
@@ -79,7 +80,7 @@ AWS CloudWatch pricing scales linearly with volume. Rates below are for US East 
 
 **Savings: ~$6,480/year (62%)**
 
-Because CloudWatch is metered per GB and a server is not, the percentage saved grows with volume. We have not benchmarked a specific higher volume, so size your own. If you also pay for a SIEM, add that to the CloudWatch side.
+Because CloudWatch is metered per GB and a server is not, the percentage saved grows with volume. Size your own volume before deciding. If you also pay for a SIEM, add that to the CloudWatch side.
 
 ## Feature Comparison
 
@@ -89,14 +90,14 @@ Because CloudWatch is metered per GB and a server is not, the percentage saved g
 | Full-text search | Log Insights (query-based) | Yes (real-time) |
 | Real-time streaming | Live Tail ($0.01/min) | SSE (included) |
 | Alert rules | CloudWatch Alarms | Built-in |
-| Dashboards | CloudWatch Dashboards | SIEM dashboard |
+| Dashboards | CloudWatch Dashboards | Custom dashboards, metrics explorer |
 | Structured queries | Log Insights (SQL-like) | SQL + Sigma rules |
 | Sigma detection rules | No | Built-in |
 | MITRE ATT&CK mapping | No | Included |
 | Cross-account logs | Yes (cross-account observability, no extra charge) | Multi-org (included) |
-| Retention control | 1 day to indefinite | Configurable |
+| Retention control | 1 day to indefinite | Limited only by your disk (self-hosted); 7 to 90 days on Cloud |
 | S3 export | Yes (async) | Roadmap |
-| Self-hosted | No (AWS only) | Yes |
+| Self-hosted | No (AWS only) | Yes, or EU cloud |
 | Open source | No | AGPLv3 |
 
 ## Where CloudWatch Wins
@@ -111,17 +112,17 @@ Because CloudWatch is metered per GB and a server is not, the percentage saved g
 
 ## Where LogTide Wins
 
-**Cost at scale.** CloudWatch's $0.50/GB ingestion fee adds up with volume. LogTide's self-hosted model means you pay for infrastructure instead, which in the example above is cheaper at 50 GB/day. See also [elk-alternatives](/elk-alternatives/) if you are weighing other self-hosted stacks.
+**Cost at scale.** CloudWatch's $0.50/GB ingestion fee adds up with volume. LogTide's self-hosted model means you pay for infrastructure instead (or a flat Cloud quota), which in the example above is cheaper at 50 GB/day. See also [elk-alternatives](/elk-alternatives/) if you are weighing other self-hosted stacks.
 
 **Full-text search.** CloudWatch requires Log Insights queries to search logs. LogTide provides real-time full-text search without per-query costs.
 
-**Built-in SIEM.** LogTide includes Sigma detection rules, MITRE ATT&CK mapping, and incident management. CloudWatch has no native SIEM - you'd need Amazon Security Lake ($$$) or a third-party tool.
+**Built-in SIEM.** LogTide includes Sigma detection rules, MITRE ATT&CK mapping, and incident management. CloudWatch has no native SIEM, so you'd need Amazon Security Lake or a third-party tool.
 
-**Data sovereignty.** CloudWatch stores data in AWS. With LogTide, your logs stay in your infrastructure. Run on any cloud or on-premises for full GDPR compliance.
+**Data sovereignty.** CloudWatch stores data in AWS. With LogTide, your logs stay in your infrastructure, or in the EU on LogTide Cloud. You decide where the data lives; compliance still depends on how you run it.
 
 **No query costs.** Every Log Insights query costs $0.005/GB scanned. With frequent debugging, this adds up. LogTide queries are unlimited.
 
-**No vendor lock-in.** CloudWatch logs are in a proprietary format. LogTide stores logs in TimescaleDB or ClickHouse - standard SQL, easy to export, easy to migrate.
+**No vendor lock-in.** CloudWatch logs are in a proprietary format. LogTide stores logs in TimescaleDB, ClickHouse or MongoDB, so they are easy to export and migrate.
 
 ## When to Choose CloudWatch
 
@@ -135,7 +136,7 @@ Because CloudWatch is metered per GB and a server is not, the percentage saved g
 
 - Log volume exceeds 50 GB/day (significant cost savings)
 - You need SIEM capabilities (Sigma rules, incident management)
-- Data sovereignty or GDPR compliance requires self-hosting
+- Data sovereignty requires self-hosting or an EU-hosted service such as LogTide Cloud
 - You want unlimited search without per-query costs
 - You run multi-cloud or hybrid infrastructure
 - You prefer open-source with no vendor lock-in
@@ -210,6 +211,6 @@ Compare LogTide and CloudWatch results for 1-2 weeks. Once validated, switch you
 
 **Ready to reduce your AWS logging bill?**
 
-- [Deploy LogTide](https://github.com/logtide-dev/logtide) - Free, open-source
-- [Docker Integration](/integrations/docker/) - Quick start on any infrastructure
-- [Cost Optimization Guide](/use-cases/cost-optimization/) - Detailed savings analysis
+- [Deploy LogTide](https://github.com/logtide-dev/logtide): free, open-source
+- [Docker Integration](/integrations/docker/): quick start on any infrastructure
+- [Cost Optimization Guide](/use-cases/cost-optimization/): detailed savings analysis

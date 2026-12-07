@@ -1,14 +1,14 @@
 ---
 title: "LogTide vs Loggly for Log Management"
-description: "Compare LogTide and SolarWinds Loggly: self-hosted vs SaaS, daily-volume pricing, retention limits, SIEM capabilities, and a practical migration path."
+description: "Compare LogTide and SolarWinds Loggly: self-hosted or EU cloud, daily-volume pricing, retention limits, built-in SIEM, and a practical migration path."
 competitor: "Loggly"
 competitorUrl: "https://www.loggly.com/"
 competitorPricing: "Free tier (200 MB/day) then from $79/month (annual)"
-logtidePricing: "Free (self-hosted)"
+logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
 highlights:
-  - "Self-hosted option"
+  - "Self-hosted or EU cloud"
   - "No daily volume caps"
-  - "Unlimited retention"
+  - "Retention limited only by your disk"
   - "Built-in SIEM included"
 relatedIntegrations:
   - "nodejs"
@@ -30,16 +30,16 @@ keywords:
   - "Loggly replacement"
 faqs:
   - question: "What is the best self-hosted alternative to Loggly?"
-    answer: "LogTide covers Loggly's core feature set - JSON ingestion, full-text and field search, dashboards, alerting - as self-hosted open source, and adds a built-in SIEM with Sigma rules. Loggly is SaaS-only, so teams with data-residency requirements or growing volume caps typically migrate to a self-hosted platform."
+    answer: "LogTide covers Loggly's core feature set (JSON ingestion, full-text and field search, dashboards, alerting) as open source you can self-host or use on LogTide Cloud (EU-hosted), and adds a built-in SIEM with Sigma rules. Loggly is SaaS-only, so teams with data-residency requirements or growing volume caps often move to a self-hosted or EU-hosted platform."
   - question: "Is LogTide cheaper than Loggly?"
-    answer: "Beyond the free tier, usually yes. Loggly's Standard plan is $79/month billed annually for 1 GB/day with 15-day retention (Loggly pricing page, checked November 2026), and higher plans raise the volume and retention. A LogTide instance handling several GB/day runs on infrastructure costing $100-200/month with months of searchable retention and unlimited users."
+    answer: "Beyond the free tier, usually yes. Loggly's Standard plan is $79/month billed annually for 1 GB/day with 15-day retention (Loggly pricing page, checked November 2026), and higher plans raise the volume and retention. A LogTide instance handling several GB/day runs on infrastructure costing $100-200/month with months of searchable retention and unlimited users. LogTide Cloud starts at a free plan (10 GB/month, 7-day retention); Pro is $29/month for 100 GB with 30-day retention."
   - question: "What does Loggly do better than LogTide?"
-    answer: "Loggly is fully managed - no servers to run - with mature agentless ingestion (syslog and HTTP from anywhere), automated parsing for dozens of common formats, and polished derived-field tooling. Small teams under a few hundred MB/day who don't want to operate anything get real value from its free and entry tiers."
+    answer: "Loggly is fully managed, no servers to run, with mature agentless ingestion (syslog and HTTP from anywhere), automated parsing for dozens of common formats, and polished derived-field tooling. Small teams under a few hundred MB/day who don't want to operate anything get real value from its free and entry tiers."
   - question: "How do I migrate from Loggly to LogTide?"
     answer: "Loggly receives logs via syslog and HTTP, so the migration is shipper-level: add a second output to your rsyslog/Fluentd/Fluent Bit pipeline pointing at LogTide's HTTP ingest API, run both for one or two weeks while validating searches and alerts, then remove the Loggly output and downgrade the subscription."
 ---
 
-Loggly (a SolarWinds product, like [Papertrail](/vs/papertrail/)) is a veteran SaaS log aggregator focused on JSON-aware ingestion and search. LogTide is a self-hosted, open-source log management platform with a built-in SIEM. The trade is the classic one - managed convenience against volume-capped pricing - but the details decide which side you should be on. The [hosted log management comparison](/blog/hosted-log-management-compared/) puts Loggly-style SaaS next to other hosted options.
+Loggly (a SolarWinds product, like [Papertrail](/vs/papertrail/)) is a veteran SaaS log aggregator focused on JSON-aware ingestion and search. LogTide is an open-source platform for logs, traces and metrics with a built-in SIEM, available self-hosted or as LogTide Cloud (EU-hosted). Loggly is managed SaaS with daily volume caps; LogTide runs on your hardware or as a managed service with one monthly quota. The details decide which side you should be on. The [hosted log management comparison](/blog/hosted-log-management-compared/) puts Loggly-style SaaS next to other hosted options.
 
 ## Cost Comparison
 
@@ -56,15 +56,15 @@ Loggly bills by **daily ingestion volume** with retention tied to the plan tier 
 
 The structural issues mirror its sibling Papertrail:
 
-1. **Daily caps, not monthly averages.** One verbose deploy or incident burst can hit the daily cap and get your overage throttled or dropped - exactly when you need logs most.
+1. **Daily caps, not monthly averages.** One verbose deploy or incident burst can hit the daily cap and get your overage throttled or dropped, exactly when you need logs most.
 2. **Retention measured in weeks.** Investigating anything older means hoping you exported in time.
 3. **Volume tiers compound with growth.** Every new service pushes you toward the next tier.
 
-**Example:** a team ingesting 5 GB/day needs a plan above Standard. Pick the Pro volume that covers 5 GB/day from the Loggly page; retention there is 15-30 days. We do not quote a total because the Pro price depends on the volume you select.
+**Example:** a team ingesting 5 GB/day needs a plan above Standard. Pick the Pro volume that covers 5 GB/day from the Loggly page; retention there is 15-30 days. The Pro price depends on the volume you select.
 
 ### LogTide Pricing
 
-LogTide is free, open-source software. You pay only for infrastructure:
+LogTide is free, open-source software. Self-hosted, you pay only for infrastructure; LogTide Cloud is the hosted option:
 
 | Component | Cost |
 |-----------|------|
@@ -73,9 +73,10 @@ LogTide is free, open-source software. You pay only for infrastructure:
 | Storage (1 TB SSD) | ~$50-80/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| Retention | Unlimited (storage-bound) |
+| Retention | Self-hosted: limited only by your disk |
+| LogTide Cloud (EU) | Free $0 (10 GB, 7-day), Pro $29/month (100 GB, 30-day), Pro Plus $99/month (400 GB, 90-day); no overage fees |
 
-**Same 5 GB/day scenario:** ~$100-180/month of infrastructure, with **months of searchable retention** and no daily cap to throttle you mid-incident.
+**Same 5 GB/day scenario:** ~$100-180/month of self-hosted infrastructure, with **months of searchable retention** and no daily cap to throttle you mid-incident. On LogTide Cloud, 150 GB/month fits Pro Plus at $99/month ($79 billed annually) with 90-day retention.
 
 ## Feature Comparison
 
@@ -89,17 +90,17 @@ LogTide is free, open-source software. You pay only for infrastructure:
 | Full-text search | Yes | Yes |
 | Field/JSON queries | Yes | Yes |
 | Live tail | Yes | Yes (SSE) |
-| Dashboards | Yes | SIEM dashboard |
+| Dashboards | Yes | Yes (custom dashboards, metrics explorer) |
 | Alerting | Yes | Yes |
 | Anomaly detection | Basic | Sigma-rule based |
 | Sigma detection rules | No | Built-in |
 | MITRE ATT&CK mapping | No | Included |
 | Incident management | No | Yes |
 | Daily volume caps | Yes (plan-based) | No |
-| Retention | ~7-30 days (plan-based) | Unlimited (storage-bound) |
-| Self-hosted option | No | Yes |
+| Retention | ~7-30 days (plan-based) | Limited only by your disk (self-hosted); 7 to 90 days (Cloud) |
+| Self-hosted option | No | Yes (or EU cloud) |
 | Open source | No | AGPLv3 |
-| Data sovereignty | No (US SaaS) | Yes |
+| Data location | US SaaS | Your infrastructure, or EU-hosted LogTide Cloud |
 
 ## Where Loggly Wins
 
@@ -107,7 +108,7 @@ LogTide is free, open-source software. You pay only for infrastructure:
 
 **Agentless ingestion breadth.** Loggly's standard-syslog and HTTP endpoints plus scripted setup for common platforms make onboarding heterogeneous legacy systems genuinely easy.
 
-**Automated parsing.** Out-of-the-box field extraction for dozens of formats (apache, nginx, Java stack traces, JSON) with derived fields for custom patterns - solid for teams who can't normalize logs at the source.
+**Automated parsing.** Out-of-the-box field extraction for dozens of formats (apache, nginx, Java stack traces, JSON) with derived fields for custom patterns, solid for teams who can't normalize logs at the source.
 
 **Free tier for small workloads.** 200 MB/day free with 7-day retention covers side projects and small staging environments at literally zero cost.
 
@@ -115,15 +116,15 @@ LogTide is free, open-source software. You pay only for infrastructure:
 
 **No daily caps.** Incident bursts are precisely when logs matter; a platform that throttles overage during a traffic spike fails at its one job. LogTide ingests whatever your hardware handles.
 
-**Retention.** Weeks vs months-to-years. Compliance lookbacks, post-mortems on month-old deploys, and security forensics all need history that Loggly's tiers simply don't keep.
+**Retention.** Weeks versus as long as your disk allows when self-hosted (Cloud plans keep 7 to 90 days). Compliance lookbacks, post-mortems on month-old deploys, and security forensics all need history that Loggly's tiers simply don't keep.
 
-**Built-in SIEM.** Sigma rules, MITRE ATT&CK mapping, and incident management included - Loggly offers log search and basic anomaly alerts, not security detection.
+**Built-in SIEM.** Sigma rules, MITRE ATT&CK mapping, and incident management are included. Loggly offers log search and basic anomaly alerts, not security detection.
 
-**Self-hosting and data sovereignty.** Loggly is US-hosted SaaS only. LogTide keeps logs - and the PII that inevitably leaks into them - on infrastructure you control, making GDPR a configuration detail.
+**Self-hosting or EU hosting.** Loggly is US-hosted SaaS only. Self-hosted LogTide keeps logs, and the PII that inevitably leaks into them, on infrastructure you control; LogTide Cloud is hosted in the EU (OVH, Strasbourg). Either way you decide where the data lives; GDPR compliance still depends on how you run it.
 
-**Cost trajectory.** Tiered SaaS pricing rises in steps with every growth phase; self-hosted infrastructure cost rises slowly and predictably with storage.
+**Cost trajectory.** Tiered SaaS pricing rises in steps with every growth phase; self-hosted infrastructure cost rises slowly and predictably with storage, and LogTide Cloud plans have no overage fees.
 
-**Open source.** AGPLv3, standard SQL storage (TimescaleDB/ClickHouse), portable Sigma rules - no lock-in at any layer.
+**Open source.** AGPLv3, TimescaleDB, ClickHouse or MongoDB storage, portable Sigma rules, no lock-in at any layer.
 
 ## When to Choose Loggly
 
@@ -138,7 +139,7 @@ LogTide is free, open-source software. You pay only for infrastructure:
 - Daily caps or retention limits have bitten you during an incident
 - Volume is multiple GB/day and SaaS tiers are escalating
 - You need months of searchable history for compliance or forensics
-- Logs must stay on your own infrastructure (GDPR, data sovereignty)
+- Logs must stay on your own infrastructure or in the EU (data sovereignty)
 - You want security detection (Sigma, MITRE ATT&CK) without a separate SIEM
 - You prefer open source with no vendor lock-in
 
@@ -189,7 +190,7 @@ Applications using Loggly's HTTP token endpoint can adopt the [LogTide SDKs](/do
 | Saved search | Saved query |
 | Alert (search-based) | Alert rule + notification channel |
 | Live tail | SSE streaming |
-| Dashboards | SIEM dashboard |
+| Dashboards | Custom dashboards |
 | Archiving to S3 | Native retention (still searchable) |
 
 ### Step 3: Validate and cut over
@@ -203,6 +204,6 @@ Applications using Loggly's HTTP token endpoint can adopt the [LogTide SDKs](/do
 
 **Ready to own your log management?**
 
-- [Deploy LogTide](https://github.com/logtide-dev/logtide) - Free, open-source
-- [LogTide vs Papertrail](/vs/papertrail/) - The other SolarWinds logging product
-- [Self-hosted log management](/self-hosted-log-management/) - Why teams move off metered SaaS
+- [Deploy LogTide](https://github.com/logtide-dev/logtide): Free, open-source
+- [LogTide vs Papertrail](/vs/papertrail/): The other SolarWinds logging product
+- [Self-hosted log management](/self-hosted-log-management/): Why teams move off metered SaaS

@@ -26,18 +26,18 @@ faqs:
   - question: "How do I add LogTide logging to a Remix application?"
     answer: "Install @logtide/sdk-node, create a logtide.server.ts file using the .server.ts suffix so it is excluded from the client bundle, initialize LogTideClient with your apiUrl and apiKey, then call logtide.info or logtide.error directly inside your loader and action functions."
   - question: "Do I need to change every loader and action to get request logging?"
-    answer: "No. You can add automatic request logging to all routes by instrumenting entry.server.tsx, which captures the method, path, status code, and duration for every server-rendered request. For per-route control the guide also provides a withLogging wrapper you can apply selectively."
+    answer: "No. You can add automatic request logging to all routes by instrumenting entry.server.tsx, which captures the method, path, status code, and duration for every server-rendered request. For per-route control there is also a withLogging wrapper you can apply selectively."
   - question: "How does LogTide handle logs from nested Remix route loaders?"
     answer: "Remix runs nested route loaders in parallel, so logs can appear out of order. The recommended pattern is to generate or propagate a traceId from the x-trace-id request header in each loader and include it in every log call, allowing you to filter by traceId in LogTide to reconstruct a full page load."
   - question: "What is the performance overhead of LogTide in a Remix application?"
-    answer: "Each log call adds under 0.5 milliseconds of overhead, memory usage increases by approximately 8 MB, and logs are shipped in batches of up to 100 per network request using async shipping so SSR response times are not affected."
+    answer: "Logs are shipped in batches of up to 100 per network request using async shipping, so log calls do not wait on the network."
 ---
 
 Remix runs loaders and actions on the server, making it a natural fit for structured logging. This guide shows you how to add LogTide to Remix for automatic request tracing, loader/action logging, and error boundary capture.
 
 ## Why use LogTide with Remix?
 
-- **Server-side first**: Loaders and actions run on the server - log them with full context
+- **Server-side first**: Loaders and actions run on the server, so log them with full context
 - **Request tracing**: Correlate logs across nested route loaders in a single page load
 - **Error boundaries**: Capture errors with the route context that triggered them
 - **Action audit trail**: Log form submissions and mutations with user context
@@ -350,16 +350,13 @@ services:
 
 | Metric | Value |
 |--------|-------|
-| Loader overhead | <0.5ms per log call |
-| Memory overhead | ~8MB |
 | Batch network calls | 1 per 100 logs |
-| SSR impact | Negligible (async shipping) |
 
 ## Troubleshooting
 
 ### Logs not appearing
 
-1. Ensure `logtide.server.ts` has the `.server.ts` suffix - without it, the client bundle may try to import server-only code
+1. Ensure `logtide.server.ts` has the `.server.ts` suffix, because without it, the client bundle may try to import server-only code
 2. Check credentials are set: `echo $LOGTIDE_API_URL` and `echo $LOGTIDE_API_KEY`
 3. Add `await logtide.close()` to your server's graceful shutdown handler
 

@@ -33,10 +33,10 @@ faqs:
   - question: "How do I send AWS Lambda Java logs to LogTide?"
     answer: "Two options: keep Log4j2 writing to CloudWatch and forward log groups to LogTide with a subscription filter, or call the LogTide JVM SDK directly from your handler for structured logs with metadata. The SDK approach gives richer fields; the forwarding approach requires zero code changes to existing functions."
   - question: "Does logging add latency or cold start time to a Java Lambda?"
-    answer: "Log4j2 initializes during the init phase when a static logger is first created, and a small log4j2.xml without a packages attribute keeps that cheap; measure the Init Duration in your REPORT line rather than trusting generic numbers. The LogTide SDK batches logs in memory and flushes asynchronously; calling flush() once before the handler returns adds a single HTTP round-trip, typically 10-50 ms inside the same region."
+    answer: "Log4j2 initializes during the init phase when a static logger is first created, and a small log4j2.xml without a packages attribute keeps that cheap; measure the Init Duration in your REPORT line rather than trusting generic numbers. The LogTide SDK batches logs in memory and flushes asynchronously; calling flush() once before the handler returns adds a single HTTP round-trip."
 ---
 
-Java is one of the most popular Lambda runtimes for enterprise workloads, and Log4j2 is the de-facto logging framework for it. But getting Log4j2 to behave inside Lambda - and getting those logs somewhere you can actually search them - trips up a lot of teams: plugins disappear during JAR shading, multiline stack traces get split into separate CloudWatch events, and CloudWatch Logs Insights bills you for every query.
+Java is one of the most popular Lambda runtimes for enterprise workloads, and Log4j2 is the de-facto logging framework for it. But getting Log4j2 to behave inside Lambda, and getting those logs somewhere you can actually search them, trips up a lot of teams: plugins disappear during JAR shading, multiline stack traces get split into separate CloudWatch events, and CloudWatch Logs Insights bills you for every query.
 
 This guide covers the correct Log4j2 setup for AWS Lambda Java functions, structured JSON logging, and two ways to ship those logs to LogTide for real search, alerting, and retention without per-query costs.
 
@@ -107,7 +107,7 @@ dependencies {
 
 ### log4j2.xml with the Lambda appender
 
-Place this in `src/main/resources/log4j2.xml`. The `Lambda` appender hands each formatted event to the Lambda runtime's own logger, so every log entry - including multiline stack traces - arrives in CloudWatch as a single event:
+Place this in `src/main/resources/log4j2.xml`. The `Lambda` appender hands each formatted event to the Lambda runtime's own logger, so every log entry, including multiline stack traces, arrives in CloudWatch as a single event:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -221,7 +221,7 @@ At this point you have clean, structured Log4j2 logs in CloudWatch. Now let's ma
 
 ## Step 2, Option A: Forward CloudWatch logs to LogTide
 
-Zero code changes - keep Log4j2 exactly as configured above and forward the function's log group to LogTide with a CloudWatch subscription filter and a small forwarder function.
+Zero code changes: keep Log4j2 exactly as configured above and forward the function's log group to LogTide with a CloudWatch subscription filter and a small forwarder function.
 
 This is the same pattern used for Node.js functions, so follow the forwarder setup in the [AWS Lambda integration guide](/integrations/aws-lambda/#approach-2-cloudwatch-to-logtide-forwarding). The JSON layout from Step 1 pays off here: each event is already structured JSON, so the forwarder can map `level`, `message`, and your context fields (such as `orderId`) into LogTide's structured metadata instead of shipping opaque text lines. Set the function's log format to JSON for this; in text format the forwarder only sees plain lines.
 
@@ -284,9 +284,9 @@ private var cold = true
 private fun isColdStart(): Boolean = cold.also { cold = false }
 ```
 
-The SDK batches in memory with retry, exponential backoff, and a circuit breaker, so the only synchronous cost is the final `flush()` - typically 10-50 ms in-region.
+The SDK batches in memory with retry, exponential backoff, and a circuit breaker, so the only synchronous cost is the final `flush()`.
 
-**Choose this approach when** you want field-based queries on your own metadata, real-time alerting on errors, and cold start tracking - without paying CloudWatch per query.
+**Choose this approach when** you want field-based queries on your own metadata, real-time alerting on errors, and cold start tracking, without paying CloudWatch per query.
 
 ## Which approach should you pick?
 
@@ -302,11 +302,11 @@ Many teams run both: SDK for new services, forwarding for the legacy fleet.
 
 ## Troubleshooting
 
-- **Only `ERROR` lines in a default format, or `Unable to locate plugin type for Lambda`** - your shaded JAR lost the plugin cache. Add the transformer from Step 1.
-- **Logs disappear on some invocations** - check you are not on `aws-lambda-java-log4j2` 1.6.3; upgrade to 1.6.4 or later.
-- **JSON mode prints plain text** - `log4j-layout-template-json` is missing, or the function's log format is not `JSON`.
-- **Stack traces split across CloudWatch events** - you're printing with `System.out` or `printStackTrace()` instead of the Log4j2 Lambda appender; log the exception as the last argument (`logger.error("...", e)`).
-- **Nothing in LogTide after `flush()`** - check the function's VPC/egress configuration can reach your LogTide instance, and that the API key has ingest permission for the project.
+- **Only `ERROR` lines in a default format, or `Unable to locate plugin type for Lambda`**: your shaded JAR lost the plugin cache. Add the transformer from Step 1.
+- **Logs disappear on some invocations**: check you are not on `aws-lambda-java-log4j2` 1.6.3; upgrade to 1.6.4 or later.
+- **JSON mode prints plain text**: `log4j-layout-template-json` is missing, or the function's log format is not `JSON`.
+- **Stack traces split across CloudWatch events**: you're printing with `System.out` or `printStackTrace()` instead of the Log4j2 Lambda appender; log the exception as the last argument (`logger.error("...", e)`).
+- **Nothing in LogTide after `flush()`**: check the function's VPC/egress configuration can reach your LogTide instance, and that the API key has ingest permission for the project.
 
 ---
 

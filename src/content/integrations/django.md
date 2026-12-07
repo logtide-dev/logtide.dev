@@ -1,6 +1,6 @@
 ---
 title: "Django Application Logging Integration"
-description: "Add structured logging to Django applications with the LogTide Python SDK - built-in middleware, Celery support, admin audit trail, and stdlib logging bridge."
+description: "Add structured logging to Django applications with the LogTide Python SDK: built-in middleware, Celery support, admin audit trail, and stdlib logging bridge."
 category: "framework"
 difficulty: "easy"
 sdk: "python"
@@ -32,7 +32,7 @@ faqs:
   - question: "Does LogTide support Celery task logging in Django projects?"
     answer: "Yes. You can connect LogTide to Celery signals such as task_prerun, task_postrun, and task_failure, and pass a trace_id from the originating request to your tasks so that async work is traceable back to the request that triggered it."
   - question: "Can I use LogTide alongside Django's built-in LOGGING configuration?"
-    answer: "Yes. LogTideHandler is a standard logging.Handler and can be added to Django loggers either programmatically or via the LOGGING dict in settings.py. The guide recommends using one approach to avoid duplicate log entries."
+    answer: "Yes. LogTideHandler is a standard logging.Handler and can be added to Django loggers either programmatically or via the LOGGING dict in settings.py. Use one approach only, to avoid duplicate log entries."
 ---
 
 LogTide's Python SDK ships a built-in Django middleware that hooks into Django's middleware system for automatic request logging, per-request context, and structured output. This guide covers middleware setup, Celery task logging, admin audit trails, and stdlib logging integration.
@@ -421,17 +421,14 @@ services:
 
 | Metric | Value |
 |--------|-------|
-| Middleware overhead | <1ms per request |
-| Memory overhead | ~10MB |
 | Network calls | 1 per batch (100 logs default) |
-| Celery task overhead | <0.5ms |
 
 ## Troubleshooting
 
 ### Logs not appearing
 
 1. Enable debug mode: `ClientOptions(..., debug=True)`
-2. Check middleware order - `LogTideDjangoMiddleware` should be near the top of `MIDDLEWARE`
+2. Check middleware order: `LogTideDjangoMiddleware` should be near the top of `MIDDLEWARE`
 3. Ensure `LOGTIDE_CLIENT.close()` is called on exit (see Graceful Shutdown section)
 4. Check circuit breaker state: `print(settings.LOGTIDE_CLIENT.get_circuit_breaker_state())`
 

@@ -54,7 +54,7 @@ const benefits = [
     icon: 'lucide:server',
     title: 'Your servers, your data',
     description:
-      'Logs never leave infrastructure you control. No third-party SaaS holds your data, and nothing is shared with a vendor.',
+      'Logs stay on infrastructure you control. No third-party SaaS holds your data, and nothing is shared with a vendor.',
   },
   {
     icon: 'lucide:dollar-sign',
@@ -66,7 +66,7 @@ const benefits = [
     icon: 'lucide:lock',
     title: 'GDPR & EU data residency',
     description:
-      'Keep logs in your own region to satisfy data-sovereignty and GDPR requirements - no transatlantic data transfers.',
+      'Keep logs in your own region, or use an EU-hosted service such as LogTide Cloud. You decide where the data lives; GDPR compliance still depends on how you run it.',
   },
   {
     icon: 'lucide:shield-check',
@@ -78,13 +78,13 @@ const benefits = [
     icon: 'lucide:feather',
     title: 'Lighter than the ELK Stack',
     description:
-      'A single service on TimescaleDB or ClickHouse instead of a multi-node JVM cluster - far less RAM and no shard babysitting.',
+      'One Docker Compose file on TimescaleDB, ClickHouse or MongoDB instead of a multi-node JVM cluster. No shard or heap tuning.',
   },
   {
     icon: 'lucide:git-fork',
     title: 'Open source, no lock-in',
     description:
-      'AGPLv3 licensed. Your logs live in standard SQL stores you can query and export anytime. Inspect the code, self-audit, fork it.',
+      'AGPLv3 licensed. Your logs live in TimescaleDB, ClickHouse or MongoDB, which you can query and export anytime. Inspect the code, self-audit, fork it.',
   },
 ];
 
@@ -92,7 +92,7 @@ const faqs = [
   {
     question: 'What is self-hosted log management?',
     answer:
-      'Self-hosted log management means running the log collection, storage, search and alerting stack on infrastructure you control - your own servers or private cloud - instead of sending logs to a third-party SaaS. You own the data end to end and pay for infrastructure rather than per-GB ingestion.',
+      'Self-hosted log management means running the log collection, storage, search and alerting stack on infrastructure you control (your own servers or private cloud) instead of sending logs to a third-party SaaS. You own the data end to end and pay for infrastructure rather than per-GB ingestion.',
   },
   {
     question: 'Is self-hosted logging cheaper than SaaS tools like Datadog or Splunk?',
@@ -102,12 +102,12 @@ const faqs = [
   {
     question: 'Is LogTide a good open-source alternative to the ELK Stack?',
     answer:
-      'For most teams, yes. LogTide replaces Elasticsearch, Logstash and Kibana with a single service backed by TimescaleDB or ClickHouse, uses far less memory, and adds a built-in SIEM and alerting - without cluster management. ELK still wins for petabyte-scale search and its Beats ecosystem.',
+      'For most teams, yes. LogTide replaces Elasticsearch, Logstash and Kibana with one application backed by TimescaleDB, ClickHouse or MongoDB, and adds a built-in SIEM and alerting, without cluster management. ELK still wins for petabyte-scale search and its Beats ecosystem.',
   },
   {
     question: 'Do I keep full data ownership and GDPR compliance when self-hosting?',
     answer:
-      'Yes. Because logs stay on infrastructure you operate, you control where data physically lives, who can access it, and how long it is retained - which makes EU data residency and GDPR obligations straightforward compared with a US-based SaaS.',
+      'You keep data ownership. Because logs stay on infrastructure you operate, you control where data physically lives, who can access it, and how long it is retained. That helps with EU data residency, but GDPR compliance still depends on how you run it. If you prefer not to operate it, LogTide Cloud is hosted in the EU.',
   },
   {
     question: 'How do I deploy LogTide on my own infrastructure?',
@@ -175,7 +175,7 @@ const faqs = [
 
         <div class="relative mx-auto grid max-w-[77.5rem] items-center gap-12 px-4 pt-16 sm:px-6 md:pt-28 lg:grid-cols-2 lg:px-10">
           <div>
-            <p class="font-mono text-xs text-primary-readable">open source, self-hosted, gdpr-ready</p>
+            <p class="font-mono text-xs text-primary-readable">open source, self-hosted, EU cloud option</p>
 
             <h1 id="hero-heading" class="mt-4 text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
               Self-Hosted Log Management.
@@ -184,7 +184,7 @@ const faqs = [
 
             <p class="mt-6 max-w-[58ch] text-lg text-muted-foreground">
               LogTide is an open-source log management platform with a built-in SIEM that runs
-              entirely on your own infrastructure - a privacy-first alternative to
+              on your own infrastructure, a privacy-first alternative to
               <a href="/vs/elk-stack/" class="text-foreground underline decoration-primary/30 underline-offset-4 hover:decoration-primary">ELK</a>,
               <a href="/vs/datadog/" class="text-foreground underline decoration-primary/30 underline-offset-4 hover:decoration-primary">Datadog</a> and
               <a href="/vs/splunk/" class="text-foreground underline decoration-primary/30 underline-offset-4 hover:decoration-primary">Splunk</a>.
@@ -262,7 +262,7 @@ const faqs = [
           Running in four steps
         </h2>
         <p class="mt-5 max-w-[62ch] text-lg text-muted-foreground">
-          You need Docker Engine and Docker Compose. The default stack starts five services
+          You need Docker Engine and Docker Compose. The default compose file starts five containers
           (PostgreSQL with TimescaleDB, Redis, backend, worker, frontend). Redis is optional since v0.5.0,
           and a lighter compose file without it exists for small machines. Full details are in
           <a href="/docs/getting-started/" class="text-primary-readable hover:underline">Getting started</a>
@@ -279,7 +279,7 @@ const faqs = [
         </div>
         <p class="mt-4 max-w-[62ch] text-sm text-muted-foreground">
           This is a single-node setup for evaluation. For production, put a reverse proxy with TLS in front,
-          pin image versions and plan disk for your retention. Honest limit: you operate the database, so
+          pin image versions and plan disk for your retention. The trade-off: you operate the database, so
           backups and upgrades are your job. The project's own story, including what did not work, is in the
           <a href="/blog/logtide-one-year/" class="text-primary-readable hover:underline">first-year retrospective</a>.
         </p>
@@ -291,8 +291,7 @@ const faqs = [
           An open-source alternative to your current tool
         </h2>
         <p class="mt-5 max-w-[58ch] text-lg text-muted-foreground">
-          Already on a hosted platform or a heavy stack? See how self-hosted LogTide compares -
-          honestly, including where the incumbent still wins. Moving off the ELK Stack in particular?
+          Already on a hosted platform or a heavy stack? See how self-hosted LogTide compares, including where the incumbent still wins. Moving off the ELK Stack in particular?
           See the <a href="/elk-alternatives/" class="text-primary-readable hover:underline">ELK alternatives</a> overview.
           Unsure whether hosted or self-hosted fits? The
           <a href="/blog/hosted-log-management-compared/" class="text-primary-readable hover:underline">hosted log management comparison</a>
@@ -324,7 +323,7 @@ const faqs = [
             <h3 class="mt-4 text-2xl font-bold tracking-[-0.025em]">Cut log costs at scale</h3>
             <p class="mt-2 text-muted-foreground">
               Per-GB ingestion pricing punishes growth. Self-hosting turns log cost into a flat
-              infrastructure line. Below the free tiers of the cloud providers, hosted is usually cheaper;
+              infrastructure line. Below the free tiers of the cloud providers, hosted logging is usually cheaper;
               the
               <a href="/cloud-logging-pricing/" class="text-primary-readable hover:underline">cloud logging pricing overview</a>
               shows where the crossover sits.
@@ -337,8 +336,8 @@ const faqs = [
             <Icon name="lucide:shield-check" class="h-6 w-6 text-primary-readable" aria-hidden="true" />
             <h3 class="mt-4 text-2xl font-bold tracking-[-0.025em]">Data sovereignty by default</h3>
             <p class="mt-2 text-muted-foreground">
-              Keep every log inside your own region and access boundary. Self-hosting makes EU data
-              residency and GDPR obligations a configuration detail, not a contract negotiation.
+              Keep every log inside your own region and access boundary. Self-hosting, or an EU-hosted
+              service such as LogTide Cloud, lets you decide where the data lives. GDPR compliance still depends on how you run it.
             </p>
             <a href="/use-cases/gdpr-compliance/" class="mt-4 inline-block font-medium text-primary-readable hover:underline">
               GDPR compliance guide →
@@ -362,7 +361,7 @@ const faqs = [
             <h2 id="cta-heading" class="text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">Self-host your logs today</h2>
             <p class="mt-4 max-w-[58ch] text-lg text-muted-foreground">
               Free, open-source, and yours to run anywhere. Deploy with Docker Compose and start
-              shipping logs in minutes.
+              shipping logs in minutes, or use LogTide Cloud from $0.
             </p>
           </div>
           <div class="flex flex-wrap gap-3">
@@ -370,7 +369,7 @@ const faqs = [
               href="/docs/getting-started/"
               class="btn-primary inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 font-medium text-primary-foreground"
             >
-              Get started
+              Self-host with Docker Compose
               <Icon name="lucide:arrow-right" class="h-4 w-4" aria-hidden="true" />
             </a>
             <a

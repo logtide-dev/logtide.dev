@@ -1,10 +1,10 @@
 ---
 title: "LogTide vs Datadog for Log Management"
-description: "LogTide vs Datadog for logs: self-hosted, open-source with built-in SIEM, a cost example from list prices (checked November 2026) and honest trade-offs."
+description: "LogTide vs Datadog for logs: open-source, self-hosted or EU cloud, built-in SIEM, a cost example from list prices (checked November 2026) and trade-offs."
 competitor: "Datadog"
 competitorUrl: "https://www.datadoghq.com"
 competitorPricing: "$0.10/GB ingest + $1.70 per million events indexed"
-logtidePricing: "Free (self-hosted)"
+logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
 migrationDoc: "/docs/migration/datadog/"
 highlights:
   - "Flat infrastructure cost"
@@ -31,16 +31,16 @@ keywords:
   - "log management pricing"
 faqs:
   - question: "Is there a free, open-source alternative to Datadog logs?"
-    answer: "Yes - LogTide is open-source and free to self-host. You run it on your own infrastructure with unlimited users, instead of paying Datadog's per-GB ingestion plus per-event indexing fees."
+    answer: "Yes. LogTide is open-source and free to self-host, with a hosted EU cloud from $0. You run it on your own infrastructure with unlimited users, instead of paying Datadog's per-GB ingestion plus per-event indexing fees."
   - question: "How much cheaper is LogTide than Datadog?"
     answer: "It depends on volume. Datadog list prices (checked November 2026) are $0.10/GB ingested plus $1.70 per million events indexed with 15-day retention, billed annually. In the worked example on this page (100 GB/day, all indexed), that is about $2,850/month, versus an assumed $200-400/month of infrastructure for self-hosting LogTide, before counting the time your team spends operating it. Below roughly 10 GB/day the gap is small."
   - question: "How do I migrate from Datadog to LogTide?"
     answer: "Follow the LogTide Datadog migration guide: point your existing log shippers (Agent, Vector, Fluent Bit) at LogTide's HTTP endpoint, run both in parallel to validate dashboards and alerts, then cut over and turn off Datadog ingestion."
   - question: "Does LogTide replace Datadog's security monitoring?"
-    answer: "For logs, yes - LogTide includes built-in SIEM with Sigma rules and MITRE ATT&CK mapping at no extra cost. Note Datadog also covers APM, metrics and infrastructure monitoring beyond logs; LogTide focuses on log management and log-based detection."
+    answer: "For log-based detection, yes. LogTide includes built-in SIEM with Sigma rules and MITRE ATT&CK mapping at no extra cost. Datadog also covers APM and infrastructure monitoring beyond logs; LogTide has no continuous profiling, RUM, synthetics or full APM suite."
 ---
 
-Datadog is a popular SaaS observability platform. LogTide is a self-hosted, open-source log management platform with built-in SIEM. Here's an honest comparison to help you decide which is right for your team. This page is a head-to-head; for a list of Datadog replacements, see [Datadog alternatives](/datadog-alternatives/), and for a comparison of hosted services, [hosted log management compared](/blog/hosted-log-management-compared/).
+Datadog is a popular SaaS observability platform. LogTide is an open-source platform for logs, traces and metrics with built-in SIEM, self-hosted or on LogTide Cloud (EU-hosted). Here's how to decide which is right for your team. This page is a head-to-head; for a list of Datadog replacements, see [Datadog alternatives](/datadog-alternatives/), and for a comparison of hosted services, [hosted log management compared](/blog/hosted-log-management-compared/).
 
 ## Cost Comparison
 
@@ -75,12 +75,13 @@ LogTide is free, open-source software. You pay for infrastructure. The numbers b
 | Storage (2 TB SSD) | ~$50-100/month |
 | SIEM features | Included |
 | Users | Unlimited |
+| LogTide Cloud (alternative) | Pro $29/month for 100 GB, Pro Plus $99/month for 400 GB, no overage fees (see [pricing](/pricing/)) |
 
 **Same 100 GB/day scenario:**
 - Infrastructure: ~$200-400/month
 - **Total: ~$200-400/month ($2,400-4,800/year)**
 
-On these assumptions the infrastructure line is roughly one tenth of the Datadog example. It excludes engineering time for upgrades, backups and capacity planning, and Datadog's APM, metrics and 700+ integrations, which LogTide does not replace. Whether self-hosting wins depends on your volume and on how much you value that time. For the general case, see [self-hosted log management](/self-hosted-log-management/); for a ranked list of options beyond LogTide, see [Datadog alternatives](/datadog-alternatives/).
+On these assumptions the infrastructure line is roughly one tenth of the Datadog example. It excludes engineering time for upgrades, backups and capacity planning, and Datadog's full APM suite and 700+ integrations, which LogTide does not replace. Whether self-hosting wins depends on your volume and on how much you value that time. For the general case, see [self-hosted log management](/self-hosted-log-management/); for a ranked list of options beyond LogTide, see [Datadog alternatives](/datadog-alternatives/).
 
 ## Feature Comparison
 
@@ -97,14 +98,14 @@ On these assumptions the infrastructure line is roughly one tenth of the Datadog
 | Sigma detection rules | No | Built-in |
 | Incident management | Cloud SIEM (separate pricing) | Included |
 | MITRE ATT&CK mapping | Cloud SIEM | Included |
-| Self-hosted option | No | Yes |
-| Custom dashboards | Yes | SIEM dashboard |
-| APM/traces | Yes | Logs + OTLP traces |
-| Infrastructure metrics | Yes | Yes (basic) |
+| Self-hosted option | No | Yes (or EU cloud) |
+| Custom dashboards | Yes | Yes |
+| APM/traces | Yes | OTLP traces (no full APM suite) |
+| Infrastructure metrics | Yes | Yes (metrics explorer, dashboards, alerts) |
 
 ## Where Datadog Wins
 
-**Full observability platform.** Datadog offers advanced metrics, traces, logs, and infrastructure monitoring in a single SaaS platform. While LogTide now supports basic metrics, Datadog's metrics and APM capabilities are significantly more mature.
+**Full observability platform.** Datadog offers advanced metrics, traces, logs, and infrastructure monitoring in a single SaaS platform. LogTide has a metrics explorer and OTLP traces, but Datadog's metrics and APM capabilities are significantly more mature, and LogTide has no continuous profiling, RUM, synthetics or full APM suite.
 
 **Zero infrastructure management.** As a SaaS product, there's nothing to deploy or maintain. Your team focuses entirely on using the platform, not running it.
 
@@ -114,13 +115,13 @@ On these assumptions the infrastructure line is roughly one tenth of the Datadog
 
 ## Where LogTide Wins
 
-**Cost at scale.** For log-heavy workloads, a self-hosted model replaces per-GB and per-event fees with a mostly flat infrastructure cost, so the gap grows with volume (see the example above). Compare the [cloud providers' pricing](/cloud-logging-pricing/) too if you are on AWS, Azure or GCP.
+**Cost at scale.** For log-heavy workloads, a self-hosted model (or a flat Cloud quota) replaces per-GB and per-event fees with a mostly flat cost, so the gap grows with volume (see the example above). Compare the [cloud providers' pricing](/cloud-logging-pricing/) too if you are on AWS, Azure or GCP.
 
-**Data ownership.** Your logs stay on infrastructure you control, so there is no third-party processor for log data. That simplifies GDPR work, but compliance still depends on how you run it; see [on-premise log management for EU compliance](/blog/on-premise-log-management-eu-compliance/).
+**Data ownership.** Self-hosted, your logs stay on infrastructure you control, so there is no third-party processor for log data; on LogTide Cloud they stay in the EU. Compliance still depends on how you run it; see [on-premise log management for EU compliance](/blog/on-premise-log-management-eu-compliance/).
 
 **Built-in SIEM.** LogTide includes Sigma detection rules, MITRE ATT&CK mapping, and incident management at no extra cost. Datadog's Cloud SIEM is billed separately on top of log costs.
 
-**No vendor lock-in.** LogTide is AGPLv3 open-source. You can inspect, modify, and extend the code. Your data lives in TimescaleDB or ClickHouse (your choice) that you control.
+**No vendor lock-in.** LogTide is AGPLv3 open-source. You can inspect, modify, and extend the code. Your data lives in TimescaleDB, ClickHouse or MongoDB (your choice) that you control.
 
 **Unlimited users.** LogTide has no per-seat limits or paid roles, so your entire engineering, security, and support teams can have access.
 
@@ -135,7 +136,7 @@ On these assumptions the infrastructure line is roughly one tenth of the Datadog
 ## When to Choose LogTide
 
 - Log costs are a significant line item (we would start comparing at 50+ GB/day)
-- Data sovereignty or GDPR compliance is required
+- Data residency matters (self-hosted or EU cloud)
 - You need SIEM capabilities without additional licensing
 - You prefer open-source with no vendor lock-in
 - You're comfortable managing a Docker/Kubernetes deployment
@@ -176,7 +177,7 @@ client.info('my-app', 'User logged in', { userId: 123 });
 | Service | Service | 1:1 mapping |
 | Log Pipeline | N/A (automatic) | LogTide auto-parses JSON |
 | Monitor | Alert Rule | Similar functionality |
-| Dashboard | SIEM Dashboard | Security-focused dashboards |
+| Dashboard | Custom dashboards | Dashboards and metrics explorer |
 | API Key | API Key (per project) | Prefix: `lp_` |
 | Cloud SIEM | Sigma Rules + Incidents | Included at no extra cost |
 
@@ -190,6 +191,6 @@ We have a detailed step-by-step migration guide covering SDK replacement, alert 
 
 **Ready to switch from Datadog?**
 
-- [Deploy LogTide](https://github.com/logtide-dev/logtide) - Free, open-source
-- [Migration Guide](/docs/migration/datadog/) - Step-by-step instructions
-- [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions) - Get help from the community
+- [Deploy LogTide](https://github.com/logtide-dev/logtide): free, open-source
+- [Migration Guide](/docs/migration/datadog/): step-by-step instructions
+- [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions): get help from the community

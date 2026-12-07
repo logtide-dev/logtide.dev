@@ -29,7 +29,7 @@ keywords:
   - "compliance evidence"
 faqs:
   - question: "How does LogTide support SOC2 audit trail requirements?"
-    answer: "LogTide captures structured audit events covering authentication, authorization changes, data access, and configuration modifications - the evidence categories that SOC2 Type II auditors specifically request. Logs are stored in your database (TimescaleDB, ClickHouse or MongoDB), and organization retention can be set up to 365 days, which covers the 1-year minimum for most SOC2 controls. Anything that must be kept longer needs a separate archive."
+    answer: "LogTide captures structured audit events covering authentication, authorization changes, data access, and configuration modifications, the evidence categories that SOC2 Type II auditors specifically request. Logs are stored in your database (TimescaleDB, ClickHouse or MongoDB), and organization retention can be set up to 365 days, which covers the 1-year minimum for most SOC2 controls. Anything that must be kept longer needs a separate archive."
   - question: "Can LogTide satisfy ISO27001 Annex A logging controls?"
     answer: "LogTide can support evidence for ISO27001 controls A.8.15 (logging), A.8.16 (monitoring activities, via Sigma rules and alert rules) and A.5.33 (protection of records, together with your own database access controls and backups). LogTide is not itself certified, and whether the controls are met is decided in your audit."
   - question: "How do I respond to an auditor asking who accessed production systems in the last 90 days?"
@@ -38,7 +38,7 @@ faqs:
     answer: "LogTide's ingestion and query APIs offer no way to edit or delete individual log records, and logs are only removed by the retention policy. LogTide does not provide cryptographic tamper-evidence or WORM storage, so anyone with direct database admin access could still alter data: restrict database access and back up or forward audit logs to write-once storage if your auditor requires it. LogTide also keeps its own audit log of security-relevant actions in the organization."
 ---
 
-SOC2 and ISO27001 certifications require comprehensive audit trails. This guide shows how to implement compliant logging with LogTide that satisfies auditor requirements and makes evidence collection straightforward.
+SOC2 and ISO27001 certifications require audit trails. This guide shows how to implement audit logging with LogTide that supports auditor requirements and makes evidence collection straightforward. Whether you pass an audit still depends on your controls and processes.
 
 ## Why Audit Trail Logging Matters
 

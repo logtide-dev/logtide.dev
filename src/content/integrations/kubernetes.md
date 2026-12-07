@@ -31,7 +31,7 @@ faqs:
   - question: "Can I filter logs by Kubernetes namespace or send different namespaces to separate LogTide projects?"
     answer: "Yes. You can use the Fluent Bit grep filter or Exclude_Path patterns to drop logs from system namespaces such as kube-system, and you can define multiple http output blocks that match different namespace patterns and use different API keys to route logs to separate LogTide projects."
   - question: "Can I deploy LogTide log collection for Kubernetes using Helm?"
-    answer: "Yes. The guide shows how to use the official Fluent Bit Helm chart by adding the fluent Helm repository and running helm install with a values.yaml that configures the LogTide http output, Kubernetes metadata filters, and resource limits. The Helm approach is recommended for production deployments."
+    answer: "Yes. Use the official Fluent Bit Helm chart by adding the fluent Helm repository and running helm install with a values.yaml that configures the LogTide http output, Kubernetes metadata filters, and resource limits. The Helm approach is recommended for production deployments."
 ---
 
 Kubernetes generates logs from multiple sources: application containers, system components, and the control plane. This guide shows you how to collect all these logs and ship them to LogTide using Fluent Bit.

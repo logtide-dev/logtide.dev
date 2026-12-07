@@ -31,18 +31,18 @@ faqs:
   - question: "Does LogTide support structured JSON logs coming through Kafka?"
     answer: "Yes. Both the Fluent Bit consumer and the example Node.js and Python producers serialize log events as JSON. As long as each message includes the expected fields (level, message, service, time), LogTide ingests and indexes them as fully structured log events."
   - question: "Can I use Redpanda instead of Apache Kafka with this setup?"
-    answer: "Yes. The guide explicitly lists Redpanda as a Kafka-compatible alternative. Because Redpanda implements the Kafka protocol, the same Fluent Bit configuration, producer code, and consumer setup work without changes."
+    answer: "Yes. Redpanda is a Kafka-compatible alternative. Because Redpanda implements the Kafka protocol, the same Fluent Bit configuration, producer code, and consumer setup work without changes."
 ---
 
 When you're generating millions of log events per second, shipping directly to LogTide may not be enough. Apache Kafka acts as a durable buffer between your applications and LogTide, providing backpressure handling, replay capability, and multi-consumer fanout. This guide shows you how to build a Kafka-backed log pipeline.
 
 ## Why Kafka for log transport?
 
-- **Backpressure handling**: Applications never block on log shipping - Kafka absorbs bursts
-- **Durability**: Logs are persisted to disk before acknowledgment - no data loss on restarts
+- **Backpressure handling**: Applications never block on log shipping, because Kafka absorbs bursts
+- **Durability**: Logs are persisted to disk before acknowledgment, so no data loss on restarts
 - **Replay**: Re-process historical logs by resetting consumer offsets
 - **Fanout**: Send the same log stream to LogTide, S3 archival, and real-time alerting
-- **Decoupling**: Applications don't need to know about LogTide - they publish to Kafka
+- **Decoupling**: Applications don't need to know about LogTide, they publish to Kafka
 - **Throughput**: Kafka handles millions of messages per second per partition
 
 ## Architecture

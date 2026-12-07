@@ -39,7 +39,7 @@ LogTide's Next.js SDK (`@logtide/nextjs`) provides server-side instrumentation, 
 - **Error boundaries**: Client-side React error capture with `LogtideErrorBoundary`
 - **Navigation tracking**: Track client-side route changes as breadcrumbs
 - **Server + client**: Separate DSNs for server and client-side logging
-- **Self-hosted option**: Keep logs in your infrastructure
+- **Self-hosted or Cloud**: Keep logs in your infrastructure, or use LogTide Cloud
 
 ## Prerequisites
 

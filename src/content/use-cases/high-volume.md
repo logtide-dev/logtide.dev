@@ -30,7 +30,7 @@ keywords:
   - "log retention strategy"
 faqs:
   - question: "Can LogTide handle high log volume at scale?"
-    answer: "LogTide batches writes and can run on TimescaleDB, ClickHouse (columnar, recommended for high volume) or MongoDB. There is no published throughput benchmark, so size and load-test your own deployment. The Kafka buffer, ingestion worker and gaming platform examples in this guide are illustrative design patterns and scenarios, not measured results or a customer case study."
+    answer: "LogTide batches writes and can run on TimescaleDB, ClickHouse (columnar, recommended for high volume) or MongoDB. Size and load-test your own deployment: the Kafka buffer, ingestion worker and gaming platform examples in this guide are design patterns to start from."
   - question: "How does LogTide prevent log loss during traffic bursts?"
     answer: "LogTide recommends placing Apache Kafka between your application SDKs and the LogTide ingesters. Kafka absorbs burst traffic so that temporary slowdowns in ingestion do not cause backpressure or dropped events in your application. The SDK also provides a configurable in-memory buffer with a maxBufferSize limit and drop policy to protect application memory."
   - question: "How do I reduce storage costs at high log volume with LogTide?"
@@ -320,7 +320,7 @@ spec:
 
 ## Real-World Example: Gaming Platform
 
-An illustrative scenario (not a customer case study or a measured benchmark): a real-time multiplayer platform generating 500,000 events/sec during peak hours.
+An example scenario: a real-time multiplayer platform generating 500,000 events/sec during peak hours.
 
 **Requirements:**
 - Game server events (player actions, match state)
@@ -422,13 +422,13 @@ At 100,000 events/sec, "everything" means 4.3 TB/day. Storage costs dominate.
 
 ### 2. "Our SDK handles backpressure"
 
-SDKs buffer in memory. If LogTide or Kafka is down for 5 minutes at 100k events/sec, that's 30 million events in memory - potentially GBs of RAM.
+SDKs buffer in memory. If LogTide or Kafka is down for 5 minutes at 100k events/sec, that's 30 million events in memory, potentially GBs of RAM.
 
 **Solution:** Set `maxBufferSize` limits. Accept that during extended outages, some logs may be dropped. Log the drop count itself.
 
 ### 3. "We'll tune performance later"
 
-At high volume, defaults fail fast. A 5-second flush interval with batch size 100 means only 20 batches/sec - that's 2,000 events/sec max throughput per client.
+At high volume, defaults fail fast. A 5-second flush interval with batch size 100 means only 20 batches/sec, that's 2,000 events/sec max throughput per client.
 
 **Solution:** Tune batch size and flush interval before going to production at scale.
 
@@ -438,26 +438,9 @@ Keeping debug logs for a year at $0.10/GB/month is wasteful.
 
 **Solution:** Tiered retention. 7 days hot for debugging, 30 days warm for analysis, 365 days cold for compliance.
 
-## Cost Comparison at Scale
+## Cost at Scale
 
-**100 GB/day ingestion:**
-
-| Solution | Monthly Cost |
-|----------|-------------|
-| Datadog | $3,000+ |
-| Splunk Cloud | $4,500+ |
-| Azure Monitor | $5,880+ |
-| AWS CloudWatch | $1,500+ |
-| **LogTide (self-hosted)** | **$400-800** |
-
-**1 TB/day ingestion:**
-
-| Solution | Monthly Cost |
-|----------|-------------|
-| Datadog | $30,000+ |
-| Splunk Cloud | $45,000+ |
-| Azure Monitor | $58,800+ |
-| **LogTide (self-hosted)** | **$2,000-4,000** |
+At this volume the bill depends on each vendor's ingest, indexing and retention rates. The [pricing calculator](/pricing/#calculator) compares LogTide with seven vendors at your numbers, and [cloud logging pricing](/cloud-logging-pricing/) covers AWS, Azure and GCP list prices. Self-hosted, the cost is your infrastructure; above the 400 GB/month Cloud quota, [talk to us](/contact/) about a custom plan.
 
 ## Next Steps
 

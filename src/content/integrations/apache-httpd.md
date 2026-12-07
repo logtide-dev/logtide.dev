@@ -29,19 +29,19 @@ faqs:
   - question: "Do I need to change my Apache application code to use LogTide?"
     answer: "No application code changes are needed. All configuration happens in Apache's httpd.conf (or apache2.conf) and in the Fluent Bit or Vector config files. Your existing PHP, Python, or other applications continue to run unchanged."
   - question: "Does LogTide support structured JSON logs from Apache?"
-    answer: "Yes. The guide shows a JSON LogFormat string that produces structured access log entries with fields such as status, request_method, request_uri, request_time_ms, and vhost, all of which become queryable fields in LogTide after Fluent Bit parses them."
+    answer: "Yes. A JSON LogFormat string produces structured access log entries with fields such as status, request_method, request_uri, request_time_ms, and vhost, all of which become queryable fields in LogTide after Fluent Bit parses them."
   - question: "Can I forward Apache mod_security WAF audit events to LogTide alongside access logs?"
     answer: "Yes. Enable SecAuditLogFormat JSON in your modsecurity.conf and add a separate Fluent Bit INPUT block tailing the modsec_audit.log file. A filter then tags those records with log_type:modsecurity so you can create dedicated detection rules for WAF events in LogTide."
 ---
 
-Apache HTTP Server (httpd) is one of the most widely deployed web servers on the internet. This guide shows you how to send Apache access logs, error logs, and mod_security audit events to LogTide with full structured parsing for powerful queries, alerting, and compliance reporting.
+Apache HTTP Server (httpd) is one of the most widely deployed web servers on the internet. This guide shows you how to send Apache access logs, error logs, and mod_security audit events to LogTide with full structured parsing for queries, alerting, and compliance reporting.
 
 ## Why use LogTide with Apache?
 
 - **Unified visibility**: Combine access logs, error logs, and security audit trails in one place
 - **Structured analysis**: Parse Apache logs into queryable fields for fast investigation
 - **Security monitoring**: Detect web attacks, brute-force attempts, and suspicious activity in real time
-- **Compliance audit trail**: Meet GDPR, PCI-DSS, and SOC 2 requirements with centralized, tamper-evident logging
+- **Compliance audit trail**: Centralized logs to support GDPR, PCI-DSS, and SOC 2 work; compliance still depends on how you run it
 - **Virtual host tracking**: Monitor traffic and errors across multiple virtual hosts from a single dashboard
 - **Performance insights**: Track response times, request sizes, and status code distribution
 
@@ -531,7 +531,7 @@ Threshold: >20 failures in 1 minute from the same `remote_addr`.
 service:apache AND request_uri:*../*
 ```
 
-Any occurrence - this is always suspicious.
+Any occurrence: this is always suspicious.
 
 ### Large Request Bodies
 

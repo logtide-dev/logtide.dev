@@ -28,7 +28,7 @@ faqs:
   - question: "Does the LogTide Node.js SDK support TypeScript?"
     answer: "Yes. @logtide/core ships with full TypeScript type definitions and works with Node.js 18 or later. Framework-specific packages such as @logtide/express, @logtide/fastify, and @logtide/nextjs are also available and equally typed."
   - question: "What is the performance overhead of using the LogTide JavaScript SDK?"
-    answer: "According to this guide, the SDK adds approximately 5 MB of memory, less than 1 ms of latency per log call (due to batching), and under 0.1% CPU impact. A single network call is made per batch of up to 100 logs."
+    answer: "The SDK batches logs in memory and sends them in the background, so a log call does not wait on the network. A single network call is made per batch of up to 100 logs."
   - question: "Can I automatically capture console.log calls without changing all my existing code?"
     answer: "Partly. Pass new ConsoleIntegration() in the integrations array when calling hub.init, and the SDK will intercept console.log, info, warn, error, and debug calls and record them as breadcrumbs that are attached to the logs you send with hub.captureLog and hub.captureError. They are not sent to LogTide as standalone log entries."
 ---
@@ -290,10 +290,7 @@ hub.captureLog('info', 'User action', {
 
 | Metric | Value |
 |--------|-------|
-| Memory overhead | ~5MB |
-| Latency (batched) | <1ms per log |
 | Network calls | 1 per batch (100 logs default) |
-| CPU impact | <0.1% |
 
 ## Framework Packages
 

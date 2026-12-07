@@ -26,9 +26,9 @@ faqs:
   - question: "How do I send MongoDB logs to LogTide?"
     answer: "Configure MongoDB to write structured JSON logs to a file (MongoDB 4.4+ does this by default), then use Fluent Bit with the tail input to read from /var/log/mongodb/mongod.log and forward to LogTide via the HTTP output plugin using your API key."
   - question: "Will enabling the MongoDB profiler impact production performance?"
-    answer: "Using slowOp profiling mode (which only logs operations exceeding the slowOpThresholdMs threshold) adds roughly 0.4% overhead on QPS and about 1% to average latency based on the figures in this guide. Avoid level 2 profiling, which logs all operations and carries significant overhead."
+    answer: "Using slowOp profiling mode (which only logs operations exceeding the slowOpThresholdMs threshold) adds roughly 0.4% overhead on QPS and about 1% to average latency. Avoid level 2 profiling, which logs all operations and carries significant overhead."
   - question: "Does LogTide support MongoDB structured JSON log format?"
-    answer: "Yes. MongoDB 4.4+ outputs structured JSON logs by default, and the Fluent Bit configuration in this guide uses a JSON parser to parse them directly. A Lua script maps MongoDB severity codes (F, E, W, I, D) to standard log levels."
+    answer: "Yes. MongoDB 4.4+ outputs structured JSON logs by default, and a Fluent Bit JSON parser reads them directly. A Lua script maps MongoDB severity codes (F, E, W, I, D) to standard log levels."
   - question: "Can I monitor MongoDB replica set events alongside application logs in LogTide?"
     answer: "Yes. Set the replication verbosity to 1 in mongod.conf and Fluent Bit will forward those events to LogTide tagged as mongodb.log. You can then create detection rules that alert on election, stepDown, or replSetReconfig messages."
 ---
@@ -386,8 +386,8 @@ Alert: "MongoDB connection spike detected"
 | Disk I/O | Baseline | +2-5 MB/day | Minimal |
 
 **Notes:**
-- `slowOp` profiling only logs slow operations - minimal overhead
-- Level 2 profiling (all operations) has significant overhead - avoid in production
+- `slowOp` profiling only logs slow operations, so overhead is minimal
+- Level 2 profiling (all operations) has significant overhead, so avoid it in production
 - Structured JSON logs have negligible overhead vs legacy format
 
 ## Security

@@ -229,7 +229,7 @@ docker compose logs fluent-bit-metrics
 grep FLUENT_BIT_API_KEY .env
 ```
 
-4. Look for HTTP status codes in the logs - `200` means metrics are being accepted.
+4. Look for HTTP status codes in the logs: `200` means metrics are being accepted.
 
 ### Platform limitations
 

@@ -29,7 +29,7 @@ faqs:
   - question: "How can I monitor dead letter queues with LogTide?"
     answer: "Deploy the provided dead-letter-monitor TypeScript service, which connects to your dead-letters queue via amqplib, reads failed messages, and ships each one as a structured log event with the original queue, death reason, and routing key to LogTide via the HTTP ingest API."
   - question: "Can I collect RabbitMQ queue depth and consumer metrics, not just text logs?"
-    answer: "Yes. The guide provides a Python metrics collector that queries the RabbitMQ Management HTTP API every 30 seconds to collect queue depth, consumer count, publish rate, and node health, then ships those as structured log events to LogTide. The management plugin must be enabled."
+    answer: "Yes. A Python metrics collector queries the RabbitMQ Management HTTP API every 30 seconds to collect queue depth, consumer count, publish rate, and node health, then ships those as structured log events to LogTide. The management plugin must be enabled."
   - question: "What is the performance overhead of adding LogTide monitoring to RabbitMQ?"
     answer: "JSON log formatting adds less than 1% overhead compared to the default format. The Python metrics collector uses around 30 MB of memory and under 1% CPU when running every 30 seconds, and the dead letter monitor uses around 20 MB as a Node.js AMQP consumer."
 ---
@@ -743,7 +743,7 @@ Queues with messages but no consumers.
 service:rabbitmq AND log_type:dead_letter
 ```
 
-Any occurrence - failed message processing needs investigation.
+Any occurrence: failed message processing needs investigation.
 
 ### Memory Alarm
 
@@ -751,7 +751,7 @@ Any occurrence - failed message processing needs investigation.
 service:rabbitmq AND mem_alarm:true
 ```
 
-Critical - RabbitMQ will block publishing when memory alarm triggers.
+Critical: RabbitMQ will block publishing when memory alarm triggers.
 
 ### Disk Space Alarm
 
@@ -759,7 +759,7 @@ Critical - RabbitMQ will block publishing when memory alarm triggers.
 service:rabbitmq AND disk_free_alarm:true
 ```
 
-Critical - RabbitMQ will block publishing when disk space is low.
+Critical: RabbitMQ will block publishing when disk space is low.
 
 ### Node Down
 
@@ -767,7 +767,7 @@ Critical - RabbitMQ will block publishing when disk space is low.
 service:rabbitmq AND log_type:node_metrics AND running:false
 ```
 
-Any occurrence - cluster degradation.
+Any occurrence: cluster degradation.
 
 ### Connection Spike
 

@@ -8,7 +8,7 @@ brandIcon: "simple-icons:bun"
 highlights:
   - "Native TypeScript support"
   - "Node.js SDK compatible"
-  - "Faster startup & runtime"
+  - "Hono and Elysia middleware"
   - "Built-in .env loading"
 relatedIntegrations:
   - "nodejs"
@@ -28,12 +28,12 @@ faqs:
   - question: "Do I need a build step or TypeScript transpiler to use LogTide with Bun?"
     answer: "No. Bun executes TypeScript files directly, so you can import the SDK and run bun run index.ts without a separate compile step. Bun also loads .env files automatically, so no dotenv package is needed for your API credentials."
   - question: "What is the performance overhead of LogTide logging in a Bun application?"
-    answer: "Log call overhead is less than 0.2ms because the SDK batches events before sending them. Memory overhead is approximately 6MB and the SDK supports over 15,000 logs per second according to the performance benchmarks in the guide."
+    answer: "The SDK batches events before sending them, so a log call does not wait on the network."
   - question: "Can I use LogTide with Hono or Elysia on Bun?"
-    answer: "Yes. The guide shows middleware implementations for both Hono and Elysia. For Hono you add a wildcard app.use middleware, and for Elysia you use the onRequest and onAfterResponse lifecycle hooks to log every request with duration and trace ID."
+    answer: "Yes. Middleware works for both Hono and Elysia. For Hono you add a wildcard app.use middleware, and for Elysia you use the onRequest and onAfterResponse lifecycle hooks to log every request with duration and trace ID."
 ---
 
-Bun is a fast JavaScript runtime that is Node.js API compatible. The LogTide JavaScript SDK works with Bun out of the box - no extra configuration needed. This guide covers setup, framework integration (Hono, Elysia), and Bun-specific patterns.
+Bun is a fast JavaScript runtime that is Node.js API compatible. The LogTide JavaScript SDK works with Bun out of the box, with no extra configuration needed. This guide covers setup, framework integration (Hono, Elysia), and Bun-specific patterns.
 
 ## Why use LogTide with Bun?
 
@@ -81,7 +81,7 @@ const server = Bun.serve({
 client.info('bun-app', 'Server listening', { port: server.port });
 ```
 
-Run directly - no build step:
+Run directly, no build step:
 
 ```bash
 bun run index.ts
@@ -328,14 +328,7 @@ services:
 
 ## Performance
 
-Bun's performance means logging overhead is minimal:
-
-| Metric | Value |
-|--------|-------|
-| Startup time | ~50ms (vs ~300ms Node.js) |
-| Log call overhead | <0.2ms (batched) |
-| Memory overhead | ~6MB |
-| Throughput | 15,000+ logs/sec |
+Logs are batched in the background, so log calls do not wait on the network.
 
 ## Troubleshooting
 

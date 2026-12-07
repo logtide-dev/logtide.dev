@@ -1,6 +1,6 @@
 ---
 title: "FastAPI Application Logging Integration"
-description: "Add structured logging to FastAPI apps with the LogTide Python SDK - async middleware, dependency injection, WebSocket support, and Uvicorn deployment."
+description: "Add structured logging to FastAPI apps with the LogTide Python SDK: async middleware, dependency injection, WebSocket support, and Uvicorn deployment."
 category: "framework"
 difficulty: "easy"
 sdk: "python"
@@ -28,11 +28,11 @@ faqs:
   - question: "How do I add structured logging to a FastAPI application?"
     answer: "Install logtide-sdk[fastapi], create a LogTideClient with your API URL and key, then call app.add_middleware(LogTideFastAPIMiddleware, client=client, service_name=...) after creating the FastAPI instance. Every request is automatically logged with method, path, status code, duration in milliseconds, and a trace ID."
   - question: "Does the LogTide FastAPI middleware support async and high-throughput workloads?"
-    answer: "Yes. The middleware is built for async use and adds less than 0.5ms overhead per request by batching log shipment in the background. The built-in middleware uses the synchronous LogTideClient, which only buffers entries in memory and ships them in the background. In your own async code you can install logtide-sdk[fastapi,async] and use AsyncLogTideClient (its log methods are awaited)."
+    answer: "Yes. The middleware is built for async use and ships logs in the background through batching. The built-in middleware uses the synchronous LogTideClient, which only buffers entries in memory and ships them in the background. In your own async code you can install logtide-sdk[fastapi,async] and use AsyncLogTideClient (its log methods are awaited)."
   - question: "Can I inject a request-scoped logger into FastAPI route handlers?"
-    answer: "Yes. The guide shows a RequestLogger class wired via FastAPI dependency injection using Depends(get_logger). Each injected logger automatically includes the trace ID from the X-Trace-ID request header, so all log lines from a single request are correlated without manual plumbing."
+    answer: "Yes. A RequestLogger class is wired via FastAPI dependency injection using Depends(get_logger). Each injected logger automatically includes the trace ID from the X-Trace-ID request header, so all log lines from a single request are correlated without manual plumbing."
   - question: "Does LogTide support logging for FastAPI WebSocket connections?"
-    answer: "Yes. You can call client.info and client.debug directly inside your WebSocket endpoint to log connection open, message received, and connection closed events with a unique connection ID. The guide recommends using debug level for individual message events and info only for connection lifecycle events to avoid log flooding in high-traffic scenarios."
+    answer: "Yes. You can call client.info and client.debug directly inside your WebSocket endpoint to log connection open, message received, and connection closed events with a unique connection ID. Use debug level for individual message events and info only for connection lifecycle events to avoid log flooding in high-traffic scenarios."
 ---
 
 LogTide's Python SDK ships a built-in FastAPI/Starlette middleware for automatic structured logging with timing and trace IDs. This guide covers middleware setup, dependency-based logging, WebSocket tracing, background tasks, and production deployment with Uvicorn.
@@ -44,7 +44,6 @@ LogTide's Python SDK ships a built-in FastAPI/Starlette middleware for automatic
 - **Dependency injection**: Inject a request-scoped logger into any endpoint via `Depends()`
 - **WebSocket support**: Log WebSocket connection lifecycle and message events
 - **Background tasks**: Trace background task execution back to the originating request
-- **Zero overhead**: Background batching keeps endpoint latency unaffected
 
 ## Prerequisites
 
@@ -435,10 +434,7 @@ services:
 
 | Metric | Value |
 |--------|-------|
-| Middleware overhead | <0.5ms per request |
-| Memory overhead | ~8MB |
 | Network calls | 1 per batch (100 logs default) |
-| WebSocket event overhead | <0.2ms per message |
 | Uvicorn worker compatibility | uvloop, asyncio |
 
 ## Troubleshooting

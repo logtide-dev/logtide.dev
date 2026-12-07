@@ -40,7 +40,7 @@ const providers = [
       ['Logs Insights queries', '$0.005/GB scanned*'],
       ['Live Tail', '$0.01/minute'],
     ],
-    note: 'Every Logs Insights query bills for the data it scans - debugging sessions have a meter running.',
+    note: 'Every Logs Insights query bills for the data it scans, so debugging sessions have a meter running.',
   },
   {
     name: 'Google Cloud Logging',
@@ -66,7 +66,7 @@ const providers = [
       ['Extra retention', '$0.10/GB/month'],
       ['With Microsoft Sentinel', '$4.30/GB combined'],
     ],
-    note: 'The highest per-GB price of the three - and security detection (Sentinel) nearly doubles it.',
+    note: 'The highest per-GB price of the three and security detection (Sentinel) nearly doubles it.',
   },
 ];
 
@@ -79,27 +79,27 @@ const faqs = [
   {
     question: 'How much do AWS CloudWatch Logs cost?',
     answer:
-      'CloudWatch Logs charges $0.50/GB for ingestion, $0.03/GB/month for storage, and $0.005 per GB scanned by each Logs Insights query. A 50 GB/day workload with 30-day retention and regular queries costs around $870/month - and query costs grow the more you actually use your logs.',
+      'CloudWatch Logs charges $0.50/GB for ingestion, $0.03/GB/month for storage, and $0.005 per GB scanned by each Logs Insights query. A 50 GB/day workload with 30-day retention and regular queries costs around $870/month and query costs grow the more you actually use your logs.',
   },
   {
     question: 'How much does Azure Monitor Log Analytics cost?',
     answer:
-      'Azure Log Analytics charges about $2.30/GB pay-as-you-go (US East), dropping to roughly $1.96/GB on a 100 GB/day commitment tier. Retention beyond the included period adds $0.10/GB/month, and Microsoft Sentinel (the SIEM layer) adds about $2.00/GB pay-as-you-go on top - $4.30/GB combined on the simplified pricing tier.',
+      'Azure Log Analytics charges about $2.30/GB pay-as-you-go (US East), dropping to roughly $1.96/GB on a 100 GB/day commitment tier. Retention beyond the included period adds $0.10/GB/month, and Microsoft Sentinel (the SIEM layer) adds about $2.00/GB pay-as-you-go on top ($4.30/GB combined on the simplified pricing tier).',
   },
   {
     question: 'Why do cloud logging bills grow so fast?',
     answer:
-      'Because every dimension is metered: ingestion per GB, storage per GB-month, and often queries per GB scanned. Log volume grows with traffic and with every new service, so the bill compounds. Teams end up dropping logs or cutting retention to control costs - losing exactly the data they need during incidents.',
+      'Because every dimension is metered: ingestion per GB, storage per GB-month, and often queries per GB scanned. Log volume grows with traffic and with every new service, so the bill compounds. Teams end up dropping logs or cutting retention to control costs, losing exactly the data they need during incidents.',
   },
   {
     question: 'How can I reduce cloud logging costs?',
     answer:
-      'Short term: filter noisy debug logs at the source, sample high-volume access logs, and reduce retention on low-value log groups. Structurally: move log search and retention to self-hosted infrastructure. Self-hosting LogTide replaces per-GB fees with a fixed infrastructure cost, with a saving that depends on your volume and on what you spend on servers and operations.',
+      'Short term: filter noisy debug logs at the source, sample high-volume access logs, and reduce retention on low-value log groups. Structurally: move log search and retention to self-hosted infrastructure. Self-hosting LogTide replaces per-GB fees with a fixed infrastructure cost, and LogTide Cloud with a fixed monthly price. The saving depends on your volume and on what you spend on servers and operations.',
   },
   {
     question: 'Is self-hosted logging really cheaper than CloudWatch or GCP?',
     answer:
-      'Beyond moderate volume, yes. At 50 GB/day, CloudWatch costs ~$870/month versus ~$330/month for LogTide on equivalent AWS infrastructure. At 100 GiB/day on GCP, Cloud Logging runs ~$1,475/month versus ~$450/month self-hosted. Below ~50 GiB/month, cloud free tiers win and self-hosting is not worth the overhead.',
+      'Beyond moderate volume, yes. At 50 GB/day, CloudWatch costs ~$870/month versus ~$330/month for LogTide on equivalent AWS infrastructure. At 100 GiB/day on GCP, Cloud Logging runs ~$1,475/month versus ~$450/month self-hosted. Below the free tiers of the cloud providers, hosted logging is usually cheaper.',
   },
 ];
 ---
@@ -264,7 +264,7 @@ const faqs = [
           <a href="/vs/aws-cloudwatch/" class="text-primary-readable hover:underline">vs CloudWatch</a>,
           <a href="/vs/gcp-cloud-logging/" class="text-primary-readable hover:underline">vs Cloud Logging</a>,
           <a href="/vs/azure-monitor/" class="text-primary-readable hover:underline">vs Azure Monitor</a>.
-          Below the free tiers, cloud logging wins on cost - self-hosting pays off as volume grows.
+          Below the free tiers of the cloud providers, hosted logging is usually cheaper; self-hosting pays off as volume grows. LogTide Cloud, hosted in the EU, is the managed option: Pro is $29/month for 100 GB (about $0.29/GB, fixed, no overage), and above 400 GB there is a custom plan or you can self-host.
         </p>
       </section>
 
@@ -303,7 +303,7 @@ const faqs = [
             <h3 class="mt-4 font-semibold">Growth coupling</h3>
             <p class="mt-1.5 text-sm text-muted-foreground">
               Per-GB pricing means every new service, traffic spike or verbose deploy raises the bill.
-              Teams respond by dropping logs - losing the data they need most.
+              Teams respond by dropping logs, losing the data they need most.
             </p>
           </article>
         </div>
@@ -326,7 +326,7 @@ const faqs = [
             <h3 class="font-semibold">2. Use commitment tiers and basic-log SKUs</h3>
             <p class="mt-1.5 max-w-[70ch] text-sm text-muted-foreground">
               Azure commitment tiers and CloudWatch infrequent-access classes trade flexibility for
-              discounts. You're still metered per GB - the bill grows with you, just slightly slower.
+              discounts. You're still metered per GB, so the bill grows with you, just slightly slower.
             </p>
           </li>
           <li class="bg-card p-6 md:p-8">
@@ -335,8 +335,8 @@ const faqs = [
               The structural fix: keep cloud logging as a thin transport (or bypass it entirely) and
               run search, alerting and retention on
               <a href="/self-hosted-log-management/" class="text-primary-readable hover:underline">self-hosted infrastructure</a>.
-              LogTide turns logging into a flat infrastructure line item - unlimited queries, users
-              and retention. See the
+              LogTide turns logging into a flat infrastructure line item: no per-GB fees, unlimited users,
+              and retention limited only by your disk. LogTide Cloud offers the same without running anything, from a fixed monthly price. See the
               <a href="/use-cases/cost-optimization/" class="text-primary-readable hover:underline">cost optimization guide</a>
               for worked migrations.
             </p>
@@ -358,8 +358,9 @@ const faqs = [
           <div class="flex-[1_1_24rem]">
             <h2 id="cta-heading" class="text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">Take logging off the meter</h2>
             <p class="mt-4 max-w-[58ch] text-lg text-muted-foreground">
-              LogTide is free, open-source log management with built-in SIEM. Deploy with Docker Compose
-              and stop paying per gigabyte.
+              LogTide is open-source log management with built-in SIEM. Self-host it for free with Docker Compose,
+              or use LogTide Cloud: Pro is $29/month for 100 GB, fixed, with no overage. Either way, no per-gigabyte metering.
+              See <a href="/pricing/" class="text-primary-readable hover:underline">pricing</a>.
             </p>
           </div>
           <div class="flex flex-wrap gap-3">
@@ -367,7 +368,7 @@ const faqs = [
               href="/docs/getting-started/"
               class="btn-primary inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 font-medium text-primary-foreground"
             >
-              Get started
+              Self-host with Docker Compose
               <Icon name="lucide:arrow-right" class="h-4 w-4" aria-hidden="true" />
             </a>
             <a

@@ -1,15 +1,15 @@
 ---
 title: "LogTide vs Better Stack for Log Management"
-description: "Compare LogTide and Better Stack (Logtail) for log management. Self-hosted vs SaaS, pricing, SIEM, and migration path."
+description: "Compare LogTide and Better Stack (Logtail) for log management. Self-hosted or EU cloud vs SaaS, pricing, SIEM, and migration path."
 competitor: "Better Stack"
 competitorUrl: "https://betterstack.com/"
 competitorPricing: "Free tier (3 GB, 3-day retention) then from $0.10/GB (EU)"
-logtidePricing: "Free (self-hosted)"
+logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
 highlights:
-  - "Self-hosted option"
+  - "Self-hosted or EU cloud"
   - "Built-in SIEM included"
   - "No usage-based bills"
-  - "Unlimited retention"
+  - "Disk-limited retention, self-hosted"
 relatedIntegrations:
   - "nodejs"
   - "docker"
@@ -30,16 +30,16 @@ keywords:
   - "Logtail replacement"
 faqs:
   - question: "Is LogTide cheaper than Better Stack (Logtail)?"
-    answer: "Not always. Better Stack is inexpensive: in the EU region logs cost $0.10/GB ingested plus $0.05/GB/month retention, and team members with telemetry access are free. A startup ingesting 50 GB/day pays around $293/month on Better Stack ($150 ingestion + $75 retention + $68 for 2 Responder seats), versus roughly $250/month on LogTide infrastructure - close to break-even. The gap opens at higher volume: at 200 GB/day it is about $1,000/month versus $400/month (a difference of roughly $600/month on our estimates), and US-region pricing ($0.15/GB) is higher still. LogTide's other advantages are self-hosting, built-in SIEM and unlimited retention rather than price alone."
+    answer: "Not always. Better Stack is inexpensive: in the EU region logs cost $0.10/GB ingested plus $0.05/GB/month retention, and team members with telemetry access are free. A startup ingesting 50 GB/day pays around $293/month on Better Stack ($150 ingestion + $75 retention + $68 for 2 Responder seats), versus roughly $250/month on LogTide infrastructure, close to break-even. The gap opens at higher volume: at 200 GB/day it is about $1,000/month versus $400/month (a difference of roughly $600/month on our estimates), and US-region pricing ($0.15/GB) is higher still. LogTide's other advantages are self-hosting, built-in SIEM and disk-limited retention rather than price alone."
   - question: "Does LogTide support self-hosting, unlike Better Stack?"
-    answer: "Yes. Better Stack is a SaaS-only platform with no self-hosted option. LogTide is open-source (AGPLv3) and runs on your own infrastructure - on-premises, in your cloud VPC, or in an air-gapped environment - giving you full data sovereignty and GDPR compliance without relying on a third-party data processor."
+    answer: "Yes. Better Stack is a SaaS-only platform with no self-hosted option. LogTide is open-source (AGPLv3) and runs on your own infrastructure (on-premises, in your cloud VPC, or in an air-gapped environment), so you decide where the data lives without a third-party data processor. Compliance still depends on how you run it."
   - question: "When is Better Stack the better choice over LogTide?"
     answer: "Better Stack excels when you want zero infrastructure management, polished developer experience, and built-in uptime monitoring or status pages bundled with log management. It is particularly well-suited for small teams with low-to-moderate log volume (up to a few tens of GB/day) who value fast onboarding over self-hosting."
   - question: "How do I migrate from Better Stack to LogTide?"
-    answer: "Run both platforms in parallel: add the LogTide SDK alongside your existing Better Stack (Logtail) SDK, or use Fluent Bit with two HTTP output blocks to fan logs to both destinations. After 1-2 weeks of validation - comparing search results, alert behavior, and SSE streaming - remove the Better Stack SDK and Fluent Bit output block, then cancel your subscription."
+    answer: "Run both platforms in parallel: add the LogTide SDK alongside your existing Better Stack (Logtail) SDK, or use Fluent Bit with two HTTP output blocks to fan logs to both destinations. After 1-2 weeks of validation (comparing search results, alert behavior, and SSE streaming), remove the Better Stack SDK and Fluent Bit output block, then cancel your subscription."
 ---
 
-Better Stack (formerly Logtail) is a modern SaaS log management platform with uptime monitoring and incident management. LogTide is a self-hosted, open-source log management platform with built-in SIEM. Both target developers who want clean, modern tooling - here's how they compare. For the wider hosted-service landscape, see the [hosted log management comparison](/blog/hosted-log-management-compared/); for the self-hosted side, [self-hosted log management](/self-hosted-log-management/).
+Better Stack (formerly Logtail) is a modern SaaS log management platform with uptime monitoring and incident management. LogTide is an open-source platform for logs, traces and metrics with built-in SIEM, self-hosted or on LogTide Cloud (EU-hosted). Both target developers who want clean, modern tooling. Here's how they compare. For the wider hosted-service landscape, see the [hosted log management comparison](/blog/hosted-log-management-compared/); for the self-hosted side, [self-hosted log management](/self-hosted-log-management/).
 
 ## Cost Comparison
 
@@ -86,6 +86,7 @@ LogTide is free, open-source software. You pay only for infrastructure:
 | Storage (1 TB SSD) | ~$50-80/month |
 | SIEM features | Included |
 | Users | Unlimited |
+| LogTide Cloud (alternative) | Free plan 10 GB/month; Pro $29/month for 100 GB, no overage fees (see [pricing](/pricing/)) |
 
 **Same 50 GB/day scenario:**
 
@@ -119,13 +120,13 @@ At low and moderate volume Better Stack is price-competitive with self-hosting, 
 | Status pages | Yes | Yes |
 | Sigma detection rules | No | Built-in |
 | MITRE ATT&CK mapping | No | Included |
-| Custom dashboards | Yes | SIEM dashboard |
-| Self-hosted option | No | Yes |
+| Custom dashboards | Yes | Yes (dashboards, metrics explorer) |
+| Self-hosted option | No | Yes (or EU cloud) |
 | Open source | No | AGPLv3 |
 | Per-user pricing | Responder seats only ($29-34/month) | No (unlimited users) |
-| Retention limits | 3 days free, 30 days in bundles, longer billed per GB/month | Unlimited (storage-bound) |
+| Retention limits | 3 days free, 30 days in bundles, longer billed per GB/month | Limited only by your disk (self-hosted); 7 to 90 days on Cloud |
 | Multi-org support | Yes | Yes (organizations/projects) |
-| Data sovereignty | No (SaaS-only) | Yes (self-hosted) |
+| Data sovereignty | Partial (SaaS-only; EU region available) | Yes (self-hosted, or EU-hosted Cloud) |
 
 ## Where Better Stack Wins
 
@@ -135,7 +136,7 @@ At low and moderate volume Better Stack is price-competitive with self-hosting, 
 
 **Zero infrastructure management.** As a fully managed SaaS, there's nothing to deploy, patch, back up, or maintain. Your team focuses on using the platform rather than running it. This is especially valuable for small teams without dedicated DevOps resources.
 
-**SQL-based querying.** Better Stack uses SQL for log queries, which is familiar to virtually every developer. No proprietary query language to learn - just write standard SQL against your log data.
+**SQL-based querying.** Better Stack uses SQL for log queries, which is familiar to virtually every developer. No proprietary query language to learn: just write standard SQL against your log data.
 
 **Fast onboarding.** Better Stack offers a guided setup experience with copy-paste code snippets for dozens of languages and frameworks. You can go from signup to seeing your first logs in under 5 minutes, with pre-built parsing for common log formats.
 
@@ -143,21 +144,21 @@ At low and moderate volume Better Stack is price-competitive with self-hosting, 
 
 ## Where LogTide Wins
 
-**Self-hosted option.** Better Stack is SaaS-only with no self-hosted offering. LogTide gives you full control over where your logs are stored and processed. Run on-premises, in your own cloud VPC, at the edge, or in an air-gapped environment. This is essential for organizations with strict data residency requirements.
+**Self-hosted option.** Better Stack is SaaS-only with no self-hosted offering (it does offer an EU region). LogTide gives you full control over where your logs are stored and processed. Run on-premises, in your own cloud VPC, at the edge, or in an air-gapped environment. This is essential for organizations with strict data residency requirements.
 
 **Built-in SIEM.** LogTide includes Sigma detection rules, MITRE ATT&CK mapping, and security incident management at no additional cost. Better Stack focuses on observability and uptime monitoring rather than security detection. If you need to detect threats, investigate incidents, and map attacks to the MITRE framework, LogTide provides these capabilities out of the box.
 
 **No per-seat pricing at all.** Better Stack keeps telemetry access free for team members, but charges $29-34/month per Responder seat for incident management. LogTide has unlimited users with every feature, including incidents, at no extra cost.
 
-**Unlimited retention.** Better Stack's free tier keeps logs for 3 days and its bundles for 30 days; longer retention is billed at $0.05-0.08/GB/month. LogTide retains logs for as long as your storage allows - months or years with no additional fees. This is critical for compliance audits, forensic investigations, and long-term trend analysis.
+**Long retention.** Better Stack's free tier keeps logs for 3 days and its bundles for 30 days; longer retention is billed at $0.05-0.08/GB/month. Self-hosted, LogTide retains logs for as long as your storage allows, with no additional fees (7 to 90 days on Cloud plans). This is critical for compliance audits, forensic investigations, and long-term trend analysis.
 
-**Data sovereignty.** Your logs never leave your infrastructure. No third-party data processing agreements needed. Full GDPR compliance with your choice of data residency. No concerns about sensitive data - PII, credentials, financial records - being processed outside your perimeter.
+**Data sovereignty.** Self-hosted, your logs never leave your infrastructure and no third-party data processing agreement is needed; on LogTide Cloud they stay in the EU. You decide where the data lives, and compliance still depends on how you run it. Sensitive data such as PII, credentials and financial records stays inside your perimeter when you self-host.
 
-**No vendor lock-in.** LogTide is AGPLv3 open-source. Your data lives in TimescaleDB or ClickHouse that you own and control. Your detection rules use the portable Sigma standard. You can inspect, fork, and modify every line of source code.
+**No vendor lock-in.** LogTide is AGPLv3 open-source. Your data lives in TimescaleDB, ClickHouse or MongoDB that you own and control. Your detection rules use the portable Sigma standard. You can inspect, fork, and modify every line of source code.
 
 **Cost advantage at scale.** Better Stack's per-GB pricing means costs grow linearly with data volume and retention. In the 200 GB/day example above, LogTide's infrastructure-only cost model comes out well below Better Stack on both regions, while at 50 GB/day it is close to break-even in the EU region.
 
-**Real-time SSE streaming.** LogTide's Server-Sent Events streaming provides real-time log tailing with efficient, standards-based technology. No proprietary protocols, no WebSocket complexity - just HTTP streaming that works through any proxy or CDN.
+**Real-time SSE streaming.** LogTide's Server-Sent Events streaming provides real-time log tailing with efficient, standards-based technology. No proprietary protocols, no WebSocket complexity, just HTTP streaming that works through any proxy or CDN.
 
 ## When to Choose Better Stack
 
@@ -170,10 +171,10 @@ At low and moderate volume Better Stack is price-competitive with self-hosting, 
 
 ## When to Choose LogTide
 
-- You need self-hosted log management for data sovereignty or compliance
+- You need self-hosted or EU-hosted log management for data sovereignty or compliance
 - You need SIEM capabilities (Sigma rules, MITRE ATT&CK mapping)
 - Log volume exceeds ~100 GB/day (significant cost savings begin)
-- You need unlimited log retention without extra fees
+- You need long log retention without extra fees (self-hosted)
 - You prefer open-source with no vendor lock-in
 - You want to keep all your data on your own infrastructure
 - Security detection and incident management are core requirements
@@ -274,7 +275,7 @@ Compare LogTide and Better Stack results for 1-2 weeks:
 | Service | Service | 1:1 mapping |
 | Live Tail | SSE Streaming | Real-time log streaming |
 | Alert | Alert Rule | Threshold-based alerts |
-| Dashboard | SIEM Dashboard | Security-focused dashboards |
+| Dashboard | Custom dashboards | Dashboards and metrics explorer |
 | SQL query | REST API + PostgreSQL | Query via API or direct SQL |
 | Metadata | metadata JSON | Structured fields in metadata |
 | N/A | Sigma Rules + SIEM | LogTide exclusive feature |
@@ -286,6 +287,6 @@ Compare LogTide and Better Stack results for 1-2 weeks:
 
 **Ready to own your log management?**
 
-- [Deploy LogTide](https://github.com/logtide-dev/logtide) - Free, open-source
-- [Docker Integration](/integrations/docker/) - Quick start on any infrastructure
-- [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions) - Get help from the community
+- [Deploy LogTide](https://github.com/logtide-dev/logtide): free, open-source
+- [Docker Integration](/integrations/docker/): quick start on any infrastructure
+- [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions): get help from the community

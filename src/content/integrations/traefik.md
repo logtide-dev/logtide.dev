@@ -26,11 +26,11 @@ keywords:
   - "traefik middleware logging"
 faqs:
   - question: "How do I send Traefik access logs to LogTide?"
-    answer: "Enable JSON access logging in Traefik via traefik.yml or CLI flags, then use Vector or Fluent Bit to tail the log file and ship entries to the LogTide HTTP ingest endpoint using your API key. The guide includes ready-to-use Vector and Fluent Bit configurations for both Docker and Kubernetes environments."
+    answer: "Enable JSON access logging in Traefik via traefik.yml or CLI flags, then use Vector or Fluent Bit to tail the log file and ship entries to the LogTide HTTP ingest endpoint using your API key. Ready-to-use Vector and Fluent Bit configurations are included for both Docker and Kubernetes environments."
   - question: "Does LogTide support structured JSON logs from Traefik?"
     answer: "Yes. Traefik natively supports JSON-formatted access logs via the accessLog.format: json setting, and LogTide parses all standard fields such as DownstreamStatus, RequestMethod, RequestPath, Duration, and ClientHost automatically. No custom parsing rules are required on the LogTide side."
   - question: "Can I monitor Traefik middleware events like rate limiting and authentication failures?"
-    answer: "Yes. Rate-limited requests appear as 429 status codes and authentication failures as 401 codes in the access log, so you can create LogTide alerts using queries like service:traefik AND DownstreamStatus:429. The guide includes example alert queries for rate limiting, auth failures, circuit breaker trips, and slow backend responses."
+    answer: "Yes. Rate-limited requests appear as 429 status codes and authentication failures as 401 codes in the access log, so you can create LogTide alerts using queries like service:traefik AND DownstreamStatus:429. Example alert queries are included for rate limiting, auth failures, circuit breaker trips, and slow backend responses."
   - question: "What is the performance overhead of forwarding Traefik logs to LogTide?"
     answer: "Access log writing adds less than 1ms per request when using the recommended bufferingSize of 100. Vector uses approximately 50MB of memory tailing two log files, and Fluent Bit uses approximately 30MB as a lighter alternative. Log forwarding is fully decoupled from Traefik's request processing."
 ---
@@ -539,7 +539,7 @@ Catch certificate issues and TLS handshake failures.
 service:traefik AND DownstreamStatus:502
 ```
 
-Backend service unreachable - often indicates a crashed container or misconfigured service discovery.
+Backend service unreachable: often indicates a crashed container or misconfigured service discovery.
 
 ## Fluent Bit Alternative
 

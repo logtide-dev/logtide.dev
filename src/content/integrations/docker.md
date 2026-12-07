@@ -29,17 +29,17 @@ faqs:
   - question: "Does LogTide support structured JSON logs from Docker containers?"
     answer: "Yes. If your application outputs JSON to stdout, the Fluent Bit parser filter with the json parser extracts all fields from the log key and merges them into the record, making every JSON field searchable in LogTide."
   - question: "How resource-intensive is Fluent Bit when collecting Docker logs?"
-    answer: "A single Fluent Bit instance uses approximately 50MB of memory and less than 1% CPU at 1,000 logs per second. For higher volumes, the guide recommends running multiple Fluent Bit instances behind a load balancer or enabling the batch ingest endpoint with buffering."
+    answer: "A single Fluent Bit instance uses approximately 50MB of memory and less than 1% CPU at 1,000 logs per second. For higher volumes, run multiple Fluent Bit instances behind a load balancer or enable the batch ingest endpoint with buffering."
 ---
 
-Collecting logs from Docker containers is essential for debugging, monitoring, and security. This guide shows you how to send container logs to LogTide using Fluent Bit - no code changes required.
+Collecting logs from Docker containers is essential for debugging, monitoring, and security. This guide shows you how to send container logs to LogTide using Fluent Bit, with no code changes required.
 
 ## Why send Docker logs to LogTide?
 
-- **Centralized visibility**: All container logs in one place with powerful search
+- **Centralized visibility**: All container logs in one place with search
 - **No agent per container**: Single Fluent Bit instance collects from all containers
 - **Automatic service detection**: Container names become service names in LogTide
-- **Privacy-first**: Logs stay in your infrastructure with GDPR-compliant storage
+- **Privacy-first**: Logs stay in infrastructure you control; compliance still depends on how you run it
 - **Real-time tailing**: Watch logs stream in with live tail feature
 
 ## Prerequisites
@@ -155,7 +155,7 @@ services:
 
 ### Enhanced Fluent Bit Configuration
 
-For production, use a more robust configuration with parsing and buffering:
+For production, use a configuration with parsing and buffering:
 
 ```ini
 [SERVICE]
@@ -332,7 +332,6 @@ Common issues:
 | Memory | ~50MB | Per Fluent Bit instance |
 | CPU | <1% | At 1000 logs/second |
 | Network | ~1KB per log | Average with metadata |
-| Latency | <100ms | From container to LogTide |
 
 For high-volume environments (>10,000 logs/second), consider:
 - Running multiple Fluent Bit instances behind a load balancer

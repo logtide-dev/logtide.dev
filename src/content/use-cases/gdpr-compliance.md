@@ -1,6 +1,6 @@
 ---
-title: "GDPR-Compliant Logging"
-description: "Implement privacy-first logging that meets GDPR requirements. Data minimization, retention policies, and right to erasure."
+title: "Logging for GDPR"
+description: "Privacy-first logging for GDPR work: data minimization, retention policies, PII masking and right to erasure, on self-hosted or EU-hosted LogTide."
 category: "compliance"
 difficulty: "medium"
 icon: "lucide:shield-check"
@@ -25,17 +25,17 @@ keywords:
   - "compliant logging"
   - "EU data residency"
 faqs:
-  - question: "Is LogTide GDPR-compliant?"
-    answer: "LogTide is designed with privacy-first principles including built-in PII masking rules (email, credit card, SSN, IP address, API key and sensitive field names), configurable per-organization retention with automatic deletion, and a self-hosted deployment model that lets you keep all log data within your own EU infrastructure. This makes it significantly easier to meet GDPR obligations than using SaaS logging platforms where data leaves your control."
+  - question: "Does LogTide make my logging GDPR-compliant?"
+    answer: "LogTide is designed with privacy-first principles including built-in PII masking rules (email, credit card, SSN, IP address, API key and sensitive field names), configurable per-organization retention with automatic deletion, and a self-hosted deployment model that lets you keep all log data within your own EU infrastructure. You decide where the data lives, which helps with GDPR obligations, but compliance still depends on how you run it. LogTide Cloud is an EU-hosted option (OVH, Strasbourg, France)."
   - question: "How does LogTide handle EU data residency for logs?"
-    answer: "Because LogTide is self-hosted, you choose where it runs. Deploying on EU infrastructure means log data never leaves your jurisdiction, removing the need for Standard Contractual Clauses or other data-transfer mechanisms required when sending logs to non-EU SaaS providers."
+    answer: "Self-hosted, you choose where it runs, and on EU infrastructure the log data stays in the EU. LogTide Cloud is hosted in the EU (OVH, Strasbourg, France). Whether you still need transfer mechanisms such as Standard Contractual Clauses depends on your setup, so check with your data protection officer."
   - question: "How does LogTide support the GDPR right to erasure?"
     answer: "LogTide recommends pseudonymizing personal identifiers such as user IDs and email addresses with one-way HMAC hashes at log time. LogTide has no per-record log deletion API: logs are removed when the organization retention period expires, so keep the retention window short enough for your erasure obligations and keep raw identifiers out of logs in the first place. The erasure request itself can be logged as an audit trail event."
   - question: "How do I avoid logging personal data by accident with LogTide?"
     answer: "The guide provides a PrivacyLogger wrapper that automatically sanitizes known PII fields before they reach LogTide: emails are replaced with HMAC hashes, IP addresses are truncated to remove the last octet, user IDs are pseudonymized, and sensitive fields like passwords and tokens are dropped entirely."
 ---
 
-GDPR compliance isn't just about consent forms - it extends to how you collect, store, and process log data. This guide shows you how to implement privacy-first logging with LogTide.
+GDPR compliance isn't just about consent forms, it extends to how you collect, store, and process log data. This guide shows you how to implement privacy-first logging with LogTide.
 
 ## The Problem with Traditional Logging
 
@@ -375,7 +375,7 @@ Use this for your audit:
 - Configurable retention with automatic deletion
 - Fixed infrastructure cost
 
-**Compliance benefit:** Easier GDPR compliance with self-hosted solution.
+**Compliance benefit:** You decide where the data lives, which helps with GDPR; compliance still depends on how you run it.
 
 ## Common Pitfalls
 
@@ -410,7 +410,7 @@ This guide provides technical implementation, not legal advice. GDPR interpretat
 
 ---
 
-**Need help with GDPR-compliant logging?**
+**Need help with logging for GDPR?**
 
 - [Open a GitHub issue](https://github.com/logtide-dev/logtide/issues) for technical questions
 - [Join GitHub Discussions](https://github.com/logtide-dev/logtide/discussions) for architecture advice

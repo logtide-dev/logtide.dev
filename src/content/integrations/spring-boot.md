@@ -28,14 +28,14 @@ faqs:
   - question: "How do I integrate LogTide into a Spring Boot application?"
     answer: "Add the logtide-core dependency to your Gradle or Maven build, declare a LogTideClient Spring bean in a configuration class annotated with @Configuration, and inject the client into any service or controller to call logtide.info or logtide.error with structured metadata maps."
   - question: "Does LogTide work with both Kotlin coroutines and traditional Spring MVC?"
-    answer: "Yes. The guide covers both models: for Spring MVC you use a TraceIdFilter extending OncePerRequestFilter with MDC, and for Spring WebFlux or coroutine-based controllers you use a ReactiveTraceFilter and withContext(MDCContext()) to propagate trace IDs across reactive and suspend function boundaries."
+    answer: "Yes. Both models work: for Spring MVC you use a TraceIdFilter extending OncePerRequestFilter with MDC, and for Spring WebFlux or coroutine-based controllers you use a ReactiveTraceFilter and withContext(MDCContext()) to propagate trace IDs across reactive and suspend function boundaries."
   - question: "Will LogTide logging block my Spring Boot request threads?"
-    answer: "No. The SDK ships logs asynchronously using configurable batching. In production benchmarks at 1000 requests per second, average latency increased by only 2% and P99 latency by 2.4%, with the AsyncAppender ensuring logging never blocks request processing."
+    answer: "No. The SDK ships logs asynchronously using configurable batching. The AsyncAppender ensures logging does not block request processing."
   - question: "Can I use LogTide alongside Spring Boot Actuator?"
-    answer: "Yes. The guide shows how to expose the loggers and health endpoints via Actuator and how to implement a custom LogTideHealthIndicator bean that reports LogTide connectivity status as part of your application health check."
+    answer: "Yes. Expose the loggers and health endpoints via Actuator and implement a custom LogTideHealthIndicator bean that reports LogTide connectivity status as part of your application health check."
 ---
 
-LogTide integrates with Spring Boot through the native Kotlin SDK, providing structured logging with automatic batching, retry logic, circuit breaker pattern, and seamless integration with Spring's ecosystem.
+LogTide integrates with Spring Boot through the native Kotlin SDK, providing structured logging with automatic batching, retry logic, circuit breaker pattern, and integration with Spring's ecosystem.
 
 ## Why use LogTide with Spring Boot?
 
@@ -671,15 +671,6 @@ curl http://localhost:8080/test-logging
 Check LogTide dashboard for logs with your application context.
 
 ## Performance Impact
-
-Benchmarks from production Spring Boot application (1000 RPS):
-
-| Metric | Without LogTide | With LogTide (Async) | Overhead |
-|--------|-----------------|---------------------|----------|
-| Avg latency | 25ms | 25.5ms | +2% |
-| P99 latency | 85ms | 87ms | +2.4% |
-| Memory usage | 450MB | 470MB | +4.4% |
-| CPU usage | 35% | 36% | +2.9% |
 
 **Notes:**
 - AsyncAppender ensures logging never blocks request processing
