@@ -152,6 +152,7 @@ export const vendors: Vendor[] = [
   },
   {
     id: 'signoz',
+    icon: 'signoz',
     name: 'SigNoz',
     source: 'https://signoz.io/pricing/',
     sliders: [gb('logs', 'Log volume'), gb('traces', 'Trace volume'), millions('samples', 'Metric samples / mo', 500, 2000)],
@@ -171,6 +172,7 @@ export const vendors: Vendor[] = [
   },
   {
     id: 'openobserve',
+    icon: 'openobserve',
     name: 'OpenObserve',
     source: 'https://openobserve.ai/pricing/',
     sliders: [gb('logs', 'Log volume'), gb('traces', 'Trace volume'), gb('metrics', 'Metric volume')],
@@ -186,6 +188,7 @@ export const vendors: Vendor[] = [
   },
   {
     id: 'maple',
+    icon: 'maple',
     name: 'Maple',
     source: 'https://maple.dev/pricing',
     sliders: [gb('logs', 'Log volume', 50), gb('traces', 'Trace volume', 30), gb('metrics', 'Metric volume', 20)],
