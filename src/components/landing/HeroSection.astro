@@ -1,4 +1,6 @@
 ---
+import Engraving from '../art/Engraving.astro';
+
 // The product window mirrors the 1.6.0 app shell (sidebar from nav-items.ts,
 // org/project breadcrumb, facets, SeverityBadge pills, query syntax) and is a
 // small working demo: the query types itself, new logs stream in while Live
@@ -61,13 +63,8 @@ const facts = [
 ];
 ---
 
-<section class="relative" aria-labelledby="hero-heading">
-  <div class="pointer-events-none absolute inset-x-0 -top-16 h-[900px] overflow-hidden" aria-hidden="true">
-    <div class="hero-glow glow-drift absolute inset-0"></div>
-  </div>
-  <div class="dot-grid pointer-events-none absolute inset-x-0 -top-16 h-[760px]" aria-hidden="true"></div>
-
-  <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
+<section class="relative isolate" aria-labelledby="hero-heading">
+  <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:static lg:px-10">
     <div data-reveal>
       <a
         href="/changelog/v1-8/#v1-8-0"
@@ -100,12 +97,12 @@ const facts = [
           </a>
           <a
             href="/docs/"
-            class="btn-ghost inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap sm:flex-none rounded-[10px] border border-foreground/15 px-5 font-medium"
+            class="btn-ghost inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap sm:flex-none rounded-[10px] bg-background border border-foreground/15 px-5 font-medium"
           >
             Read the docs
           </a>
         </div>
-        <div class="flex h-11 max-w-full items-center gap-3 rounded-[10px] border border-border bg-card/85 pl-3.5 pr-1.5 font-mono text-[13px]">
+        <div class="flex h-11 max-w-full items-center gap-3 rounded-[10px] border border-border bg-card pl-3.5 pr-1.5 font-mono text-[13px]">
           <span class="text-primary-readable" aria-hidden="true">$</span>
           <code class="truncate text-foreground/85">docker compose up -d</code>
           <button
@@ -119,6 +116,12 @@ const facts = [
           </button>
         </div>
       </div>
+    </div>
+
+    <!-- Lighthouse: a band between the hero text and the product window below lg,
+         the wide drawing behind the text from lg up (the section is the containing block there). -->
+    <div class="relative -mx-4 mt-10 h-[280px] sm:-mx-6 lg:contents">
+      <Engraving name="home-lighthouse" eager class="-z-10 inset-0 opacity-60 lg:inset-auto lg:right-0 lg:top-0 lg:h-[796px] lg:w-[1040px] lg:opacity-75 xl:opacity-100" fadeNarrow={['top', 'bottom']} fadeLeft={[0, 36]} />
     </div>
 
     <!-- Product window. Pinned to the dark tokens (`dark` class) in both

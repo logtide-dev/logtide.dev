@@ -1,0 +1,58 @@
+---
+const points = [
+  {
+    title: 'Read-only by default',
+    body: 'Write tools exist for five data kinds and only appear when the token creator turned writing on.',
+  },
+  {
+    title: 'Nothing is deleted',
+    body: 'No tool deletes anything, whatever the credential.',
+  },
+  {
+    title: 'Every storage engine',
+    body: 'The tools call the same query services as the dashboard, on TimescaleDB, ClickHouse and MongoDB.',
+  },
+];
+
+const requests = [
+  'Find the errors in the payment-svc service from the last hour and show the logs around the worst one.',
+  'Follow a trace by id, with the logs that carry the same trace id.',
+  'List the alert rules that fired this week and which channels they notify.',
+  'Wait for a log to appear while you reproduce a bug, then read it.',
+];
+---
+
+<section class="mx-auto mt-24 max-w-[77.5rem] px-4 sm:px-6 md:mt-40 lg:px-10" aria-labelledby="mcp-heading">
+  <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-5" data-reveal>
+    <div class="flex-[1_1_32rem]">
+      <p class="font-mono text-xs text-primary-readable">mcp · new in 1.8.0</p>
+      <h2 id="mcp-heading" class="mt-3 max-w-[17ch] text-section font-bold">Let your agent read the logs.</h2>
+    </div>
+    <p class="max-w-[40ch] flex-[1_1_18rem] text-muted-foreground">
+      An MCP endpoint so AI agents can search, triage and configure LogTide, with a token you scope yourself.
+    </p>
+  </div>
+
+  <div class="elevate mt-12 flex flex-wrap gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08]" data-reveal style="--reveal-delay: 90ms">
+    <div class="flex min-w-0 flex-[1_1_22rem] flex-col gap-7 bg-card p-7 md:p-9 dark:bg-background">
+      {points.map((point) => (
+        <div>
+          <h3 class="text-[19px] font-semibold leading-snug tracking-[-0.015em]">{point.title}</h3>
+          <p class="mt-1.5 text-[15px] text-muted-foreground">{point.body}</p>
+        </div>
+      ))}
+      <a href="/docs/mcp/" class="mt-auto text-sm font-medium text-primary-readable hover:underline">MCP guide →</a>
+    </div>
+    <div class="flex min-w-0 flex-[1.3_1_26rem] flex-col gap-4 bg-card p-7 md:p-9 dark:bg-background">
+      <p class="font-mono text-xs text-muted-foreground">POST /mcp · things you can ask an agent to do</p>
+      <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+        {requests.map((request) => (
+          <li class="flex gap-3 rounded-[10px] border border-border bg-muted/60 px-4 py-3 text-[15px] dark:bg-card">
+            <span class="font-mono text-primary-readable" aria-hidden="true">&gt;</span>
+            <span>{request}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>

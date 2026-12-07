@@ -1,0 +1,71 @@
+---
+import Layout from '../layouts/Landing.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Engraving from '../components/art/Engraving.astro';
+import SecurityGrid from '../components/content/SecurityGrid.astro';
+
+const documents = [
+  { label: 'Data processing agreement', href: '/legal/dpa/' },
+  { label: 'Subprocessors', href: '/legal/subprocessors/' },
+  { label: 'Privacy policy', href: '/legal/privacy/' },
+  { label: 'Terms of service', href: '/legal/terms/' },
+];
+---
+
+<Layout
+  title="Security and compliance | LogTide"
+  description="How LogTide protects your data, in our EU cloud and on your own servers: audit logs, scoped credentials, EU hosting, open source code and compliance status."
+  keywords={['logtide security', 'log management security', 'GDPR log management', 'self-hosted SIEM security']}
+  breadcrumbs={[
+    { name: 'Home', url: '/' },
+    { name: 'Security', url: '/security/' },
+  ]}
+>
+  <Header />
+  <main>
+    <section class="relative overflow-clip sm:pb-[270px] lg:min-h-[604px] lg:pb-0" aria-labelledby="hero-heading">
+      <Engraving name="security-fort" eager class="hidden sm:block inset-x-0 bottom-0 h-[280px] opacity-60 lg:inset-x-auto lg:bottom-auto lg:right-0 lg:opacity-100 lg:top-16 lg:h-[540px] lg:w-[1100px]" fadeNarrow={['top', 'bottom']} />
+
+      <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
+        <p class="font-mono text-xs text-primary-readable">security</p>
+        <h1 id="hero-heading" class="mt-4 max-w-[660px] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
+          Security and compliance
+        </h1>
+        <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
+          How LogTide protects your data, in our EU cloud and on your own servers.
+        </p>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pt-6 sm:px-6 lg:px-10" aria-label="Security practices">
+      <SecurityGrid headingLevel="h2" />
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pb-24 pt-20 sm:px-6 md:pb-36 md:pt-28 lg:px-10">
+      <div class="grid gap-x-16 gap-y-14 md:grid-cols-2">
+        <div>
+          <h2 class="text-[clamp(1.875rem,1.3rem+1.8vw,2.75rem)] font-bold">What we found, and fixed</h2>
+          <p class="mt-4 text-muted-foreground">
+            Before 1.0 we went through every data access path in the backend looking for queries that could read
+            another organization's data, and fixed the ones we found. Right after 1.0, more issues were reported
+            privately through coordinated disclosure, including a cross-tenant read and a stored XSS. They were
+            fixed in 1.0.3.
+          </p>
+        </div>
+        <div>
+          <h2 class="text-[clamp(1.875rem,1.3rem+1.8vw,2.75rem)] font-bold">Documents</h2>
+          <nav class="mt-4 border-t border-foreground/[0.08]" aria-label="Legal documents">
+            {documents.map((doc) => (
+              <a href={doc.href} class="flex items-center justify-between gap-4 border-b border-foreground/[0.08] py-4 font-medium transition-colors hover:text-primary-readable">
+                {doc.label}
+                <span class="text-primary-readable" aria-hidden="true">→</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>

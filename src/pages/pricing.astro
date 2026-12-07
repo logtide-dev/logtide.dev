@@ -1,7 +1,9 @@
 ---
 import { ogImageUrl } from '../og/paths';
 import { plans, signup } from '../data/pricing-plans';
+import { pricingFaqs as faqs } from '../data/pricing-faqs';
 import Header from '../components/Header.astro';
+import Engraving from '../components/art/Engraving.astro';
 import Footer from '../components/Footer.astro';
 import SEO from '../components/SEO.astro';
 import { ClientRouter } from 'astro:transitions';
@@ -32,61 +34,6 @@ const seoBreadcrumbs = [
 
 const siemIncluded = ['Sigma detection rules', 'Incidents', 'MITRE ATT&CK mapping'];
 
-const faqs = [
-  {
-    question: 'How is usage measured?',
-    answer:
-      'Usage is the size of the data we store for you: each log record, span and metric datapoint as JSON, before compression, summed across all three signals. The quota resets on the 1st of each month (UTC). A typical log line is 300 bytes to 1 KB, so 100 GB is roughly 100 to 350 million log lines per month. Metric ingestion is subject to fair use.',
-  },
-  {
-    question: 'What happens when I reach my monthly quota?',
-    answer:
-      'Your monthly quota is the combined total across logs, traces and metrics. On paid plans you get a 10% margin over your quota and an immediate notice as soon as you reach it. After that margin, ingestion pauses until your monthly quota resets on the 1st of the next month (UTC) or until you upgrade. Quotas reset monthly, whether you pay monthly or annually. You are never charged extra: there are no surprise overage fees.',
-  },
-  {
-    question: 'What about the Free plan?',
-    answer:
-      'The Free plan has fixed quotas and never charges you. Upgrade to Pro or Pro Plus whenever you need more volume or longer retention.',
-  },
-  {
-    question: 'Is there per-user pricing?',
-    answer:
-      'No. Every plan includes unlimited users, so you can give the whole team access without changing your bill.',
-  },
-  {
-    question: 'Is the SIEM really included in every plan?',
-    answer:
-      'Yes. Sigma detection rules, incidents and MITRE ATT&CK mapping are part of every plan, including Free. There is no separate security add-on.',
-  },
-  {
-    question: 'Do prices include VAT?',
-    answer:
-      'It depends on who you are. Consumers in the EU see prices including the VAT of their country. Businesses see prices excluding VAT, and EU businesses with a valid VAT ID pay no VAT (reverse charge). Outside the EU, applicable taxes are added at checkout. The exact VAT is always calculated at checkout by Stripe Tax; use the selector above the plans to see prices for your situation.',
-  },
-  {
-    question: 'How does annual billing work?',
-    answer:
-      'Pro is $29/month billed monthly, or $24/month billed annually ($288/year). Pro Plus is $99/month billed monthly, or $79/month billed annually ($948/year). These are prices excluding VAT; EU consumers see the VAT-inclusive amount for their country in the price selector.',
-  },
-  {
-    question: 'Can I cancel at any time?',
-    answer:
-      'Yes. You can cancel your subscription whenever you like. Consumers in the EU also have a statutory right of withdrawal, described in our Terms.',
-  },
-  {
-    question: 'What if I need more volume or longer retention?',
-    answer: 'Contact us and we will put together a custom plan for your data volume and retention needs.',
-  },
-  {
-    question: 'Should I self-host or use LogTide Cloud?',
-    answer:
-      'The same open-source core powers both. Self-hosting is free and gives you full control of your infrastructure; LogTide Cloud removes the operations work and gives you a hosted instance with fixed monthly pricing. Pick whichever fits your team.',
-  },
-  {
-    question: 'Which plans include SSO?',
-    answer: 'Per-organization SSO (OIDC) is coming soon and will be included in Pro Plus. It is not available on any plan yet.',
-  },
-];
 // Offers mirror the monthly prices of the plans shown on this page.
 const offerSchema = {
   '@context': 'https://schema.org',
@@ -153,16 +100,15 @@ const offerSchema = {
     <Header />
 
     <main>
-      <section class="relative" aria-labelledby="hero-heading">
-        <div class="pointer-events-none absolute inset-x-0 -top-16 hidden h-[760px] bg-[radial-gradient(50%_45%_at_50%_0%,hsl(var(--primary)/0.24),transparent_70%)] dark:block" aria-hidden="true"></div>
-        <div class="dot-grid pointer-events-none absolute inset-x-0 -top-16 h-[620px]" aria-hidden="true"></div>
+      <section class="relative overflow-clip" aria-labelledby="hero-heading">
+        <Engraving name="pricing-merchant-ship" eager class="hidden sm:block inset-x-0 top-0 h-[280px] opacity-60 lg:inset-x-auto lg:right-0 lg:top-16 lg:h-[320px] lg:w-[640px] lg:opacity-100 xl:top-0 xl:h-[540px] xl:w-[64vw] xl:max-w-[1280px]" fadeNarrow={['top', 'bottom']} fadeBottom={16} />
 
-        <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
+        <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 sm:pt-[17rem] lg:px-10 lg:pt-28">
           <p class="font-mono text-xs text-primary-readable">pricing · logtide cloud</p>
-          <h1 id="hero-heading" class="mt-4 max-w-[20ch] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
+          <h1 id="hero-heading" class="mt-4 max-w-[660px] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
             Fixed prices.<br /> The SIEM is in every plan.
           </h1>
-          <p class="mt-6 max-w-[58ch] text-lg text-muted-foreground">
+          <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
             One combined quota for logs, traces and metrics. Sigma detection, incidents and MITRE ATT&amp;CK
             mapping with unlimited users on every plan, and never an overage fee.
           </p>

@@ -27,6 +27,7 @@
     --primary: 262 83% 58%;
     --primary-foreground: 0 0% 100%;
     --primary-readable: 263 70% 50%; /* 6.2:1 on white */
+    --engraving-ink: 263 70% 42%;
 
     --secondary: 240 5% 95%;
     --secondary-foreground: 240 10% 4%;
@@ -74,6 +75,7 @@
     --primary: 262 83% 58%;
     --primary-foreground: 0 0% 100%;
     --primary-readable: 265 95% 78%;
+    --engraving-ink: 265 95% 78%;
 
     --secondary: 240 6% 14%;
     --secondary-foreground: 0 0% 98%;
@@ -154,6 +156,7 @@
     --accent: 0 0% 85%;
     --accent-foreground: 0 0% 0%;
     --primary-readable: 262 83% 36%;
+    --engraving-ink: 262 83% 36%;
   }
 
   .dark {
@@ -168,6 +171,7 @@
     --accent: 0 0% 20%;
     --accent-foreground: 0 0% 100%;
     --primary-readable: 265 100% 86%;
+    --engraving-ink: 265 100% 86%;
   }
 }
 
@@ -250,10 +254,6 @@ html {
     background: inherit;
     animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
   }
-
-  .glow-drift {
-    animation: glow-drift 14s ease-in-out infinite alternate;
-  }
 }
 
 @keyframes ping {
@@ -261,15 +261,6 @@ html {
   100% {
     transform: scale(2.4);
     opacity: 0;
-  }
-}
-
-@keyframes glow-drift {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(-4%, 3%, 0) scale(1.08);
   }
 }
 
@@ -322,10 +313,56 @@ html {
     mask-image: radial-gradient(70% 60% at 50% 0%, #000 30%, transparent 75%);
   }
 
-  .hero-glow {
-    background:
-      radial-gradient(55% 45% at 72% 8%, hsl(var(--primary) / 0.26), transparent 70%),
-      radial-gradient(40% 35% at 15% 0%, hsl(var(--primary) / 0.1), transparent 70%);
+  /* Sea engravings (components/art/Engraving.astro). The drawing lives in the
+     alpha channel of a webp; the ink colour comes from the theme and the
+     fade is a mask on the outer box. Without mask support the box and the art
+     are hidden so no solid rectangle shows; the art is hidden on its own too,
+     because caller classes such as sm:block can override the box rule. */
+  .engraving,
+  .engraving-art {
+    display: none;
+  }
+  @supports (mask-image: url("")) or (-webkit-mask-image: url("")) {
+    .engraving {
+      display: block;
+      position: absolute;
+      pointer-events: none;
+      overflow: hidden;
+      -webkit-mask-image: var(--fade);
+      -webkit-mask-composite: source-in;
+      mask-image: var(--fade);
+      mask-composite: intersect;
+    }
+    .engraving-art {
+      display: block;
+      position: absolute;
+      inset: 0;
+      background-color: hsl(var(--engraving-ink));
+      -webkit-mask: var(--art) var(--art-pos) / cover no-repeat;
+      mask: var(--art) var(--art-pos) / cover no-repeat;
+    }
+    /* Art stays clear until the script has decoded the file and set --art,
+       then fades in. */
+    .engraving-art[data-art] {
+      opacity: 0;
+      transition: opacity 0.5s ease-out;
+    }
+    .engraving-art[data-art][data-ready] {
+      opacity: 1;
+    }
+    /* Below lg a head engraving can use its own fade (fadeNarrow prop). */
+    @media (max-width: 1023px) {
+      .engraving {
+        -webkit-mask-image: var(--fade-narrow, var(--fade));
+        mask-image: var(--fade-narrow, var(--fade));
+      }
+    }
+    @media (max-width: 639px) {
+      .engraving-art {
+        -webkit-mask-image: var(--art-sm);
+        mask-image: var(--art-sm);
+      }
+    }
   }
 
   .glow-line {
@@ -424,12 +461,6 @@ html {
   }
   html:not(.dark) .dot-grid {
     display: none;
-  }
-  html:not(.dark) .hero-glow {
-    background:
-      radial-gradient(55% 45% at 72% 8%, hsl(var(--primary) / 0.16), transparent 70%),
-      radial-gradient(40% 35% at 15% 0%, hsl(var(--primary) / 0.08), transparent 70%),
-      radial-gradient(60% 50% at 50% 95%, hsl(var(--primary) / 0.1), transparent 70%);
   }
   html:not(.dark) .panel-featured {
     background-image: radial-gradient(90% 60% at 50% 0%, hsl(var(--primary) / 0.07), transparent 70%);

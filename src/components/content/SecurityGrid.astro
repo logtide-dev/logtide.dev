@@ -1,0 +1,20 @@
+---
+import { securityPoints } from '../../data/security-points';
+
+interface Props extends astroHTML.JSX.HTMLAttributes {
+  headingLevel: 'h2' | 'h3';
+}
+
+const { headingLevel, class: className, ...attrs } = Astro.props;
+const Heading = headingLevel;
+---
+
+<div class:list={['elevate', className, 'grid gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08] sm:grid-cols-2 lg:grid-cols-3']} {...attrs}>
+  {securityPoints.map((point) => (
+    <article class="flex min-w-0 flex-col gap-2.5 bg-card p-7 md:p-8 dark:bg-background">
+      <p class="font-mono text-xs text-primary-readable">{point.label}</p>
+      <Heading class="text-[22px] font-semibold leading-snug tracking-[-0.015em]">{point.title}</Heading>
+      <p class="text-[15px] text-muted-foreground">{point.short}</p>
+    </article>
+  ))}
+</div>

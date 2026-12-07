@@ -1,0 +1,102 @@
+---
+import type { EngravingName } from '../../data/engravings';
+
+interface Props {
+  name: EngravingName;
+  /** Position and size (Tailwind classes) on the outer box. */
+  class?: string;
+  /** Edges where the drawing fades out. */
+  fade?: Array<'left' | 'right' | 'top' | 'bottom'>;
+  /** Fade used below lg (1024px) instead of `fade`; omit to keep `fade`. */
+  fadeNarrow?: Array<'left' | 'right' | 'top' | 'bottom'>;
+  /** Percent where the left fade starts and ends. */
+  fadeLeft?: [number, number];
+  /** Percent of the height, from the bottom edge, over which the drawing fades out. */
+  fadeBottom?: number;
+  /** Load right away and preload it; otherwise load near the viewport. */
+  eager?: boolean;
+  /** CSS mask position of the cropped drawing, e.g. 'center bottom'. */
+  position?: string;
+}
+
+const { name, class: className = '', fade = ['left', 'bottom'], fadeNarrow, fadeLeft = [18, 52], fadeBottom = 35, eager = false, position = 'right center' } = Astro.props;
+
+const full = `/art/${name}.webp`;
+const small = `/art/${name}-sm.webp`;
+
+const edges = {
+  left: `linear-gradient(to right, transparent ${fadeLeft[0]}%, #000 ${fadeLeft[1]}%)`,
+  right: 'linear-gradient(to left, transparent 0%, #000 30%)',
+  top: 'linear-gradient(to bottom, transparent 0%, #000 25%)',
+  bottom: `linear-gradient(to top, transparent 0%, #000 ${fadeBottom}%)`,
+};
+const layers = fade.map((edge) => edges[edge]);
+const toMask = (list: string[]) => (list.length > 0 ? list.join(', ') : 'linear-gradient(#000, #000)');
+const mask = toMask(layers);
+const narrow = fadeNarrow ? `; --fade-narrow: ${toMask(fadeNarrow.map((edge) => edges[edge]))}` : '';
+const art = `--art: url(${full}); --art-sm: url(${small})`;
+// Most head engravings carry `hidden sm:block`: below 640px they are not
+// shown, so the small file is not worth a preload there.
+const shownNarrow = !/(^|\s)hidden(\s|$)/.test(className);
+---
+
+{eager && <link rel="preload" as="image" href={full} type="image/webp" media="(min-width: 640px)" fetchpriority="high" />}
+{eager && shownNarrow && <link rel="preload" as="image" href={small} type="image/webp" media="(max-width: 639px)" fetchpriority="high" />}
+<div class:list={['engraving', className]} style={`--fade: ${mask}; --art-pos: ${position}${narrow}`} aria-hidden="true">
+  <div class="engraving-art" data-art={full} data-art-sm={small} data-eager={eager ? '' : undefined}></div>
+  <noscript><div class="engraving-art" style={art}></div></noscript>
+</div>
+
+<script>
+  // The drawing is a CSS mask, so the browser gives no load event for it.
+  // Each engraving is fetched and decoded off screen first, then the mask is
+  // set and the art fades in (see .engraving-art in custom.css), so it never
+  // pops in half painted. Eager ones start at once (their file is preloaded in
+  // the markup); the rest start 800px before they scroll into view.
+  // Runs now (layouts without view transitions never fire astro:page-load) and
+  // on astro:page-load so it also fires after view-transition navigation.
+  function loadEngravings() {
+    const pending = document.querySelectorAll<HTMLElement>('.engraving-art[data-art]:not([data-ready]):not([data-loading])');
+    if (pending.length === 0) return;
+    const narrow = window.matchMedia('(max-width: 639px)').matches;
+    const show = (el: HTMLElement) => {
+      el.style.setProperty('--art', `url(${el.dataset.art})`);
+      el.style.setProperty('--art-sm', `url(${el.dataset.artSm})`);
+      el.setAttribute('data-ready', '');
+    };
+    const load = (el: HTMLElement) => {
+      if (el.hasAttribute('data-loading')) return;
+      el.setAttribute('data-loading', '');
+      const img = new Image();
+      img.src = (narrow ? el.dataset.artSm : el.dataset.art) ?? '';
+      const done = () => show(el);
+      if (typeof img.decode === 'function') img.decode().then(done, done);
+      else {
+        img.onload = done;
+        img.onerror = done;
+      }
+    };
+    if (!('IntersectionObserver' in window)) {
+      pending.forEach(load);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          load(entry.target as HTMLElement);
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '800px' },
+    );
+    pending.forEach((el) => {
+      // A hidden box (display: none below sm) has no rects: leave it to the
+      // observer, which only fires if it ever becomes visible.
+      if (el.hasAttribute('data-eager') && el.getClientRects().length > 0) load(el);
+      else observer.observe(el);
+    });
+  }
+  loadEngravings();
+  document.addEventListener('astro:page-load', loadEngravings);
+</script>

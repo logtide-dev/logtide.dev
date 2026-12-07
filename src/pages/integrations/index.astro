@@ -2,6 +2,7 @@
 import { ogImageUrl } from '../../og/paths';
 import { getCollection } from 'astro:content';
 import Header from '../../components/Header.astro';
+import Engraving from '../../components/art/Engraving.astro';
 import Footer from '../../components/Footer.astro';
 import SEO from '../../components/SEO.astro';
 import DifficultyBadge from '../../components/content/DifficultyBadge.astro';
@@ -85,15 +86,14 @@ const description = 'Step-by-step guides to integrate LogTide with your infrastr
     <Header />
 
     <main>
-      <section class="relative" aria-labelledby="integrations-heading">
-        <div class="pointer-events-none absolute inset-x-0 -top-16 hidden h-[640px] bg-[radial-gradient(45%_50%_at_25%_0%,hsl(var(--primary)/0.2),transparent_70%)] dark:block" aria-hidden="true"></div>
-        <div class="dot-grid pointer-events-none absolute inset-x-0 -top-16 h-[520px]" aria-hidden="true"></div>
+      <section class="relative overflow-clip sm:pb-[270px] lg:min-h-[300px] lg:pb-0 xl:min-h-[440px]" aria-labelledby="integrations-heading">
+        <Engraving name="integrations-harbour" eager class="hidden sm:block inset-x-0 bottom-0 h-[280px] opacity-60 lg:inset-x-auto lg:bottom-auto lg:right-0 lg:opacity-100 lg:top-4 lg:h-[280px] lg:w-[560px] xl:top-0 xl:h-full xl:w-[64vw] xl:max-w-[1280px]" fadeNarrow={['top', 'bottom']} fade={['left', 'bottom', 'top']} fadeBottom={16} />
         <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
           <p class="font-mono text-xs text-primary-readable">integrations</p>
-          <h1 id="integrations-heading" class="mt-4 text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
+          <h1 id="integrations-heading" class="mt-4 max-w-[700px] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
             Integration Guides
           </h1>
-          <p class="mt-6 max-w-[58ch] text-lg text-muted-foreground">
+          <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
             Step-by-step guides to integrate LogTide with your infrastructure.
             Each guide includes complete configuration examples, Docker setup, and troubleshooting tips.
           </p>
