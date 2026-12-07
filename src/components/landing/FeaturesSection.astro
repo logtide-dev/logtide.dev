@@ -1,4 +1,6 @@
 ---
+import { Icon } from 'astro-icon/components';
+
 // Bento of five capabilities in one shared-border grid. Wide and narrow cells
 // alternate (flex-basis 620px vs 380px) so rows are uneven on desktop and
 // everything stacks on a phone. Each cell has a small interaction (script at
@@ -12,13 +14,15 @@ const queries = [
   { q: '185.220.101.4', d: 'pasted IPs stay plain text' },
 ];
 
-const spans = [
-  { name: 'POST /checkout', left: 0, width: 100, ms: 412, cls: 'bg-primary' },
-  { name: 'auth.verify', left: 2, width: 14, ms: 58, cls: 'bg-info' },
-  { name: 'cart.load', left: 16, width: 22, ms: 91, cls: 'bg-info' },
-  { name: 'payment.charge', left: 40, width: 56, ms: 231, cls: 'bg-destructive' },
-  { name: 'db.query', left: 44, width: 48, ms: 198, cls: 'bg-destructive/60' },
+// Panel types from the app's dashboard builder, laid out as a small board.
+const panels = [
+  { name: 'Log volume', kind: 'bars', span: 'col-span-2' },
+  { name: 'Single stat', kind: 'stat', span: '' },
+  { name: 'Trace latency', kind: 'line', span: '' },
+  { name: 'Top N table', kind: 'rows', span: '' },
+  { name: 'Alert status', kind: 'dots', span: '' },
 ];
+const panelBars = [5, 7, 4, 8, 6, 9, 5, 7, 12, 16, 9, 6, 7, 5];
 
 const monitors = [
   { type: 'HTTP', name: 'api.solture.it/health', meta: '200 · 142ms', ok: true },
@@ -36,9 +40,9 @@ const uptime = Array.from({ length: 90 }, (_, i) => {
 
 // Values match the STORAGE_ENGINE variable in docs/storage-engines.
 const engines = [
-  { name: 'TimescaleDB', value: 'timescale', note: 'Postgres you already run' },
-  { name: 'ClickHouse', value: 'clickhouse', note: 'Columnar, for high volume' },
-  { name: 'MongoDB', value: 'mongodb', note: 'If it is already your store' },
+  { name: 'TimescaleDB', icon: 'simple-icons:timescale', value: 'timescale', note: 'Postgres you already run' },
+  { name: 'ClickHouse', icon: 'simple-icons:clickhouse', value: 'clickhouse', note: 'Columnar, for high volume' },
+  { name: 'MongoDB', icon: 'simple-icons:mongodb', value: 'mongodb', note: 'If it is already your store' },
 ];
 
 const label = 'font-mono text-xs text-primary-readable';
@@ -55,7 +59,7 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
       Find it, trace it, catch it next time.
     </h2>
     <p class="max-w-[40ch] flex-[1_1_18rem] text-muted-foreground">
-      Logs, traces, detections and uptime in one app, without stitching four tools together.
+      Search, detections, dashboards and uptime in the same app, without stitching four tools together.
     </p>
   </div>
 
@@ -136,26 +140,39 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
 
     <article class="flex min-w-0 flex-[1_1_380px] flex-col gap-7 bg-card p-7 md:p-9 dark:bg-background">
       <div>
-        <p class={label}>03 · trace</p>
+        <p class={label}>03 · dashboards</p>
         <h3 class={title}>
-          OpenTelemetry, natively.
-          <span class="font-normal text-muted-foreground">Jump from a log line to the request that produced it, span by span.</span>
+          Boards made of panels.
+          <span class="font-normal text-muted-foreground">Metrics, log volume, trace latency, detections and monitor status on one page.</span>
         </h3>
       </div>
-      <div class="mt-auto flex flex-col gap-2 font-mono text-xs">
-        {spans.map((span, i) => (
-          <div class="group flex items-center gap-3">
-            <span class="w-28 shrink-0 truncate text-foreground/85">{span.name}</span>
-            <span class="relative h-4 flex-1 rounded-[3px] bg-foreground/[0.04]">
-              <span
-                class={`grow-x absolute inset-y-0 rounded-[3px] transition-[filter] group-hover:brightness-125 ${span.cls}`}
-                style={`left: ${span.left}%; width: ${span.width}%; --i: ${i * 8}`}
-              ></span>
-            </span>
-            <span class="w-12 shrink-0 text-right text-muted-foreground tabular-nums">{span.ms}ms</span>
+      <div class="mt-auto grid grid-cols-2 gap-2" aria-hidden="true">
+        {panels.map((p) => (
+          <div class={`flex h-[76px] flex-col px-3 py-2.5 ${panel} ${p.span}`}>
+            <span class="text-[11px] text-muted-foreground">{p.name}</span>
+            {p.kind === 'bars' && (
+              <span class="mt-auto flex h-7 items-end gap-[3px]">
+                {panelBars.map((h, i) => <span class={`grow-y flex-1 rounded-[2px] ${h > 10 ? 'bg-primary' : 'bg-primary/40'}`} style={`height: ${h * 6}%; --i: ${i * 2}`}></span>)}
+              </span>
+            )}
+            {p.kind === 'stat' && <span class="mt-auto font-display text-[22px] font-bold leading-none tracking-[-0.02em]">99.94%</span>}
+            {p.kind === 'line' && (
+              <svg viewBox="0 0 100 28" preserveAspectRatio="none" class="mt-auto h-7 w-full overflow-visible text-info"><path d="M0 20 L14 19 L28 21 L42 17 L56 18 L70 6 L84 14 L100 16" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" /></svg>
+            )}
+            {p.kind === 'rows' && (
+              <span class="mt-auto flex flex-col gap-1">
+                {[100, 64, 38].map((w) => <span class="h-1.5 rounded-full bg-foreground/15" style={`width: ${w}%`}></span>)}
+              </span>
+            )}
+            {p.kind === 'dots' && (
+              <span class="mt-auto flex gap-1.5">
+                {['bg-success', 'bg-success', 'bg-warning', 'bg-success', 'bg-destructive', 'bg-success'].map((c) => <span class={`h-2.5 w-2.5 rounded-full ${c}`}></span>)}
+              </span>
+            )}
           </div>
         ))}
       </div>
+      <a href="/docs/dashboards/" class="text-sm font-medium text-primary-readable hover:underline">Dashboards guide →</a>
     </article>
 
     <article class="flex min-w-0 flex-[999_1_620px] flex-wrap gap-x-10 gap-y-7 bg-card p-7 md:p-9 dark:bg-background">
@@ -216,7 +233,7 @@ const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
               data-engine={e.value}
               class="rounded-xl border border-foreground/15 px-4 py-4 text-left transition-colors hover:border-foreground/30 aria-checked:border-primary-readable/45 aria-checked:bg-primary/[0.08]"
             >
-              <span class="block font-semibold">{e.name}</span>
+              <span class="flex items-center gap-2 font-semibold"><Icon name={e.icon} class="h-4 w-4 text-foreground/70" aria-hidden="true" />{e.name}</span>
               <span class="text-sm text-muted-foreground">{e.note}</span>
             </button>
           ))}

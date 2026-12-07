@@ -1,4 +1,4 @@
-// FAQ entries shared by /pricing/ (all of them) and the home page (a selection).
+// FAQ entries of /pricing/.
 
 export const pricingFaqs: { question: string; answer: string }[] = [
   {
@@ -55,16 +55,3 @@ export const pricingFaqs: { question: string; answer: string }[] = [
     answer: 'Per-organization SSO (OIDC) is coming soon and will be included in Pro Plus. It is not available on any plan yet.',
   },
 ];
-
-const homeQuestions = [
-  'Is there per-user pricing?',
-  'Is the SIEM really included in every plan?',
-  'What about the Free plan?',
-  'Should I self-host or use LogTide Cloud?',
-];
-
-export const homeFaqs: typeof pricingFaqs = homeQuestions.map((question) => {
-  const faq = pricingFaqs.find((f) => f.question === question);
-  if (!faq) throw new Error(`Missing pricing FAQ: ${question}`);
-  return faq;
-});

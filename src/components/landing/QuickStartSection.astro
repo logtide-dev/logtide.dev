@@ -1,5 +1,6 @@
 ---
 import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
 import Engraving from '../art/Engraving.astro';
 
 // Snippets follow the Quick Start of each SDK page under /docs/sdks/, trimmed
@@ -7,6 +8,7 @@ import Engraving from '../art/Engraving.astro';
 const tabs = [
   {
     id: 'node',
+    icon: 'simple-icons:nodedotjs',
     label: 'Node.js',
     lang: 'typescript',
     href: '/docs/sdks/nodejs/',
@@ -26,6 +28,7 @@ hub.captureLog('info', 'Order placed', {
   },
   {
     id: 'python',
+    icon: 'simple-icons:python',
     label: 'Python',
     lang: 'python',
     href: '/docs/sdks/python/',
@@ -43,6 +46,7 @@ client.error('database', 'Connection failed', Exception('Timeout'))`,
   },
   {
     id: 'go',
+    icon: 'simple-icons:go',
     label: 'Go',
     lang: 'go',
     href: '/docs/sdks/go/',
@@ -58,6 +62,7 @@ logtide.Info(ctx, "Server started", map[string]any{"port": 8080})`,
   },
   {
     id: 'ruby',
+    icon: 'simple-icons:ruby',
     label: 'Ruby',
     lang: 'ruby',
     href: '/docs/sdks/ruby/',
@@ -73,6 +78,7 @@ Logtide.info("order placed", { order_id: 42 })`,
   },
   {
     id: 'php',
+    icon: 'simple-icons:php',
     label: 'PHP',
     lang: 'php',
     href: '/docs/sdks/php/',
@@ -92,10 +98,10 @@ info('Server started', ['port' => 8080]);`,
 ];
 
 const moreSdks = [
-  { label: 'Browser', href: '/docs/sdks/browser/' },
-  { label: 'Kotlin', href: '/docs/sdks/kotlin/' },
-  { label: '.NET', href: '/docs/sdks/csharp/' },
-  { label: 'OTLP', href: '/docs/opentelemetry/' },
+  { label: 'Browser', icon: 'simple-icons:javascript', href: '/docs/sdks/browser/' },
+  { label: 'Kotlin', icon: 'simple-icons:kotlin', href: '/docs/sdks/kotlin/' },
+  { label: '.NET', icon: 'simple-icons:dotnet', href: '/docs/sdks/csharp/' },
+  { label: 'OTLP', icon: 'simple-icons:opentelemetry', href: '/docs/opentelemetry/' },
 ];
 
 const steps = [
@@ -131,7 +137,7 @@ const steps = [
          themes, matching the one-dark-pro highlighting. -->
     <figure
       id="quickstart-code"
-      class="dark m-0 min-w-0 flex-[1.3_1_30rem] self-start overflow-hidden rounded-2xl border border-foreground/15 bg-card text-foreground shadow-glow-sm"
+      class="dark m-0 min-w-0 flex-[1.3_1_30rem] self-start overflow-hidden rounded-2xl border border-foreground/15 bg-card text-foreground shadow-window-sm"
       aria-label="Sending a first log with a LogTide SDK"
       data-reveal
       style="--reveal-delay: 90ms"
@@ -146,15 +152,17 @@ const steps = [
               aria-controls={`qs-panel-${tab.id}`}
               aria-selected={i === 0 ? 'true' : 'false'}
               tabindex={i === 0 ? 0 : -1}
-              class="flex h-8 shrink-0 items-center rounded-md px-3 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-selected:bg-nav-active aria-selected:text-nav-active-foreground"
+              class="flex h-8 shrink-0 items-center gap-2 rounded-md px-3 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-selected:bg-nav-active aria-selected:text-nav-active-foreground"
             >
+              <Icon name={tab.icon} class="h-3.5 w-3.5" aria-hidden="true" />
               {tab.label}
             </button>
           ))}
         </div>
         <span class="mx-1.5 h-4 w-px shrink-0 bg-border" aria-hidden="true"></span>
         {moreSdks.map((sdk) => (
-          <a href={sdk.href} class="flex h-8 shrink-0 items-center rounded-md px-2.5 text-[13px] text-muted-foreground/80 transition-colors hover:bg-muted hover:text-foreground">
+          <a href={sdk.href} class="flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] text-muted-foreground/80 transition-colors hover:bg-muted hover:text-foreground">
+            <Icon name={sdk.icon} class="h-3.5 w-3.5" aria-hidden="true" />
             {sdk.label}
           </a>
         ))}

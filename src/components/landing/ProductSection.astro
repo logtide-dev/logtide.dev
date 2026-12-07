@@ -1,0 +1,425 @@
+---
+// The rest of the app after the logs explorer in the hero: six screens in one
+// shared-border grid, each a small mock of the real page. Wide and narrow
+// cells alternate (flex-basis 620px vs 380px) like the bento below it. The
+// server markup is the final state; the script only moves the selected span.
+
+type Span = {
+  name: string;
+  service: string;
+  depth: number;
+  left: number;
+  width: number;
+  ms: number;
+  error?: boolean;
+  attrs: [string, string][];
+};
+
+const serviceTone: Record<string, string> = {
+  'api-gateway': 'bg-primary',
+  'auth-svc': 'bg-info',
+  'cart-svc': 'bg-info',
+  'payment-svc': 'bg-warning',
+  postgres: 'bg-success',
+};
+
+const spans: Span[] = [
+  { name: 'POST /checkout', service: 'api-gateway', depth: 0, left: 0, width: 100, ms: 5212, error: true, attrs: [['http.method', 'POST'], ['http.route', '/checkout'], ['http.status_code', '502']] },
+  { name: 'auth.verify', service: 'auth-svc', depth: 1, left: 0.5, width: 3, ms: 58, attrs: [['user.id', 'usr_4821'], ['auth.method', 'session']] },
+  { name: 'cart.load', service: 'cart-svc', depth: 1, left: 3.5, width: 4, ms: 91, attrs: [['cart.items', '3'], ['cache.hit', 'true']] },
+  { name: 'payment.charge', service: 'payment-svc', depth: 1, left: 8, width: 92, ms: 5063, error: true, attrs: [['payment.provider', 'stripe'], ['charge.id', 'ch_3PqL'], ['retry.count', '3']] },
+  { name: 'SELECT ledger_entries', service: 'postgres', depth: 2, left: 8.5, width: 3, ms: 41, attrs: [['db.system', 'postgresql'], ['db.rows', '12']] },
+  { name: 'INSERT ledger_entries', service: 'postgres', depth: 2, left: 12, width: 88, ms: 5000, error: true, attrs: [['db.system', 'postgresql'], ['db.statement', 'INSERT INTO ledger_entries …'], ['exception.message', 'Connection timeout to db-primary after 5000ms']] },
+];
+const openSpan = 5;
+
+const frames = [
+  { fn: 'Pool.connect', file: 'node_modules/pg-pool/index.js:45', app: false },
+  { fn: 'LedgerRepo.write', file: 'src/ledger/repo.ts:112', app: true },
+  { fn: 'chargeOrder', file: 'src/payments/charge.ts:67', app: true },
+];
+// Occurrences per hour, with the spike of the incident at the end.
+const occurrences = [2, 1, 3, 2, 4, 2, 1, 3, 2, 2, 5, 3, 2, 4, 3, 2, 6, 4, 3, 5, 9, 31, 44, 38];
+const maxOccurrences = Math.max(...occurrences);
+
+// Request duration percentiles over one hour, in ms. The viewBox is 0..300 ×
+// 0..100 and y is flipped, so a value v sits at 100 - v / 6.
+const series = [
+  { name: 'p50', cls: 'text-success', values: [42, 44, 41, 45, 43, 46, 44, 47, 52, 61, 58, 49, 45] },
+  { name: 'p95', cls: 'text-info', values: [118, 121, 116, 124, 119, 127, 131, 138, 164, 232, 208, 151, 128] },
+  { name: 'p99', cls: 'text-primary-readable', values: [176, 182, 171, 188, 180, 194, 207, 236, 318, 512, 441, 262, 201] },
+];
+const chartPath = (values: number[]) =>
+  values.map((v, i) => `${i === 0 ? 'M' : 'L'}${((i / (values.length - 1)) * 300).toFixed(1)} ${(100 - v / 6).toFixed(1)}`).join(' ');
+const thresholdMs = 400;
+
+type Severity = 'critical' | 'high' | 'medium';
+const severityTone: Record<Severity, string> = {
+  critical: 'border-critical/30 bg-critical/15 text-critical-text',
+  high: 'border-destructive/30 bg-destructive/15 text-destructive-text',
+  medium: 'border-warning/30 bg-warning/15 text-warning-text',
+};
+const incidents: { severity: Severity; title: string; technique: string; tactic: string; status: string; detections: number }[] = [
+  { severity: 'critical', title: 'Brute-force login followed by a success', technique: 'T1110', tactic: 'Credential Access', status: 'Open', detections: 214 },
+  { severity: 'high', title: 'New admin account created outside change window', technique: 'T1136', tactic: 'Persistence', status: 'Acknowledged', detections: 3 },
+  { severity: 'medium', title: 'Outbound connection to a Tor exit node', technique: 'T1090', tactic: 'Command and Control', status: 'Acknowledged', detections: 17 },
+  { severity: 'medium', title: 'sudo used by a service account', technique: 'T1548', tactic: 'Privilege Escalation', status: 'Resolved', detections: 5 },
+];
+const tactics = [
+  ['Initial Access', 2], ['Execution', 0], ['Persistence', 3], ['Privilege Escalation', 5], ['Defense Evasion', 0], ['Credential Access', 214],
+  ['Discovery', 1], ['Lateral Movement', 0], ['Collection', 0], ['Command and Control', 17], ['Exfiltration', 0], ['Impact', 0],
+] as const;
+const tacticTone = (n: number) => (n === 0 ? 'bg-foreground/[0.05]' : n < 4 ? 'bg-primary/30' : n < 50 ? 'bg-primary/60' : 'bg-primary');
+
+const sessionEvents = [
+  { at: '00:00', kind: 'navigation', text: '/cart' },
+  { at: '00:14', kind: 'click', text: 'button#checkout' },
+  { at: '00:14', kind: 'network', text: 'POST /checkout 502' },
+  { at: '00:19', kind: 'error', text: 'PaymentError' },
+  { at: '00:26', kind: 'click', text: 'button#checkout' },
+  { at: '00:31', kind: 'navigation', text: '/support' },
+];
+const eventTone: Record<string, string> = {
+  navigation: 'bg-info',
+  click: 'bg-foreground/40',
+  network: 'bg-warning',
+  error: 'bg-destructive',
+};
+
+const channels = ['Slack #payments-oncall', 'Email oncall@solture.it', 'Webhook'];
+// The last seven days, checked against the rule before it is saved.
+const wouldFire = [0, 0, 1, 0, 0, 2, 0];
+
+const label = 'font-mono text-xs text-primary-readable';
+const title = 'mt-2.5 text-[22px] font-semibold leading-snug tracking-[-0.015em]';
+const panel = 'rounded-[10px] border border-border bg-muted/60 dark:bg-card';
+const cell = 'flex min-w-0 flex-col gap-7 bg-card p-7 md:p-9 dark:bg-background';
+const link = 'text-sm font-medium text-primary-readable hover:underline';
+---
+
+<section class="mx-auto mt-24 max-w-[77.5rem] px-4 sm:px-6 md:mt-40 lg:px-10" aria-labelledby="product-heading">
+  <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-5" data-reveal>
+    <h2 id="product-heading" class="max-w-[16ch] flex-[1_1_32rem] text-section font-bold">
+      From the alert to the line that caused it.
+    </h2>
+    <p class="max-w-[40ch] flex-[1_1_18rem] text-muted-foreground">
+      Traces, errors, metrics, sessions and security incidents share one trace id, so each screen opens on the next one.
+    </p>
+  </div>
+
+  <div id="product-tour" class="spotlight elevate mt-12 flex flex-wrap gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08]" data-reveal style="--reveal-delay: 90ms">
+    <!-- Traces -->
+    <article class={`flex-[1_1_100%] ${cell}`} data-trace-demo>
+      <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+        <div class="max-w-[52ch]">
+          <p class={label}>traces</p>
+          <h3 class={title}>
+            Read the request, span by span.
+            <span class="font-normal text-muted-foreground">Every OpenTelemetry trace as a waterfall. Pick a span to see what it carried, and the logs written while it ran.</span>
+          </h3>
+        </div>
+        <a href="/docs/opentelemetry/" class={link}>OpenTelemetry setup →</a>
+      </div>
+
+      <div class={`flex flex-wrap overflow-hidden ${panel}`}>
+        <div class="min-w-0 flex-[2_1_30rem]">
+          <div class="flex items-center gap-3 border-b border-foreground/5 px-4 py-2.5 font-mono text-xs text-muted-foreground">
+            <span class="truncate">trace 4bf92f3577b34da6a3ce929d0e0e4736</span>
+            <span class="ml-auto shrink-0">6 spans · 5.21s</span>
+          </div>
+          <div class="flex flex-col py-1.5 font-mono text-xs" role="listbox" aria-label="Spans">
+            {spans.map((span, i) => (
+              <button
+                type="button"
+                role="option"
+                aria-selected={i === openSpan ? 'true' : 'false'}
+                data-span={i}
+                class="group flex items-center gap-3 px-4 py-1.5 text-left transition-colors hover:bg-foreground/[0.03] aria-selected:bg-nav-active"
+              >
+                <span class="flex w-52 shrink-0 items-center gap-2 truncate max-sm:w-32" style={`padding-left: ${span.depth * 14}px`}>
+                  <span class={`h-1.5 w-1.5 shrink-0 rounded-full ${serviceTone[span.service]}`} aria-hidden="true"></span>
+                  <span class="truncate text-foreground/90 group-aria-selected:text-nav-active-foreground">{span.name}</span>
+                </span>
+                <span class="relative h-4 flex-1 rounded-[3px] bg-foreground/[0.04]">
+                  <span
+                    class={`grow-x absolute inset-y-0 min-w-[3px] rounded-[3px] ${span.error ? 'bg-destructive' : serviceTone[span.service]}`}
+                    style={`left: ${span.left}%; width: ${span.width}%; --i: ${i * 8}`}
+                  ></span>
+                </span>
+                <span class:list={['w-14 shrink-0 text-right tabular-nums', span.error ? 'text-destructive-text' : 'text-muted-foreground']}>
+                  {span.ms >= 1000 ? `${(span.ms / 1000).toFixed(2)}s` : `${span.ms}ms`}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="min-w-0 flex-[1_1_17rem] border-t border-foreground/5 px-4 py-3.5 md:border-l md:border-t-0" aria-live="polite">
+          <p class="text-[13px] font-medium">Span details</p>
+          <p class="mt-2.5 flex gap-3.5 border-b border-foreground/5 text-xs text-muted-foreground" aria-hidden="true">
+            <span class="pb-2">Overview</span>
+            <span class="-mb-px border-b border-primary-readable pb-2 text-foreground">Attributes</span>
+            <span class="pb-2">Events</span>
+            <span class="pb-2">Logs</span>
+          </p>
+          <p class="mt-3.5 flex items-center gap-2 font-mono text-xs">
+            <span class="truncate font-medium text-foreground" data-span-name>{spans[openSpan].name}</span>
+            <span class="ml-auto shrink-0 rounded-full border border-destructive/30 bg-destructive/15 px-2 py-px text-[11px] text-destructive-text" data-span-error hidden={!spans[openSpan].error}>Error</span>
+          </p>
+          <p class="mt-1 font-mono text-[11px] text-muted-foreground" data-span-service>{spans[openSpan].service}</p>
+          <dl class="m-0 mt-3.5 flex flex-col gap-2 font-mono text-xs" data-span-attrs>
+            {spans[openSpan].attrs.map(([k, v]) => (
+              <div>
+                <dt class="text-muted-foreground">{k}</dt>
+                <dd class="m-0 break-words text-foreground/90">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+      <script is:inline type="application/json" data-span-data set:html={JSON.stringify(spans.map((s) => ({ name: s.name, service: s.service, error: !!s.error, attrs: s.attrs })))} />
+    </article>
+
+    <!-- Errors -->
+    <article class={`flex-[1_1_380px] ${cell}`}>
+      <div>
+        <p class={label}>errors</p>
+        <h3 class={title}>
+          318 events, one issue.
+          <span class="font-normal text-muted-foreground">Exceptions grouped by fingerprint, with the stack trace, the events over time and the logs around them.</span>
+        </h3>
+      </div>
+      <div class={`mt-auto overflow-hidden ${panel}`}>
+        <div class="px-4 py-3.5">
+          <p class="flex items-center gap-2 text-[13px]">
+            <span class="truncate font-mono font-medium">TimeoutError</span>
+            <span class="ml-auto shrink-0 rounded-full border border-destructive/30 bg-destructive/15 px-2 py-px text-[11px] font-medium text-destructive-text">Open</span>
+          </p>
+          <p class="mt-1 truncate text-[13px] text-muted-foreground">Connection timeout to db-primary after 5000ms</p>
+          <div class="mt-3.5 flex h-9 items-end gap-[2px]" aria-hidden="true">
+            {occurrences.map((n, i) => (
+              <span
+                class:list={['grow-y flex-1 rounded-[2px]', i >= 21 ? 'bg-destructive' : 'bg-destructive/35']}
+                style={`height: ${Math.max(6, (n / maxOccurrences) * 100)}%; --i: ${i}`}
+              ></span>
+            ))}
+          </div>
+          <p class="mt-2 flex justify-between font-mono text-[11px] text-muted-foreground">
+            <span>318 events</span><span>first seen 14:48</span>
+          </p>
+        </div>
+        <ol class="m-0 list-none border-t border-foreground/5 p-0 font-mono text-xs">
+          {frames.map((frame) => (
+            <li class:list={['flex flex-wrap gap-x-3 border-b border-foreground/5 px-4 py-2 last:border-b-0', !frame.app && 'opacity-55']}>
+              <span class="text-foreground/90">{frame.fn}</span>
+              <span class="truncate text-muted-foreground">{frame.file}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <a href="/docs/error-handling/" class={link}>Error tracking →</a>
+    </article>
+
+    <!-- Metrics -->
+    <article class={`flex-[999_1_620px] ${cell}`}>
+      <div class="max-w-[52ch]">
+        <p class={label}>metrics</p>
+        <h3 class={title}>
+          Metrics with an alert line on them.
+          <span class="font-normal text-muted-foreground">OTLP metrics next to the logs and traces of the same service. Put a threshold on any query and it becomes an alert rule.</span>
+        </h3>
+      </div>
+      <div class={`mt-auto ${panel}`}>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-foreground/5 px-4 py-2.5 font-mono text-xs">
+          <span class="truncate text-foreground/90">http.server.request.duration</span>
+          <span class="text-muted-foreground">service = payment-svc</span>
+          <span class="ml-auto flex gap-3">
+            {series.map((s) => (
+              <span class="flex items-center gap-1.5 text-muted-foreground">
+                <span class={`h-0.5 w-3 rounded-full bg-current ${s.cls}`} aria-hidden="true"></span>{s.name}
+                <span class="tabular-nums text-foreground/90">{s.values[s.values.length - 1]}ms</span>
+              </span>
+            ))}
+          </span>
+        </div>
+        <div class="relative px-4 pb-3 pt-4">
+          <svg viewBox="0 0 300 100" preserveAspectRatio="none" class="block h-40 w-full overflow-visible" role="img" aria-label="Request duration percentiles over the last hour, with p99 crossing the 400 ms alert threshold">
+            {[25, 50, 75].map((y) => <line x1="0" x2="300" y1={y} y2={y} class="stroke-foreground/[0.06]" vector-effect="non-scaling-stroke" />)}
+            <line x1="0" x2="300" y1={100 - thresholdMs / 6} y2={100 - thresholdMs / 6} class="stroke-destructive" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" />
+            {series.map((s) => (
+              <path d={chartPath(s.values)} fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" vector-effect="non-scaling-stroke" class={s.cls} />
+            ))}
+          </svg>
+          <span class="absolute right-4 rounded-[5px] bg-destructive/15 px-1.5 py-px font-mono text-[11px] text-destructive-text" style={`top: calc(1rem + ${(100 - thresholdMs / 6) * 1.6}px - 1.4rem)`}>
+            alert · p99 above {thresholdMs} ms
+          </span>
+          <p class="mt-2 flex justify-between font-mono text-[11px] text-muted-foreground"><span>14:00</span><span>14:30</span><span>15:00</span></p>
+        </div>
+      </div>
+      <a href="/docs/metrics/" class={link}>Metrics guide →</a>
+    </article>
+
+    <!-- Security -->
+    <article class={`flex-[999_1_620px] ${cell}`}>
+      <div class="max-w-[52ch]">
+        <p class={label}>security</p>
+        <h3 class={title}>
+          Detections become incidents.
+          <span class="font-normal text-muted-foreground">Sigma matches are grouped into incidents, mapped to MITRE ATT&amp;CK and worked from open to resolved, with the matching logs attached.</span>
+        </h3>
+      </div>
+      <div class="mt-auto flex flex-col gap-2.5">
+        <div class={`overflow-hidden ${panel}`}>
+          {incidents.map((incident) => (
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-foreground/5 px-4 py-2.5 text-[13px] last:border-b-0">
+              <span class={`w-[4.25rem] shrink-0 rounded-full border px-2 py-px text-center text-[11px] font-medium capitalize ${severityTone[incident.severity]}`}>{incident.severity}</span>
+              <span class="min-w-0 flex-[1_1_14rem] truncate">{incident.title}</span>
+              <span class="shrink-0 rounded-[5px] border border-border px-1.5 py-px font-mono text-[11px] text-muted-foreground" title={incident.tactic}>{incident.technique}</span>
+              <span class="w-20 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted-foreground">{incident.detections} hits</span>
+              <span class:list={['w-24 shrink-0 text-right text-xs', incident.status === 'Resolved' ? 'text-success-text' : incident.status === 'Open' ? 'text-destructive-text' : 'text-warning-text']}>{incident.status}</span>
+            </div>
+          ))}
+        </div>
+        <div class="rounded-[10px] border border-border px-4 py-3">
+          <p class="flex justify-between font-mono text-[11px] text-muted-foreground"><span>MITRE ATT&amp;CK · last 7 days</span><span>12 tactics</span></p>
+          <div class="mt-2.5 grid grid-cols-6 gap-1 sm:grid-cols-12">
+            {tactics.map(([name, n], i) => (
+              <span class={`pop-in h-6 origin-bottom rounded-[3px] ${tacticTone(n)}`} style={`--i: ${i * 3}`} title={`${name}: ${n} detections`}></span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <a href="/docs/incidents/" class={link}>Incidents guide →</a>
+    </article>
+
+    <!-- Sessions -->
+    <article class={`flex-[1_1_380px] ${cell}`}>
+      <div>
+        <p class={label}>sessions</p>
+        <h3 class={title}>
+          What the user did before it broke.
+          <span class="font-normal text-muted-foreground">Navigation, clicks, network calls and errors of one browser session, in order, with its logs one click away.</span>
+        </h3>
+      </div>
+      <div class={`mt-auto px-4 py-3.5 ${panel}`}>
+        <p class="flex justify-between gap-3 font-mono text-[11px] text-muted-foreground">
+          <span class="truncate">session 8c1f…e27a</span><span class="shrink-0">6 events · 1 error</span>
+        </p>
+        <ol class="relative m-0 mt-3.5 flex list-none flex-col gap-2.5 p-0 font-mono text-xs before:absolute before:bottom-1.5 before:left-[3px] before:top-1.5 before:w-px before:bg-foreground/10">
+          {sessionEvents.map((event, i) => (
+            <li class="fade-up relative flex items-center gap-3" style={`--i: ${i * 6}`}>
+              <span class={`relative h-[7px] w-[7px] shrink-0 rounded-full ${eventTone[event.kind]}`} aria-hidden="true"></span>
+              <span class="w-10 shrink-0 tabular-nums text-muted-foreground">{event.at}</span>
+              <span class="w-[4.5rem] shrink-0 text-muted-foreground">{event.kind}</span>
+              <span class:list={['min-w-0 truncate', event.kind === 'error' ? 'text-destructive-text' : 'text-foreground/90']}>{event.text}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <a href="/docs/sdks/browser/" class={link}>Browser SDK →</a>
+    </article>
+
+    <!-- Alerts -->
+    <article class={`flex-[1_1_100%] flex-wrap !flex-row items-center gap-x-10 ${cell}`}>
+      <div class="flex-[1_1_20rem]">
+        <p class={label}>alerts</p>
+        <h3 class={title}>
+          Know how loud a rule is before you save it.
+          <span class="font-normal text-muted-foreground">Threshold, rate-of-change and metric alerts. Preview a rule on your own history, then route it to the channel that owns the service.</span>
+        </h3>
+        <a href="/docs/notification-routing/" class={`mt-5 inline-block ${link}`}>Notification routing →</a>
+      </div>
+      <div class="flex min-w-0 flex-[1.6_1_30rem] flex-wrap gap-2.5">
+        <div class={`min-w-0 flex-[1.2_1_17rem] px-4 py-3.5 font-mono text-xs ${panel}`}>
+          <p class="font-sans text-[13px] font-medium text-foreground">Payment errors <span class="ml-1.5 rounded-[5px] bg-nav-active px-1.5 py-px font-mono text-[11px] font-normal text-nav-active-foreground">Threshold</span></p>
+          <dl class="m-0 mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+            <dt class="text-muted-foreground">Service</dt><dd class="m-0 truncate text-foreground/90">payment-svc</dd>
+            <dt class="text-muted-foreground">Log levels</dt><dd class="m-0 truncate text-foreground/90">error, critical</dd>
+            <dt class="text-muted-foreground">Threshold</dt><dd class="m-0 truncate text-foreground/90">50 logs</dd>
+            <dt class="text-muted-foreground">Time window</dt><dd class="m-0 truncate text-foreground/90">5 minutes</dd>
+          </dl>
+          <p class="mt-3.5 font-sans text-[12px] text-muted-foreground">Will notify</p>
+          <div class="mt-1.5 flex flex-wrap gap-1.5">
+            {channels.map((channel) => (
+              <span class="rounded-[5px] border border-border px-1.5 py-0.5 font-sans text-[12px] text-muted-foreground">{channel}</span>
+            ))}
+          </div>
+        </div>
+        <div class="min-w-0 flex-[1_1_14rem] rounded-[10px] border border-border px-4 py-3.5">
+          <p class="flex justify-between gap-3 text-[13px]">
+            <span class="text-muted-foreground">Alert preview</span>
+            <span class="whitespace-nowrap font-medium">3 triggers in 7 days</span>
+          </p>
+          <div class="mt-3 flex h-12 items-end gap-1.5" aria-hidden="true">
+            {wouldFire.map((n, i) => (
+              <span class="flex h-full flex-1 flex-col justify-end gap-1">
+                {Array.from({ length: n }, () => <span class="pop-in h-3 origin-bottom rounded-[2px] bg-warning" style={`--i: ${i * 6}`}></span>)}
+                <span class="h-px bg-foreground/15"></span>
+              </span>
+            ))}
+          </div>
+          <p class="mt-2 flex justify-between font-mono text-[11px] text-muted-foreground"><span>7d ago</span><span>today</span></p>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<script>
+  type SpanData = { name: string; service: string; error: boolean; attrs: [string, string][] };
+
+  function setupTraceDemo(root: HTMLElement) {
+    const source = root.querySelector('[data-span-data]');
+    const name = root.querySelector<HTMLElement>('[data-span-name]');
+    const service = root.querySelector<HTMLElement>('[data-span-service]');
+    const error = root.querySelector<HTMLElement>('[data-span-error]');
+    const attrs = root.querySelector<HTMLElement>('[data-span-attrs]');
+    const options = [...root.querySelectorAll<HTMLButtonElement>('[data-span]')];
+    if (!source || !name || !service || !error || !attrs) return;
+    const data: SpanData[] = JSON.parse(source.textContent ?? '[]');
+
+    const select = (i: number) => {
+      const span = data[i];
+      if (!span) return;
+      options.forEach((o, j) => o.setAttribute('aria-selected', String(j === i)));
+      name.textContent = span.name;
+      service.textContent = span.service;
+      error.hidden = !span.error;
+      attrs.replaceChildren(
+        ...span.attrs.map(([k, v]) => {
+          const row = document.createElement('div');
+          const dt = document.createElement('dt');
+          dt.className = 'text-muted-foreground';
+          dt.textContent = k;
+          const dd = document.createElement('dd');
+          dd.className = 'm-0 break-words text-foreground/90';
+          dd.textContent = v;
+          row.append(dt, dd);
+          return row;
+        }),
+      );
+    };
+
+    options.forEach((option, i) => {
+      option.addEventListener('click', () => select(i));
+      option.addEventListener('keydown', (event) => {
+        const dir = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+        if (!dir) return;
+        event.preventDefault();
+        const next = (i + dir + options.length) % options.length;
+        select(next);
+        options[next].focus();
+      });
+    });
+  }
+
+  function setupProduct() {
+    const tour = document.getElementById('product-tour');
+    if (!tour || tour.dataset.bound) return;
+    tour.dataset.bound = 'true';
+    tour.querySelectorAll<HTMLElement>('[data-trace-demo]').forEach(setupTraceDemo);
+  }
+
+  setupProduct();
+  document.addEventListener('astro:after-swap', setupProduct);
+</script>

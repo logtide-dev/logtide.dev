@@ -110,9 +110,10 @@ export default {
         // Tinted to the neutral hue, not pure black.
         panel: '0 1px 2px hsl(240 24% 8% / 0.04), 0 12px 32px -12px hsl(240 24% 8% / 0.10)',
         'panel-lg': '0 1px 2px hsl(240 24% 8% / 0.05), 0 28px 64px -24px hsl(240 24% 8% / 0.18)',
-        // Violet glow behind the product window and code panels (dark theme).
-        glow: '0 40px 140px -50px hsl(262 83% 58% / 0.6), 0 0 0 6px hsl(0 0% 100% / 0.02)',
-        'glow-sm': '0 30px 100px -50px hsl(262 83% 58% / 0.5)',
+        // Product window and code panels: a neutral contact shadow that sits
+        // the panel on the page (and over an engraving) with no coloured halo.
+        window: '0 1px 0 hsl(0 0% 100% / 0.06) inset, 0 24px 48px -24px hsl(240 30% 2% / 0.7), 0 48px 96px -48px hsl(240 30% 2% / 0.6)',
+        'window-sm': '0 1px 0 hsl(0 0% 100% / 0.06) inset, 0 20px 40px -24px hsl(240 30% 2% / 0.6)',
       },
     },
   },

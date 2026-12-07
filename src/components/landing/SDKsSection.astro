@@ -1,19 +1,21 @@
 ---
+import { Icon } from 'astro-icon/components';
+
 // Twelve cells so the 2/3/4-column grids never leave an orphan tile. Every
 // tile links to a real docs page.
 const stack = [
-  { name: 'Node.js', href: '/docs/sdks/nodejs/', hint: '@logtide/core' },
-  { name: 'Browser', href: '/docs/sdks/browser/', hint: '@logtide/browser' },
-  { name: 'Python', href: '/docs/sdks/python/', hint: 'pip install' },
-  { name: 'Go', href: '/docs/sdks/go/', hint: 'go get' },
-  { name: 'Ruby', href: '/docs/sdks/ruby/', hint: 'gem install' },
-  { name: 'PHP', href: '/docs/sdks/php/', hint: 'composer' },
-  { name: 'Java / Kotlin', href: '/docs/sdks/kotlin/', hint: 'gradle' },
-  { name: '.NET', href: '/docs/sdks/csharp/', hint: 'dotnet add' },
-  { name: 'OpenTelemetry', href: '/docs/opentelemetry/', hint: 'OTLP native' },
-  { name: 'Vector', href: '/docs/vector/', hint: 'sink config' },
-  { name: 'Syslog', href: '/docs/syslog/', hint: 'rsyslog' },
-  { name: 'HTTP API', href: '/docs/no-sdk-setup/', hint: 'plain cURL' },
+  { name: 'Node.js', icon: 'simple-icons:nodedotjs', href: '/docs/sdks/nodejs/', hint: '@logtide/core' },
+  { name: 'Browser', icon: 'simple-icons:javascript', href: '/docs/sdks/browser/', hint: '@logtide/browser' },
+  { name: 'Python', icon: 'simple-icons:python', href: '/docs/sdks/python/', hint: 'pip install' },
+  { name: 'Go', icon: 'simple-icons:go', href: '/docs/sdks/go/', hint: 'go get' },
+  { name: 'Ruby', icon: 'simple-icons:ruby', href: '/docs/sdks/ruby/', hint: 'gem install' },
+  { name: 'PHP', icon: 'simple-icons:php', href: '/docs/sdks/php/', hint: 'composer' },
+  { name: 'Java / Kotlin', icon: 'simple-icons:kotlin', href: '/docs/sdks/kotlin/', hint: 'gradle' },
+  { name: '.NET', icon: 'simple-icons:dotnet', href: '/docs/sdks/csharp/', hint: 'dotnet add' },
+  { name: 'OpenTelemetry', icon: 'simple-icons:opentelemetry', href: '/docs/opentelemetry/', hint: 'OTLP native' },
+  { name: 'Vector', icon: 'lucide:workflow', href: '/docs/vector/', hint: 'sink config' },
+  { name: 'Syslog', icon: 'lucide:scroll-text', href: '/docs/syslog/', hint: 'rsyslog' },
+  { name: 'HTTP API', icon: 'simple-icons:curl', href: '/docs/no-sdk-setup/', hint: 'plain cURL' },
 ];
 ---
 
@@ -40,7 +42,8 @@ const stack = [
           href={item.href}
           class="group relative flex flex-col gap-1.5 bg-card px-5 py-6 transition-colors hover:bg-muted/60 dark:bg-background dark:hover:bg-card"
         >
-          <span class="fade-up font-medium transition-colors group-hover:text-primary-readable" style={`--i: ${i * 3}`}>{item.name}</span>
+          <Icon name={item.icon} class="fade-up mb-2 h-6 w-6 text-foreground/70 transition-colors group-hover:text-primary-readable" style={`--i: ${i * 3}`} aria-hidden="true" />
+          <span class="fade-up font-medium transition-colors group-hover:text-primary-readable" style={`--i: ${i * 3 + 1}`}>{item.name}</span>
           <span class="fade-up font-mono text-xs text-muted-foreground" style={`--i: ${i * 3 + 2}`}>{item.hint}</span>
           <span
             class="absolute right-4 top-6 -translate-x-1 text-primary-readable opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"

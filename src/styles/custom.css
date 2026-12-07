@@ -365,10 +365,6 @@ html {
     }
   }
 
-  .glow-line {
-    background: linear-gradient(90deg, transparent, hsl(var(--primary-readable)), transparent);
-  }
-
   /* Featured panel (Pro plan, Cloud option): violet wash from the top edge in
      the dark theme, plain card in the light one. */
   .panel-featured {
