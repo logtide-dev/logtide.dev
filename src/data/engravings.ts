@@ -1,5 +1,5 @@
 export const ENGRAVINGS = {
-  'home-lighthouse': { width: 1600, height: 1063 },
+  'home-lighthouse': { width: 1600, height: 795 },
   'home-islands': { width: 1600, height: 604 },
   'home-moonset': { width: 1600, height: 795 },
   'pricing-merchant-ship': { width: 1600, height: 795 },
