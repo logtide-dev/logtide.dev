@@ -91,45 +91,29 @@ const facts = [
       </h1>
     </div>
 
-    <div class="mt-9 flex flex-wrap items-end justify-between gap-x-16 gap-y-8" data-reveal style="--reveal-delay: 80ms">
-      <p class="max-w-[56ch] flex-[1_1_28rem] text-lg text-muted-foreground md:text-xl">
-        Open-source log management, traces and metrics with a built-in SIEM: Sigma rules, incidents and
-        uptime in one app. Run it on your servers or in our EU cloud. No Elasticsearch cluster to babysit.
+    <div class="mt-8 max-w-[46rem]" data-reveal style="--reveal-delay: 80ms">
+      <p class="max-w-[34rem] text-lg text-muted-foreground md:text-xl">
+        Open-source log management, traces and metrics with a built-in SIEM. Run it on your servers
+        or in our EU cloud.
       </p>
 
-      <div class="flex min-w-0 flex-col gap-3">
-        <div class="flex flex-wrap gap-2.5">
-          <a
-            href="https://app.logtide.dev/register"
-            class="btn-primary inline-flex h-12 flex-1 items-center justify-center gap-2.5 whitespace-nowrap sm:flex-none rounded-[10px] bg-primary px-5 font-medium text-primary-foreground"
-          >
-            Start free on EU cloud
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </a>
-          <a
-            href="/docs/"
-            class="btn-ghost inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap sm:flex-none rounded-[10px] bg-background border border-foreground/15 px-5 font-medium"
-          >
-            Read the docs
-          </a>
-        </div>
-        <div class="flex flex-wrap gap-2.5">
-        <div class="flex h-11 min-w-0 max-w-full flex-[1_1_14rem] items-center gap-3 rounded-[10px] border border-border bg-card pl-3.5 pr-1.5 font-mono text-[13px]">
-          <span class="text-primary-readable" aria-hidden="true">$</span>
-          <code class="truncate text-foreground/85">docker compose up -d</code>
-          <button
-            type="button"
-            class="js-copy ml-auto grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            data-copy="docker compose up -d"
-            aria-label="Copy command"
-          >
-            <svg class="copy-icon h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
-            <svg class="check-icon hidden h-4 w-4 text-success-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
-          </button>
-        </div>
+      <div class="mt-8 flex flex-wrap gap-2.5">
+        <a
+          href="https://app.logtide.dev/register"
+          class="btn-primary inline-flex h-12 flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-[10px] bg-primary px-5 font-medium text-primary-foreground sm:flex-none"
+        >
+          Start free on EU cloud
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+        <a
+          href="/docs/"
+          class="btn-ghost inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] border border-foreground/15 bg-background px-5 font-medium sm:flex-none"
+        >
+          Read the docs
+        </a>
         <button
           type="button"
-          class="js-copy flex h-11 flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-[10px] sm:flex-none border border-border bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground/30"
+          class="js-copy btn-ghost flex h-12 flex-1 items-center justify-center gap-3 whitespace-nowrap rounded-[10px] border border-foreground/15 bg-background pl-3 pr-4 font-medium sm:flex-none"
           data-copy={agentPrompt}
           aria-label="Copy a setup prompt for your coding agent"
           title="Copies a prompt to paste into your coding agent"
@@ -143,8 +127,14 @@ const facts = [
           <svg class="copy-icon h-4 w-4 text-muted-foreground" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
           <svg class="check-icon hidden h-4 w-4 text-success-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
         </button>
-        </div>
       </div>
+
+      <p class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        <svg class="h-4 w-4 text-primary-readable" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+        Free plan, no credit card
+        <span aria-hidden="true">·</span>
+        <a href="/docs/deployment/" class="underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground">or self-host with Docker Compose</a>
+      </p>
     </div>
 
     <!-- Lighthouse: a band between the hero text and the product window below lg,
