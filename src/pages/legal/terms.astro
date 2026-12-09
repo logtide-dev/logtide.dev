@@ -12,7 +12,7 @@ const breadcrumbs = [
 <ContentPage title={title} description={description} breadcrumbs={breadcrumbs}>
   <p class="font-mono text-xs text-primary-readable">legal</p>
   <h1 class="mt-4">Terms of Service</h1>
-  <p class="font-mono text-xs text-muted-foreground">Last updated: October 2026</p>
+  <p class="font-mono text-xs text-muted-foreground">Last updated: December 2026</p>
 
 
   <div class="prose-content">
@@ -129,6 +129,7 @@ const breadcrumbs = [
     <h3>14.1 Billing and Renewal</h3>
     <ul>
       <li>Paid plans are billed in advance, monthly or annually, as you choose at checkout</li>
+      <li>All prices and charges are in euro (EUR). Annual billing is priced at ten months of the monthly price</li>
       <li>Subscriptions renew automatically for the same period until cancelled</li>
       <li>Payments are processed by Stripe Payments Europe, Ltd. (Ireland). We do not store your full card details</li>
     </ul>
@@ -164,6 +165,25 @@ const breadcrumbs = [
     <h3>14.8 Price Changes</h3>
     <p>
       We may change prices with at least 30 days' notice by email. The change applies from your next renewal, and you can cancel before then.
+    </p>
+    <h3>14.9 Free Trial</h3>
+    <ul>
+      <li>New customers may start a 14-day trial of the Pro plan. A payment card is required to start the trial</li>
+      <li>Unless you cancel before the trial ends, the trial converts into a paid Pro subscription and your card is charged the Pro price shown at checkout, for the billing period you chose</li>
+      <li>You can cancel at any time during the trial from the Stripe Customer Portal, and you will not be charged</li>
+      <li>A trial is available once per customer and once per payment card. We may cancel a trial started with a card that was already used for another trial</li>
+      <li>Add-ons (section 14.10) are not available during a trial</li>
+    </ul>
+    <h3>14.10 Add-ons</h3>
+    <ul>
+      <li>Paid plans can be extended with add-ons, such as additional monthly data volume (GB packs) and extended retention. Add-ons are priced as shown in your billing settings</li>
+      <li>Add-ons are billed together with your subscription, on the same invoice and renewal date, in the same billing period as your plan</li>
+      <li>When you add or increase an add-on during a billing period, you are charged a prorated amount for the rest of that period. When you reduce or remove one, the unused portion is credited on your next invoice</li>
+      <li>When the subscription ends, its add-ons end with it</li>
+    </ul>
+    <h3>14.11 Inactive Free Organizations</h3>
+    <p>
+      If no member of a Free-plan organization has signed in for 60 days, we send a notice by email at least 7 days before pausing it. While an organization is paused, data ingestion and uptime checks are stopped. Your data is kept for the retention of the Free plan, and you can still sign in and read it. A member signing in resumes the organization automatically. Organizations on a paid plan are not paused for inactivity.
     </p>
 
     <h2 id="withdrawal">15. Right of Withdrawal for EU Consumers</h2>
