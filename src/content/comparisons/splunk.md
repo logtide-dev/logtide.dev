@@ -4,7 +4,7 @@ description: "Compare LogTide and Splunk for log management. Open-source vs ente
 competitor: "Splunk"
 competitorUrl: "https://www.splunk.com"
 competitorPricing: "Quote-based (no public per-GB list price)"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 migrationDoc: "/docs/migration/splunk/"
 highlights:
   - "No per-GB licensing"
@@ -30,7 +30,7 @@ keywords:
   - "Splunk Enterprise alternative"
 faqs:
   - question: "How much can I save by switching from Splunk to LogTide?"
-    answer: "Splunk publishes no list price (its pricing page directs you to sales, checked November 2026). What you can compare is the structure: Splunk licenses by ingest volume or workload plus add-ons such as Enterprise Security, while self-hosted LogTide has no license fee and costs only infrastructure and the time to run it, and LogTide Cloud has plans from $0 with no overage fees. Get a Splunk quote for your volume and compare it with your own LogTide infrastructure estimate."
+    answer: "Splunk publishes no list price (its pricing page directs you to sales, checked November 2026). What you can compare is the structure: Splunk licenses by ingest volume or workload plus add-ons such as Enterprise Security, while self-hosted LogTide has no license fee and costs only infrastructure and the time to run it, and LogTide Cloud has plans from €0 with no overage fees. Get a Splunk quote for your volume and compare it with your own LogTide infrastructure estimate."
   - question: "Can I use my existing Sigma detection rules in LogTide instead of rewriting SPL?"
     answer: "Yes. LogTide uses Sigma as its native detection rule format, giving you access to 2,000+ community rules from SigmaHQ out of the box. This contrasts with Splunk, which requires proprietary SPL queries and a separate Splunk Enterprise Security license. Any Sigma rules your team already owns are fully portable to LogTide."
   - question: "How do I migrate log collection from Splunk Universal Forwarders to LogTide?"
@@ -52,7 +52,7 @@ Splunk does not publish a per-GB list price. Its [pricing page](https://www.splu
 | License | Quote-based, depends on ingest or workload model | Free (AGPLv3) |
 | SIEM | Enterprise Security is a separate product (ask for it in the quote) | Included (Sigma rules, incidents, MITRE ATT&CK mapping) |
 | Users | Depends on contract | Unlimited |
-| Infrastructure | Cloud: included in the subscription. Enterprise: you run it | You run it, or use LogTide Cloud (from $0) |
+| Infrastructure | Cloud: included in the subscription. Enterprise: you run it | You run it, or use LogTide Cloud (from €0) |
 
 **Method:** ask Splunk for a quote at your daily ingest volume, including Enterprise Security if you need a SIEM, and add the cost of the people who run it. Then estimate LogTide as servers plus disks plus the time to operate them. For a worked example with verified list prices on another vendor, see [LogTide vs Datadog](/vs/datadog/); for the cloud providers, see the [cloud logging pricing overview](/cloud-logging-pricing/). For compliance-driven on-prem deployments, read [on-premise log management for EU compliance](/blog/on-premise-log-management-eu-compliance/).
 
@@ -64,7 +64,7 @@ Splunk does not publish a per-GB list price. Its [pricing page](https://www.splu
 | Infrastructure (50 GB/day) | ~$300-600/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| LogTide Cloud (EU) | Free $0, Pro $29/month, Pro Plus $99/month; no overage fees |
+| LogTide Cloud (EU) | Free €0, Pro €30/month, Pro Plus €100/month; no overage fees |
 
 ## Feature Comparison
 

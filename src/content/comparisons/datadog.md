@@ -4,7 +4,7 @@ description: "LogTide vs Datadog for logs: open-source, self-hosted or EU cloud,
 competitor: "Datadog"
 competitorUrl: "https://www.datadoghq.com"
 competitorPricing: "$0.10/GB ingest + $1.70 per million events indexed"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 migrationDoc: "/docs/migration/datadog/"
 highlights:
   - "Flat infrastructure cost"
@@ -31,7 +31,7 @@ keywords:
   - "log management pricing"
 faqs:
   - question: "Is there a free, open-source alternative to Datadog logs?"
-    answer: "Yes. LogTide is open-source and free to self-host, with a hosted EU cloud from $0. You run it on your own infrastructure with unlimited users, instead of paying Datadog's per-GB ingestion plus per-event indexing fees."
+    answer: "Yes. LogTide is open-source and free to self-host, with a hosted EU cloud from €0. You run it on your own infrastructure with unlimited users, instead of paying Datadog's per-GB ingestion plus per-event indexing fees."
   - question: "How much cheaper is LogTide than Datadog?"
     answer: "It depends on volume. Datadog list prices (checked November 2026) are $0.10/GB ingested plus $1.70 per million events indexed with 15-day retention, billed annually. In the worked example on this page (100 GB/day, all indexed), that is about $2,850/month, versus an assumed $200-400/month of infrastructure for self-hosting LogTide, before counting the time your team spends operating it. Below roughly 10 GB/day the gap is small."
   - question: "How do I migrate from Datadog to LogTide?"
@@ -75,7 +75,7 @@ LogTide is free, open-source software. You pay for infrastructure. The numbers b
 | Storage (2 TB SSD) | ~$50-100/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| LogTide Cloud (alternative) | Pro $29/month for 100 GB, Pro Plus $99/month for 400 GB, no overage fees (see [pricing](/pricing/)) |
+| LogTide Cloud (alternative) | Pro €30/month for 100 GB, Pro Plus €100/month for 400 GB, no overage fees (see [pricing](/pricing/)) |
 
 **Same 100 GB/day scenario:**
 - Infrastructure: ~$200-400/month
@@ -123,7 +123,7 @@ On these assumptions the infrastructure line is roughly one tenth of the Datadog
 
 **No vendor lock-in.** LogTide is AGPLv3 open-source. You can inspect, modify, and extend the code. Your data lives in TimescaleDB, ClickHouse or MongoDB (your choice) that you control.
 
-**Unlimited users.** LogTide has no per-seat limits or paid roles, so your entire engineering, security, and support teams can have access.
+**Unlimited users.** LogTide has no per-seat pricing or paid roles. Self-hosted has no user limit, and on Cloud the paid plans have unlimited members (Free includes 3), so your entire engineering, security, and support teams can have access.
 
 ## When to Choose Datadog
 

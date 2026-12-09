@@ -5,7 +5,7 @@ competitor: "Graylog"
 competitorUrl: "https://graylog.org/"
 brandIcon: "simple-icons:graylog"
 competitorPricing: "Open (free, SSPL) / Enterprise from $15,000/year"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 highlights:
   - "Simpler setup (Docker Compose)"
   - "Built-in SIEM with Sigma rules"
@@ -31,7 +31,7 @@ keywords:
   - "self-hosted log management"
 faqs:
   - question: "Is LogTide cheaper to run than Graylog?"
-    answer: "Both have a free self-hosted edition, but the infrastructure differs. Graylog requires Elasticsearch (3 nodes), MongoDB, and a JVM-based server, which in typical sizing totals 30-60 GB of RAM. LogTide runs from one Docker Compose file with no Elasticsearch cluster and no JVM. For a 50 GB/day workload, LogTide infrastructure costs around $250/month versus ~$700/month for Graylog Open, and if you need SIEM, Graylog Security starts at $18,000/year (about $1,500/month) on top of the infrastructure. LogTide Cloud is also available, with plans from $0."
+    answer: "Both have a free self-hosted edition, but the infrastructure differs. Graylog requires Elasticsearch (3 nodes), MongoDB, and a JVM-based server, which in typical sizing totals 30-60 GB of RAM. LogTide runs from one Docker Compose file with no Elasticsearch cluster and no JVM. For a 50 GB/day workload, LogTide infrastructure costs around $250/month versus ~$700/month for Graylog Open, and if you need SIEM, Graylog Security starts at $18,000/year (about $1,500/month) on top of the infrastructure. LogTide Cloud is also available, with plans from €0."
   - question: "Does LogTide include SIEM features that Graylog locks behind a paid tier?"
     answer: "Yes. Sigma detection rules, MITRE ATT&CK mapping, and incident management are locked behind the paid Graylog Security tier (from $18,000/year, Graylog pricing page, checked November 2026). LogTide includes all of these capabilities in its free, open-source AGPLv3 release with no feature gating."
   - question: "How do I migrate from Graylog to LogTide?"
@@ -81,7 +81,7 @@ LogTide has no Elasticsearch cluster and no JVM server: one Docker Compose file 
 
 ## Cost Comparison
 
-Both offer free self-hosted options, but operational costs differ due to infrastructure requirements and feature gating. LogTide Cloud is a hosted alternative with plans from $0.
+Both offer free self-hosted options, but operational costs differ due to infrastructure requirements and feature gating. LogTide Cloud is a hosted alternative with plans from €0.
 
 ### Graylog Pricing
 
@@ -112,7 +112,7 @@ To get SIEM features, you need Graylog Security at $1,500+/month, bringing the t
 | Storage (1 TB SSD) | ~$50-80/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| LogTide Cloud (EU) | Free $0, Pro $29/month, Pro Plus $99/month; no overage fees |
+| LogTide Cloud (EU) | Free €0, Pro €30/month, Pro Plus €100/month; no overage fees |
 
 **Same 50 GB/day scenario (self-hosted):**
 

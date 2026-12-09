@@ -5,7 +5,7 @@ competitor: "Google Cloud Logging"
 competitorUrl: "https://cloud.google.com/logging"
 brandIcon: "simple-icons:googlecloud"
 competitorPricing: "$0.50/GiB after 50 GiB free tier"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 highlights:
   - "No per-GiB ingestion fees"
   - "Full data ownership"
@@ -71,7 +71,7 @@ Google Cloud Logging offers a 50 GiB/month free tier per project, but costs scal
 | Persistent disk (2 TB SSD) | ~$170/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| LogTide Cloud (alternative) | Free plan 10 GB/month; Pro $29/month for 100 GB, no overage fees (see [pricing](/pricing/)) |
+| LogTide Cloud (alternative) | Free plan 10 GB/month; Pro €30/month for 100 GB, no overage fees (see [pricing](/pricing/)) |
 
 **Same 100 GiB/day scenario on GCP infrastructure:**
 - Compute + storage: ~$450/month

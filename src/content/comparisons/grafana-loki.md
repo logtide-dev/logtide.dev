@@ -4,7 +4,7 @@ description: "Compare LogTide and Grafana Loki for log management. Built-in aler
 competitor: "Grafana Loki"
 competitorUrl: "https://grafana.com/oss/loki/"
 competitorPricing: "Open-source (+ Grafana Cloud plans)"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 migrationDoc: "/docs/migration/loki/"
 highlights:
   - "Built-in alerting & UI"

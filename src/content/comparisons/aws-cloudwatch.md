@@ -5,7 +5,7 @@ competitor: "AWS CloudWatch"
 competitorUrl: "https://aws.amazon.com/cloudwatch/"
 brandIcon: "simple-icons:amazonwebservices"
 competitorPricing: "$0.50/GB ingestion + $0.03/GB/month storage"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 migrationDoc: "/docs/migration/"
 highlights:
   - "Flat infrastructure cost"
@@ -72,7 +72,7 @@ AWS CloudWatch pricing scales linearly with volume. Rates below are for US East 
 | EBS storage (1 TB gp3) | ~$80/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| LogTide Cloud (alternative) | Free plan 10 GB/month; Pro $29/month for 100 GB, no overage fees (see [pricing](/pricing/)) |
+| LogTide Cloud (alternative) | Free plan 10 GB/month; Pro €30/month for 100 GB, no overage fees (see [pricing](/pricing/)) |
 
 **Same 50 GB/day scenario on AWS infrastructure:**
 - EC2 + storage: ~$330/month

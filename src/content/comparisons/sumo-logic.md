@@ -4,7 +4,7 @@ description: "Compare LogTide and Sumo Logic for log management. Self-hosted vs 
 competitor: "Sumo Logic"
 competitorUrl: "https://www.sumologic.com/"
 competitorPricing: "Contact sales (no public per-GB price)"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 highlights:
   - "No per-GB license"
   - "Self-hosted or EU cloud"
@@ -31,7 +31,7 @@ keywords:
   - "Sumo Logic pricing alternative"
 faqs:
   - question: "How much cheaper is LogTide compared to Sumo Logic?"
-    answer: "Sumo Logic does not publish an Essentials per-GB price (its pricing page says contact sales, checked November 2026). Get a quote for your daily volume, add Cloud SIEM and retention, and compare it with your own estimate of LogTide infrastructure (servers, disks and the time to run them) or with a LogTide Cloud plan (from $0, no overage fees). LogTide has no per-GB license fee."
+    answer: "Sumo Logic does not publish an Essentials per-GB price (its pricing page says contact sales, checked November 2026). Get a quote for your daily volume, add Cloud SIEM and retention, and compare it with your own estimate of LogTide infrastructure (servers, disks and the time to run them) or with a LogTide Cloud plan (from €0, no overage fees). LogTide has no per-GB license fee."
   - question: "Does LogTide enforce daily data caps like Sumo Logic does?"
     answer: "No. Sumo Logic enforces daily ingestion limits tied to your plan, and exceeding them triggers overage charges or throttling, which can cause you to lose logs during incidents, exactly when you need them most. Self-hosted LogTide has no artificial ingestion caps and processes as much data as your infrastructure can handle; LogTide Cloud has a monthly quota with no overage fees."
   - question: "How do I migrate from Sumo Logic to LogTide?"
@@ -52,7 +52,7 @@ Sumo Logic does not publish per-GB log prices. Its [pricing page](https://www.su
 
 | Item | Sumo Logic | LogTide |
 |------|------------|---------|
-| License | Quote-based, annual commitment for Essentials | Free (AGPLv3), or LogTide Cloud from $0 |
+| License | Quote-based, annual commitment for Essentials | Free (AGPLv3), or LogTide Cloud from €0 |
 | Cloud SIEM | Separate licensing | Included |
 | Extended retention | Additional fees, ask in the quote | Storage-bound, no per-GB fee |
 | Users | Depends on plan | Unlimited |
@@ -70,7 +70,7 @@ LogTide is free, open-source software. Self-hosted, you pay only for infrastruct
 | Storage (1 TB SSD) | ~$50-80/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| LogTide Cloud (EU) | Free $0, Pro $29/month, Pro Plus $99/month; no overage fees |
+| LogTide Cloud (EU) | Free €0, Pro €30/month, Pro Plus €100/month; no overage fees |
 
 **50 GB/day (estimate):**
 

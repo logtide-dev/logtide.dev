@@ -4,7 +4,7 @@ description: "Compare LogTide and SigNoz for log management. Both open-source, b
 competitor: "SigNoz"
 competitorUrl: "https://signoz.io"
 competitorPricing: "Open-source (+ cloud plans)"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 migrationDoc: "/docs/migration/signoz/"
 highlights:
   - "Built-in SIEM & Sigma rules"

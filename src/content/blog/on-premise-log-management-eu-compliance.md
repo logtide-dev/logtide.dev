@@ -111,7 +111,7 @@ The compliance angle makes per-GB worse: retention and volume are linked, so a l
 
 With self-hosting, the cost is servers, storage and the engineering time to run them. It scales with disk and CPU, which you can forecast, and not with how chatty a service was last Tuesday. The trade-off is real: you need someone to patch, back up and capacity-plan it.
 
-If you would rather not operate it, the next best option is a hosted plan with a fixed quota and no overage billing. [LogTide Cloud](/pricing/) works that way (Free 10 GB/month, Pro $29/month for 100 GB, Pro Plus $99/month for 400 GB, unlimited users, ingestion pauses at the quota instead of billing extra), but be clear about what it is: a hosted service, not on-prem. If strict local storage is the requirement, self-host.
+If you would rather not operate it, the next best option is a hosted plan with a fixed quota and no overage billing. [LogTide Cloud](/pricing/) works that way (Free 10 GB/month, Pro €30/month for 100 GB, Pro Plus €100/month for 400 GB, 3 team members on Free and unlimited on paid plans, ingestion pauses at the quota instead of billing extra), but be clear about what it is: a hosted service, not on-prem. If strict local storage is the requirement, self-host.
 
 ## Comparing on-prem options
 

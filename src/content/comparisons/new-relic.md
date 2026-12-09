@@ -5,7 +5,7 @@ competitor: "New Relic"
 competitorUrl: "https://newrelic.com/"
 brandIcon: "simple-icons:newrelic"
 competitorPricing: "Free tier (100 GB/month) then $0.40/GB ingestion"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 highlights:
   - "Self-hosted or EU cloud"
   - "Built-in SIEM included"
@@ -31,9 +31,9 @@ keywords:
   - "New Relic pricing alternative"
 faqs:
   - question: "Is LogTide cheaper than New Relic for logs?"
-    answer: "New Relic includes 100 GB/month free, then charges about $0.40/GB ingested ($0.60/GB with Data Plus). Prices are from newrelic.com/pricing, checked November 2026. In the 50 GB/day example on this page New Relic comes to about $966/month for data and five users, against an estimated $200-300/month of infrastructure for LogTide, before engineering time. The gap widens at higher volume because you pay for infrastructure rather than per-GB ingestion and seats. LogTide Cloud has one monthly quota with no overage fees or seat charges, from $0."
+    answer: "New Relic includes 100 GB/month free, then charges about $0.40/GB ingested ($0.60/GB with Data Plus). Prices are from newrelic.com/pricing, checked November 2026. In the 50 GB/day example on this page New Relic comes to about $966/month for data and five users, against an estimated $200-300/month of infrastructure for LogTide, before engineering time. The gap widens at higher volume because you pay for infrastructure rather than per-GB ingestion and seats. LogTide Cloud has one monthly quota with no overage fees or seat charges, from €0."
   - question: "Does LogTide have per-user pricing like New Relic?"
-    answer: "No. Self-hosted LogTide is free and LogTide Cloud has plans from $0; both have unlimited users. There are no full-platform or core-user seat charges, a frequent source of surprise costs on New Relic."
+    answer: "No. Self-hosted LogTide is free with no user limit, and LogTide Cloud has plans from €0 (Free includes 3 team members, Pro and Pro Plus have unlimited members). Neither has per-user pricing. There are no full-platform or core-user seat charges, a frequent source of surprise costs on New Relic."
   - question: "Can LogTide replace New Relic's log security features?"
     answer: "Yes for logs. LogTide ships built-in SIEM with Sigma detection rules and MITRE ATT&CK mapping at no extra cost. New Relic remains broader for APM and full-stack observability beyond log management."
   - question: "How hard is it to switch from New Relic to LogTide?"
@@ -84,7 +84,7 @@ LogTide is free, open-source software. Self-hosted, you pay only for infrastruct
 | Storage (1 TB SSD) | ~$50-80/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| LogTide Cloud (EU) | Free $0, Pro $29/month, Pro Plus $99/month; no overage fees |
+| LogTide Cloud (EU) | Free €0, Pro €30/month, Pro Plus €100/month; no overage fees |
 
 **Same 50 GB/day scenario:**
 
@@ -120,7 +120,7 @@ Difference: ~$28,400/year on the same assumptions.
 | Self-hosted option | No | Yes (or EU cloud) |
 | Open source | No (proprietary) | AGPLv3 |
 | Custom dashboards | Yes (extensive) | Yes |
-| Per-user pricing | Yes ($49-349/user/month) | No (unlimited) |
+| Per-user pricing | Yes ($49-349/user/month) | No |
 | Data retention (default) | Depends on plan, see New Relic docs | Limited only by your disk (self-hosted); 7 to 90 days (Cloud) |
 | Multi-org support | Yes (sub-accounts) | Yes (organizations/projects) |
 
@@ -142,7 +142,7 @@ Difference: ~$28,400/year on the same assumptions.
 
 **Cost at scale.** Once you exceed the 100 GB/month free tier, New Relic's per-GB pricing adds up quickly. LogTide's self-hosted model replaces per-GB and per-seat fees with infrastructure cost, as the examples above show. The more logs you generate, the bigger the gap.
 
-**No per-user fees.** New Relic's per-user pricing ($49-349/user/month) discourages broad access. Organizations often limit who can access the platform, creating knowledge silos. LogTide has unlimited users (self-hosted and Cloud), so your entire engineering, security, DevOps, and support teams can access logs without cost concerns.
+**No per-user fees.** New Relic's per-user pricing ($49-349/user/month) discourages broad access. Organizations often limit who can access the platform, creating knowledge silos. LogTide has no per-user pricing: self-hosted has no user limit, and on Cloud the paid plans have unlimited members (Free includes 3), so your entire engineering, security, DevOps, and support teams can access logs without cost concerns.
 
 **Data location.** Self-hosted, your logs stay on your infrastructure. LogTide Cloud is hosted in the EU (OVH, Strasbourg). Either way you decide where the data lives; compliance still depends on how you run it.
 

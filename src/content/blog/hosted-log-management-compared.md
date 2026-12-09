@@ -55,7 +55,7 @@ That puts it between two other options. The logging built into your cloud (Cloud
 | [New Relic](https://newrelic.com/pricing) | 100 GB/month | $0.40/GB beyond the free 100 GB, $0.60/GB with Data Plus | 30 days by default for logs, 120 with Data Plus | EU data center, +$0.05/GB | 1 full user free, $10 for the first paid one, then $99 each (Standard); basic users free |
 | [Axiom](https://axiom.co/pricing) | 500 GB/month loaded, 25 GB stored, 30 days | $25/month, includes 1 TB loaded, 100 GB compressed storage, 100 GB-hours of query compute | Configurable, billed on compressed storage | EU Central 1 (AWS) | No per-seat price listed |
 | [Papertrail](https://www.papertrail.com/plans/) | Free trial only | Starts at $5/GB per month | Plan setting, typically 1 day to 1 month, plus 1 year of archives | Region of default storage not documented | Unlimited on the current offering |
-| [LogTide Cloud](/pricing/) | 10 GB/month, 7 days | $29/month for 100 GB, $99/month for 400 GB, combined across logs, traces and metrics | 30 days on Pro, 90 on Pro Plus | OVH, Strasbourg, France | Unlimited |
+| [LogTide Cloud](/pricing/) | 10 GB/month, 7 days | €30/month for 100 GB, €100/month for 400 GB (prices in EUR, excluding VAT), combined across logs, traces and metrics | 30 days on Pro, 90 on Pro Plus | OVH, Strasbourg, France | 3 on Free, unlimited on paid plans |
 
 ## What it costs at 100 GB and 400 GB a month
 
@@ -66,12 +66,12 @@ To compare like with like, we assumed logs only, about 30 days of searchable ret
 | Better Stack (Europe) | $15 | $60 | Ingestion plus 30 days of stored volume. US region: $23 and $92 |
 | Axiom | From $25 | From $25 | Both volumes fit in the included 1 TB. Query compute over 100 GB-hours, compressed storage over 100 GB and any EU edge add-on are extra |
 | New Relic (EU) | $0 to $5 | $145 | 100 GB is inside the free tier; check whether the EU charge applies to it. 400 GB: 300 GB at $0.45 plus a $10 user |
-| LogTide Cloud | $29 | $99 | Fixed price. The 400 GB plan keeps 90 days, not 30. Annual billing: $24 and $79 |
+| LogTide Cloud | €30 | €100 | Fixed price, in EUR. The 400 GB plan keeps 90 days, not 30. Annual billing: €300 and €1,000 a year (two months free) |
 | Grafana Cloud (Pro) | About $42 to $44 | About $177 to $179 | $19 fee plus processing and writing above the included 50 GB. The range depends on how the included volume applies to processing |
 | Datadog | $180 | $720 | Only 15 days of retention, at the annual rate, assuming 1 KB per event. On demand: $265 and $1,060 |
 | Papertrail | About $500 | About $2,000 | At the listed starting rate. Larger plans may be priced differently, so ask for a quote |
 
-Three things stand out. The spread is huge: more than 30 times between the lowest and highest list price at the same volume. The cheapest services are not the big names. And the price per GB says little until you know what the vendor counts as a GB.
+Every price in the table is in the vendor's own currency: dollars for the others, euros for LogTide Cloud, so the LogTide row is not a like-for-like subtraction against the rest. Three things stand out. The spread is huge: more than 30 times between the lowest and highest list price at the same volume. The cheapest services are not the big names. And the price per GB says little until you know what the vendor counts as a GB.
 
 ## Five things that change the bill
 
@@ -109,7 +109,7 @@ A region tells you where logs sit. It does not settle everything an auditor will
 
 **Papertrail** remains one of the fastest ways to go from syslog to a live tail. It is expensive per GB, so it works best at small volumes where the bill stays small anyway. See [LogTide vs Papertrail](/vs/papertrail/).
 
-**LogTide Cloud** is for teams that want a fixed monthly number, unlimited users, and detection in the same product: Sigma rules, incidents and MITRE ATT&CK mapping are in every plan, including Free. The same open-source core can be self-hosted if you later want to bring it in-house. The honest limits: it is a younger product with a smaller ecosystem than most of this table, retention above 90 days and volume above 400 GB need a custom plan, per-organization SSO is not available yet, and the quota pause described above is a real trade-off.
+**LogTide Cloud** is for teams that want a fixed monthly number, no per-seat pricing, and detection in the same product: Sigma rules, incidents and MITRE ATT&CK mapping are in every plan, including Free. The same open-source core can be self-hosted if you later want to bring it in-house. The honest limits: it is a younger product with a smaller ecosystem than most of this table, retention above 180 days and volume far above 400 GB need a custom plan (extra GB packs and extended retention are paid add-ons), per-organization SSO is not available yet, and the quota pause described above is a real trade-off.
 
 ## How to test before you commit
 

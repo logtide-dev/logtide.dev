@@ -5,7 +5,7 @@ competitor: "Azure Monitor"
 competitorUrl: "https://azure.microsoft.com/en-us/products/monitor"
 brandIcon: "simple-icons:microsoftazure"
 competitorPricing: "$2.30/GB ingestion (Log Analytics)"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 highlights:
   - "Flat infrastructure cost"
   - "No per-GB ingestion fees"
@@ -74,7 +74,7 @@ With Sentinel SIEM added:
 | Managed disk (1 TB Premium SSD) | ~$120/month |
 | SIEM features | Included |
 | Users | Unlimited |
-| LogTide Cloud (alternative) | Free plan 10 GB/month; Pro $29/month for 100 GB, no overage fees (see [pricing](/pricing/)) |
+| LogTide Cloud (alternative) | Free plan 10 GB/month; Pro €30/month for 100 GB, no overage fees (see [pricing](/pricing/)) |
 
 **Same 50 GB/day scenario on Azure infrastructure:**
 - VM + storage: ~$400/month

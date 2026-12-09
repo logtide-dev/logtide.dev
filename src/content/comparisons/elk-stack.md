@@ -4,7 +4,7 @@ description: "Compare LogTide and ELK Stack (Elasticsearch, Logstash, Kibana). F
 competitor: "ELK Stack"
 competitorUrl: "https://www.elastic.co/elastic-stack"
 competitorPricing: "Open-source + paid features"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 migrationDoc: "/docs/migration/elk/"
 highlights:
   - "One compose file vs 3+ components"

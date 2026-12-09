@@ -4,7 +4,7 @@ description: "Compare LogTide and SolarWinds Papertrail: self-hosted vs SaaS, pr
 competitor: "Papertrail"
 competitorUrl: "https://www.papertrail.com/"
 competitorPricing: "See Papertrail pricing page (30-day trial)"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 highlights:
   - "Self-hosted or EU cloud"
   - "Retention limited only by your disk"
@@ -67,13 +67,13 @@ LogTide is free, open-source software. Self-hosted, you pay only for infrastruct
 | SIEM features | Included |
 | Users | Unlimited |
 | Searchable retention | Self-hosted: limited only by your disk |
-| LogTide Cloud (EU) | Free $0 (10 GB, 7-day), Pro $29/month (100 GB, 30-day), Pro Plus $99/month (400 GB, 90-day); no overage fees |
+| LogTide Cloud (EU) | Free €0 (10 GB, 7-day), Pro €30/month (100 GB, 30-day), Pro Plus €100/month (400 GB, 90-day); no overage fees |
 
 **Same 5 GB/day scenario:**
 
 - Infrastructure: ~$100-150/month
 - Searchable retention: **months, not days** when self-hosted, all queryable live
-- On LogTide Cloud, 150 GB/month fits Pro Plus at $99/month ($79 billed annually) with 90-day retention
+- On LogTide Cloud, 150 GB/month fits Pro Plus at €100/month (€1,000 billed annually) with 90-day retention
 - Compare with your Papertrail quote; the retention difference matters as much as the price
 
 The gap tends to widen with volume, because per-GB SaaS pricing grows with ingest while LogTide's infrastructure cost grows roughly with storage.

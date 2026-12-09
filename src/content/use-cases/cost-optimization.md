@@ -29,9 +29,9 @@ keywords:
   - "open source SIEM"
 faqs:
   - question: "How does LogTide reduce log management costs?"
-    answer: "Self-hosted LogTide has no per-GB or per-user fees: you pay only for the servers and disks you run it on. LogTide Cloud has a fixed monthly price instead: Pro is $29/month for 100 GB (about $0.29/GB) with no overage fees. How much you save depends on your volume and on what you spend on servers and operations."
+    answer: "Self-hosted LogTide has no per-GB or per-user fees: you pay only for the servers and disks you run it on. LogTide Cloud has a fixed monthly price instead: Pro is €30/month for 100 GB (about €0.30/GB) with no overage fees. How much you save depends on your volume and on what you spend on servers and operations."
   - question: "What does LogTide Cloud cost compared with per-GB pricing?"
-    answer: "Free is $0 for 10 GB per month with 7-day retention. Pro is $29/month for 100 GB with 30-day retention, and Pro Plus is $99/month for 400 GB with 90-day retention. The quota is combined across logs, traces and metrics, there are no overage fees, and detection and SIEM are included on every plan. Above 400 GB there is a custom plan, or you can self-host."
+    answer: "Free is €0 for 10 GB per month with 7-day retention. Pro is €30/month for 100 GB with 30-day retention, and Pro Plus is €100/month for 400 GB with 90-day retention. The quota is combined across logs, traces and metrics, there are no overage fees, and detection and SIEM are included on every plan. Above 400 GB there is a custom plan, or you can self-host."
   - question: "Does switching to LogTide mean losing SIEM or alerting features?"
     answer: "No. LogTide includes Sigma detection rules, MITRE ATT&CK mapping, alerting and incident management on every plan and when self-hosted, with no add-on to buy."
   - question: "How long does it take to migrate from Datadog or Splunk to LogTide?"
@@ -92,11 +92,11 @@ The same code runs in both options.
 
 | Plan | Price | Quota | Retention |
 |------|-------|-------|-----------|
-| Free | $0 | 10 GB/month | 7 days |
-| Pro | $29/month ($24 billed annually) | 100 GB | 30 days |
-| Pro Plus | $99/month ($79 billed annually) | 400 GB | 90 days |
+| Free | €0 | 10 GB/month | 7 days |
+| Pro | €30/month (€300 billed annually) | 100 GB | 30 days |
+| Pro Plus | €100/month (€1,000 billed annually) | 400 GB | 90 days |
 
-The quota is combined across logs, traces and metrics. There are no overage fees, users are unlimited, and detection and SIEM are included on every plan. Above 400 GB, ask for a custom plan or self-host.
+The quota is combined across logs, traces and metrics. There are no overage fees, Free includes 3 team members and the paid plans have unlimited members, and detection and SIEM are included on every plan. Above 400 GB, ask for a custom plan or self-host.
 
 ### What You Get With LogTide
 

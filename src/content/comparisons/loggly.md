@@ -4,7 +4,7 @@ description: "Compare LogTide and SolarWinds Loggly: self-hosted or EU cloud, da
 competitor: "Loggly"
 competitorUrl: "https://www.loggly.com/"
 competitorPricing: "Free tier (200 MB/day) then from $79/month (annual)"
-logtidePricing: "Free self-hosted, or from $0 on LogTide Cloud"
+logtidePricing: "Free self-hosted, or from €0 on LogTide Cloud"
 highlights:
   - "Self-hosted or EU cloud"
   - "No daily volume caps"
@@ -32,7 +32,7 @@ faqs:
   - question: "What is the best self-hosted alternative to Loggly?"
     answer: "LogTide covers Loggly's core feature set (JSON ingestion, full-text and field search, dashboards, alerting) as open source you can self-host or use on LogTide Cloud (EU-hosted), and adds a built-in SIEM with Sigma rules. Loggly is SaaS-only, so teams with data-residency requirements or growing volume caps often move to a self-hosted or EU-hosted platform."
   - question: "Is LogTide cheaper than Loggly?"
-    answer: "Beyond the free tier, usually yes. Loggly's Standard plan is $79/month billed annually for 1 GB/day with 15-day retention (Loggly pricing page, checked November 2026), and higher plans raise the volume and retention. A LogTide instance handling several GB/day runs on infrastructure costing $100-200/month with months of searchable retention and unlimited users. LogTide Cloud starts at a free plan (10 GB/month, 7-day retention); Pro is $29/month for 100 GB with 30-day retention."
+    answer: "Beyond the free tier, usually yes. Loggly's Standard plan is $79/month billed annually for 1 GB/day with 15-day retention (Loggly pricing page, checked November 2026), and higher plans raise the volume and retention. A LogTide instance handling several GB/day runs on infrastructure costing $100-200/month with months of searchable retention and unlimited users. LogTide Cloud starts at a free plan (10 GB/month, 7-day retention); Pro is €30/month for 100 GB with 30-day retention."
   - question: "What does Loggly do better than LogTide?"
     answer: "Loggly is fully managed, no servers to run, with mature agentless ingestion (syslog and HTTP from anywhere), automated parsing for dozens of common formats, and polished derived-field tooling. Small teams under a few hundred MB/day who don't want to operate anything get real value from its free and entry tiers."
   - question: "How do I migrate from Loggly to LogTide?"
@@ -74,9 +74,9 @@ LogTide is free, open-source software. Self-hosted, you pay only for infrastruct
 | SIEM features | Included |
 | Users | Unlimited |
 | Retention | Self-hosted: limited only by your disk |
-| LogTide Cloud (EU) | Free $0 (10 GB, 7-day), Pro $29/month (100 GB, 30-day), Pro Plus $99/month (400 GB, 90-day); no overage fees |
+| LogTide Cloud (EU) | Free €0 (10 GB, 7-day), Pro €30/month (100 GB, 30-day), Pro Plus €100/month (400 GB, 90-day); no overage fees |
 
-**Same 5 GB/day scenario:** ~$100-180/month of self-hosted infrastructure, with **months of searchable retention** and no daily cap to throttle you mid-incident. On LogTide Cloud, 150 GB/month fits Pro Plus at $99/month ($79 billed annually) with 90-day retention.
+**Same 5 GB/day scenario:** ~$100-180/month of self-hosted infrastructure, with **months of searchable retention** and no daily cap to throttle you mid-incident. On LogTide Cloud, 150 GB/month fits Pro Plus at €100/month (€1,000 billed annually) with 90-day retention.
 
 ## Feature Comparison
 
