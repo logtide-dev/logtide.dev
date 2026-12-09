@@ -49,7 +49,7 @@ export const pricingFaqs: { question: string; answer: string }[] = [
   {
     question: 'What happens to inactive Free organizations?',
     answer:
-      'A Free organization with no member sign-in for 60 days is paused. We email you 7 days before it happens. Your data is kept under the plan retention, and signing in resumes the organization.',
+      'A Free organization with no member sign-in for 60 days is paused. We email you 7 days before it happens. Paused means data ingestion and uptime checks stop, while your existing data stays available under the plan retention. Any member signing in resumes the organization. Organizations on a paid plan, or with an active grant, are never paused.',
   },
   {
     question: 'Can I cancel at any time?',

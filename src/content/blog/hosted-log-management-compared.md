@@ -37,7 +37,7 @@ If you search for hosted logs, most results are lists of twenty tools with a par
 
 We sell one of the seven, [LogTide Cloud](/pricing/), so read this with that in mind. It is not the cheapest option in the table below, and we say where the others are a better fit.
 
-All prices are public list prices in USD, excluding tax, taken from each vendor's pricing page in November 2026. They change often, so check the linked pages before you sign anything.
+Prices are public list prices in each vendor's own currency (US dollars, except LogTide Cloud in euro), excluding tax, taken from each vendor's pricing page in November 2026. They change often, so check the linked pages before you sign anything.
 
 ## What you are actually buying
 

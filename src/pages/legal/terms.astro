@@ -173,6 +173,7 @@ const breadcrumbs = [
       <li>You can cancel at any time during the trial from the Stripe Customer Portal, and you will not be charged</li>
       <li>A trial is available once per customer and once per payment card. We may cancel a trial started with a card that was already used for another trial</li>
       <li>Add-ons (section 14.10) are not available during a trial</li>
+      <li>If you cancel the trial, or the card cannot be charged when the trial converts, the organization continues on the Free plan and section 14.4 applies to its data retention</li>
     </ul>
     <h3>14.10 Add-ons</h3>
     <ul>
@@ -183,7 +184,7 @@ const breadcrumbs = [
     </ul>
     <h3>14.11 Inactive Free Organizations</h3>
     <p>
-      If no member of a Free-plan organization has signed in for 60 days, we send a notice by email at least 7 days before pausing it. While an organization is paused, data ingestion and uptime checks are stopped. Your data is kept for the retention of the Free plan, and you can still sign in and read it. A member signing in resumes the organization automatically. Organizations on a paid plan are not paused for inactivity.
+      If no member of a Free-plan organization has signed in for 60 days, we send a notice by email at least 7 days before pausing it. While an organization is paused, data ingestion and uptime checks are stopped. Existing data is kept under the retention of the Free plan, and you can still sign in and read it. A member signing in resumes the organization automatically. Organizations on a paid plan, or with an active plan grant, are not paused.
     </p>
 
     <h2 id="withdrawal">15. Right of Withdrawal for EU Consumers</h2>
@@ -191,13 +192,14 @@ const breadcrumbs = [
       The Service is available to both businesses and consumers. If you are a consumer in the EU (a person acting outside any trade, business or profession), you have a 14-day right to withdraw from a distance contract without giving a reason, starting from the day the contract is concluded.
     </p>
     <p>
-      The Service is digital and starts as soon as you pay. To purchase a paid plan you must expressly confirm the following at checkout, by ticking the box in Stripe Checkout:
+      The Service is digital and starts as soon as you pay or, for a trial, as soon as the trial begins. To purchase a paid plan you must expressly confirm the following at checkout, by ticking the box in Stripe Checkout:
     </p>
     <blockquote>
       I agree to the Terms of Service and request that the service starts immediately. I acknowledge that I lose my right of withdrawal once the service has started.
     </blockquote>
     <ul>
-      <li>A purchase requires this express request. The service starts at the moment of payment, and the 14-day right of withdrawal is therefore lost once the service has started, as provided by the EU Consumer Rights Directive (2011/83/EU)</li>
+      <li>A purchase requires this express request. The service starts at the moment of payment or, for a trial, when the trial begins, and the 14-day right of withdrawal is therefore lost once the service has started, as provided by the EU Consumer Rights Directive (2011/83/EU)</li>
+      <li>For a trial, the express request and acknowledgement above are given at checkout when the trial is started</li>
       <li>Questions about your purchase can be sent to <a href="mailto:legal@logtide.dev">legal@logtide.dev</a></li>
       <li>This section does not limit any mandatory consumer rights you have under the law of your country</li>
     </ul>
