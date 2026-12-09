@@ -130,12 +130,17 @@ export const customPlan = {
   ],
 };
 
+/** GB pack facts shared by the plans page and the comparison calculator. */
+export const addons = {
+  gbPack: { gb: 50, datapointsMillions: 100, monthly: 15, max: 20 },
+};
+
 /** Paid add-ons, billed with the subscription on Pro and Pro Plus. */
 export const addOns = [
   {
     name: 'GB pack',
     description: '50 GB more data and 100 million more metric datapoints per month. Add up to 20 packs.',
-    monthly: 15,
+    monthly: addons.gbPack.monthly,
     annualTotal: 150,
     unit: 'per pack',
   },

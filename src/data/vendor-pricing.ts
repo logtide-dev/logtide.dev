@@ -9,7 +9,7 @@
 // model takes the cheapest one, and what it leaves out is in `caveat`, so the
 // estimate errs in the vendor's favour.
 
-import { plans } from './pricing-plans';
+import { plans, addons, formatEur } from './pricing-plans';
 
 export const PRICES_VERIFIED = 'December 2026';
 
@@ -26,7 +26,8 @@ export type Slider = {
 export type Line = { label: string; amount: number; note: string };
 export type Estimate = { total: number; lines: Line[] };
 export type Values = Record<string, number>;
-type Volume = { logs: number; traces: number; metrics: number };
+/** Metric datapoints are left out when a vendor has no metrics count to convert. */
+type Volume = { logs: number; traces: number; metrics: number; datapointsMillions?: number };
 
 export type Vendor = {
   id: string;
@@ -57,6 +58,9 @@ const GB_PER_MILLION_RECORDS = 1; // about 1 KB per span or log record
 const GB_PER_MILLION_POINTS = 0.1; // about 0.1 KB per metric data point
 const GB_PER_APM_HOST = 25; // about 10 spans a second per traced host
 const GB_PER_1K_SERIES = 4.32; // one point a minute for a month, 0.1 KB each
+// Grafana counts active series, LogTide counts datapoints. One sample per
+// series every 60 seconds: 1,000 series x 43,200 minutes a month = 43.2 million.
+const MILLION_DATAPOINTS_PER_1K_SERIES = 43.2;
 
 export const vendors: Vendor[] = [
   {
@@ -101,7 +105,12 @@ export const vendors: Vendor[] = [
         { label: 'Users', amount: over(v.team, 3) * 8, note: `${v.team} users × $8, 3 included` },
       ]);
     },
-    volume: (v) => ({ logs: v.logs, traces: v.traces, metrics: v.series * GB_PER_1K_SERIES }),
+    volume: (v) => ({
+      logs: v.logs,
+      traces: v.traces,
+      metrics: v.series * GB_PER_1K_SERIES,
+      datapointsMillions: v.series * MILLION_DATAPOINTS_PER_1K_SERIES,
+    }),
     caveat:
       'Grafana Cloud Pro, pay as you go: $19 platform fee, $6.50 per 1k active series past 10k, logs and traces at $0.05 per GB processed plus $0.40 per GB written past 50 GB each, $8 per active user past three. Retention beyond 30 days is not modelled. 1k active series count as 4.32 GB a month for LogTide.',
   },
@@ -146,6 +155,7 @@ export const vendors: Vendor[] = [
       logs: v.logs * GB_PER_MILLION_RECORDS,
       traces: v.spans * GB_PER_MILLION_RECORDS,
       metrics: v.points * GB_PER_MILLION_POINTS,
+      datapointsMillions: v.points,
     }),
     caveat:
       'Dash0 bills per item, ingestion plus storage at its default retention: $0.60 per million spans or log records (30 days), $0.20 per million metric data points (13 months). For LogTide a span or log record counts as 1 KB and a metric data point as 0.1 KB; your ratio depends on attribute sizes.',
@@ -166,7 +176,7 @@ export const vendors: Vendor[] = [
         { label: 'Included usage', amount: -Math.min(49, usage), note: '$49 of usage comes with the base fee' },
       ]);
     },
-    volume: (v) => ({ logs: v.logs, traces: v.traces, metrics: v.samples * GB_PER_MILLION_POINTS }),
+    volume: (v) => ({ logs: v.logs, traces: v.traces, metrics: v.samples * GB_PER_MILLION_POINTS, datapointsMillions: v.samples }),
     caveat:
       'SigNoz Cloud Teams at its default retention: $49 a month with $49 of usage included, logs and traces at $0.30 per GB kept 15 days, metrics at $0.10 per million samples kept one month. Thirty days of logs and traces cost $0.40 per GB and are not modelled.',
   },
@@ -215,36 +225,86 @@ export const vendors: Vendor[] = [
 
 export const defaults = (vendor: Vendor): Values => Object.fromEntries(vendor.sliders.map((s) => [s.key, s.value]));
 
-// LogTide Cloud: fixed plans on one combined quota, no overage, no seats.
+// LogTide Cloud: fixed plans on one combined GB quota and a datapoint cap, no
+// overage, no seats. Amounts here are EUR; vendor amounts are USD.
 const tiers = plans.map((plan) => ({
   name: plan.name,
   monthly: plan.monthly,
   quotaGb: plan.quotaGb,
+  datapointsMillions: plan.datapointsMillions,
   retention: `${plan.retentionDays}-day retention`,
 }));
-export const LARGEST_QUOTA_GB = tiers[tiers.length - 1].quotaGb;
+const topTier = tiers[tiers.length - 1];
+const pack = addons.gbPack;
+export const LARGEST_QUOTA_GB = topTier.quotaGb;
+/** What the largest plan holds with the most GB packs it allows. */
+export const MAX_QUOTA_GB = topTier.quotaGb + pack.max * pack.gb;
+export const MAX_DATAPOINTS_MILLIONS = topTier.datapointsMillions + pack.max * pack.datapointsMillions;
 
-export type LogtideEstimate = Estimate & { plan: string | null; totalGb: number };
+export type LogtideEstimate = Estimate & { plan: string | null; totalGb: number; datapointsMillions?: number; packs: number };
 
-/** The smallest LogTide Cloud plan whose quota holds the workload, or no plan when none does. */
+/**
+ * The smallest LogTide Cloud plan whose GB quota and datapoint cap hold the
+ * workload. Past the largest plan, GB packs (50 GB and 100 M datapoints each,
+ * up to the maximum) are added to it; past that there is no plan.
+ */
 export function priceLogtide(volume: Volume): LogtideEstimate {
   const totalGb = Math.round(volume.logs + volume.traces + volume.metrics);
-  const tier = tiers.find((t) => totalGb <= t.quotaGb);
-  if (!tier) return { plan: null, total: 0, totalGb, lines: [] };
+  const points = volume.datapointsMillions;
+  const fits = (quotaGb: number, cap: number) => totalGb <= quotaGb && (points === undefined || points <= cap);
+
+  let tier = tiers.find((t) => fits(t.quotaGb, t.datapointsMillions));
+  let packs = 0;
+  if (!tier) {
+    packs = Math.max(
+      Math.ceil((totalGb - topTier.quotaGb) / pack.gb),
+      points === undefined ? 0 : Math.ceil((points - topTier.datapointsMillions) / pack.datapointsMillions),
+    );
+    if (packs > pack.max) return { plan: null, total: 0, totalGb, datapointsMillions: points, packs: 0, lines: [] };
+    tier = topTier;
+  }
+
+  const quotaGb = tier.quotaGb + packs * pack.gb;
+  const cap = tier.datapointsMillions + packs * pack.datapointsMillions;
+  const lines: Line[] = [
+    { label: `${tier.name} plan`, amount: tier.monthly, note: packs > 0 ? `${tier.quotaGb} GB, ${tier.retention}` : `${totalGb} of ${tier.quotaGb} GB used, ${tier.retention}` },
+  ];
+  if (packs > 0) {
+    lines.push({
+      label: 'GB packs',
+      amount: packs * pack.monthly,
+      note: `${packs} ${packs === 1 ? 'pack' : 'packs'} × ${formatEur(pack.monthly)}, ${pack.gb} GB and ${pack.datapointsMillions} M datapoints each`,
+    });
+    lines.push({ label: 'Data', amount: 0, note: `${totalGb} of ${quotaGb} GB used` });
+  }
+  if (points !== undefined) {
+    lines.push({ label: 'Metric datapoints', amount: 0, note: `${Math.round(points).toLocaleString('en-US')} M of ${cap.toLocaleString('en-US')} M` });
+  }
+  lines.push({ label: 'Overage', amount: 0, note: 'included' }, { label: 'SIEM', amount: 0, note: 'included' }, { label: 'Users', amount: 0, note: 'included' });
+
   return {
-    plan: tier.name,
-    total: tier.monthly,
+    plan: packs > 0 ? `${tier.name} + ${packs} ${packs === 1 ? 'pack' : 'packs'}` : tier.name,
+    total: tier.monthly + packs * pack.monthly,
     totalGb,
-    lines: [
-      { label: `${tier.name} plan`, amount: tier.monthly, note: `${totalGb} of ${tier.quotaGb} GB used, ${tier.retention}` },
-      { label: 'Overage', amount: 0, note: 'included' },
-      { label: 'SIEM', amount: 0, note: 'included' },
-      { label: 'Users', amount: 0, note: 'included' },
-    ],
+    datapointsMillions: points,
+    packs,
+    lines,
   };
 }
 
-export const money = (amount: number) => `${amount < 0 ? '−' : ''}$${Math.round(Math.abs(amount)).toLocaleString('en-US')}`;
+export type Currency = 'USD' | 'EUR';
+
+/** Whole-unit amounts: vendors bill in USD, LogTide in EUR. */
+export const money = (amount: number, currency: Currency = 'USD') =>
+  `${amount < 0 ? '−' : ''}${currency === 'EUR' ? '€' : '$'}${Math.round(Math.abs(amount)).toLocaleString('en-US')}`;
+
+/** The side-by-side statement; the two bills are never subtracted because the currencies differ. */
+export function sideBySide(vendorName: string, theirs: Estimate, ours: LogtideEstimate) {
+  return {
+    headline: `LogTide ${ours.plan}: ${money(ours.total, 'EUR')} a month.`,
+    sub: `${vendorName}: ${money(theirs.total, 'USD')} a month. Prices are in each vendor's own currency and are not converted.`,
+  };
+}
 
 export const sliderText = (slider: Slider, value: number) =>
   slider.unit === 'GB/mo' && value >= 1000 ? `${value / 1000} TB/mo` : `${value.toLocaleString('en-US')} ${slider.unit}`;

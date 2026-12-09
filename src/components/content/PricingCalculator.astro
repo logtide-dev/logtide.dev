@@ -12,6 +12,7 @@ import {
   money,
   sliderText,
   PRICES_VERIFIED,
+  type Currency,
   type Estimate,
 } from '../../data/vendor-pricing';
 
@@ -22,7 +23,7 @@ const panels = vendors.map((vendor) => {
   return { vendor, values, theirs: vendor.price(values), ours: priceLogtide(vendor.volume(values)) };
 });
 
-const amount = (value: number) => (value === 0 ? 'Included' : money(value));
+const amount = (value: number, currency: Currency) => (value === 0 ? 'Included' : money(value, currency));
 type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
 ---
 
@@ -98,14 +99,14 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
               <span
                 class:list={['font-display text-[48px] font-bold leading-none tracking-[-0.035em] tabular-nums', who === 'ours' && 'text-primary-readable']}
                 data-calc-total
-              >{who === 'ours' && !ours.plan ? 'Custom' : money(estimate.total)}</span>
+              >{who === 'ours' ? (ours.plan ? money(estimate.total, 'EUR') : 'Custom') : money(estimate.total, 'USD')}</span>
               <span class="text-muted-foreground" data-calc-per hidden={who === 'ours' && !ours.plan}>/mo</span>
             </p>
             <dl class="calc-lines m-0 mt-6" data-calc-lines>
               {estimate.lines.map((line) => (
                 <div>
                   <dt>{line.label}</dt>
-                  <dd>{amount(line.amount)}</dd>
+                  <dd>{amount(line.amount, who === 'ours' ? 'EUR' : 'USD')}</dd>
                   {line.note !== 'included' && <dd class="calc-note">{line.note}</dd>}
                 </div>
               ))}
@@ -127,7 +128,7 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
 
       <p class="border-t border-foreground/[0.08] px-7 py-5 text-[13px] leading-relaxed text-muted-foreground md:px-9">
         {vendor.caveat} LogTide counts the same data as uncompressed GB on one combined quota for logs, traces and metrics,
-        at monthly billing. List prices checked in {PRICES_VERIFIED} on
+        at monthly billing, and a cap on metric datapoints where the vendor counts them. LogTide prices are in euro, the vendor's in dollars; neither is converted. List prices checked in {PRICES_VERIFIED} on
         <a href={vendor.source} rel="noopener nofollow" class="underline underline-offset-[3px] hover:text-foreground">{new URL(vendor.source).hostname.replace('www.', '')}</a>;
         an estimate, not a quote.
       </p>
@@ -213,16 +214,16 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
 </style>
 
 <script>
-  import { vendors, priceLogtide, money, sliderText, LARGEST_QUOTA_GB, type Estimate, type Vendor } from '../../data/vendor-pricing';
+  import { vendors, priceLogtide, money, sideBySide, sliderText, MAX_QUOTA_GB, type Currency, type Estimate, type Vendor } from '../../data/vendor-pricing';
 
-  function writeLines(list: Element, estimate: Estimate) {
+  function writeLines(list: Element, estimate: Estimate, currency: Currency) {
     list.replaceChildren(
       ...estimate.lines.map((line) => {
         const row = document.createElement('div');
         const label = document.createElement('dt');
         label.textContent = line.label;
         const value = document.createElement('dd');
-        value.textContent = line.amount === 0 ? 'Included' : money(line.amount);
+        value.textContent = line.amount === 0 ? 'Included' : money(line.amount, currency);
         row.append(label, value);
         if (line.note !== 'included') {
           const note = document.createElement('dd');
@@ -258,18 +259,19 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
       if (el) el.hidden = !visible;
     };
 
-    set('[data-calc-col="theirs"] [data-calc-total]', money(theirs.total));
-    set('[data-calc-col="ours"] [data-calc-total]', ours.plan ? money(ours.total) : 'Custom');
+    set('[data-calc-col="theirs"] [data-calc-total]', money(theirs.total, 'USD'));
+    set('[data-calc-col="ours"] [data-calc-total]', ours.plan ? money(ours.total, 'EUR') : 'Custom');
     show('[data-calc-col="ours"] [data-calc-per]', ours.plan !== null);
     const theirLines = panel.querySelector('[data-calc-col="theirs"] [data-calc-lines]');
     const ourLines = panel.querySelector('[data-calc-col="ours"] [data-calc-lines]');
-    if (theirLines) writeLines(theirLines, theirs);
+    if (theirLines) writeLines(theirLines, theirs, 'USD');
     if (ourLines) {
       writeLines(
         ourLines,
         ours.plan
           ? ours
-          : { total: 0, lines: [{ label: 'Workload', amount: 0, note: `${ours.totalGb.toLocaleString('en-US')} GB a month, above the ${LARGEST_QUOTA_GB} GB of Pro Plus` }] },
+          : { total: 0, lines: [{ label: 'Workload', amount: 0, note: `${ours.totalGb.toLocaleString('en-US')} GB a month, above the ${MAX_QUOTA_GB.toLocaleString('en-US')} GB of Pro Plus with 20 packs` }] },
+        'EUR',
       );
       // "Included" makes no sense for the workload row of a custom plan.
       if (!ours.plan) ourLines.querySelector('dd')!.textContent = '';
@@ -277,22 +279,13 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
 
     show('[data-calc-contact]', ours.plan === null);
     show('[data-calc-cta]', ours.plan !== null);
-    const difference = theirs.total - ours.total;
     if (!ours.plan) {
-      set('[data-calc-headline]', `Past ${LARGEST_QUOTA_GB} GB a month, the plan is yours to shape.`);
-      set('[data-calc-sub]', 'We size a custom plan on your volume and retention. Or self-host: the licence costs $0 at any volume.');
-    } else if (difference >= 1) {
-      set('[data-calc-headline]', `Save ${money(difference)}/month`);
-      set(
-        '[data-calc-sub]',
-        `${Math.round((difference / theirs.total) * 100)}% less than ${vendor.name}, or ${money(difference * 12)} over twelve months.`,
-      );
-    } else if (difference <= -1) {
-      set('[data-calc-headline]', `${vendor.name} is ${money(-difference)}/month cheaper here.`);
-      set('[data-calc-sub]', 'At this volume their meter wins. The LogTide price is fixed and has the SIEM and every user in it.');
+      set('[data-calc-headline]', 'Past Pro Plus with 20 packs, the plan is yours to shape.');
+      set('[data-calc-sub]', 'We size a custom plan on your volume and retention. Or self-host: the licence costs €0 at any volume.');
     } else {
-      set('[data-calc-headline]', 'Same bill at this volume.');
-      set('[data-calc-sub]', 'The LogTide price is fixed and has the SIEM and every user in it.');
+      const statement = sideBySide(vendor.name, theirs, ours);
+      set('[data-calc-headline]', statement.headline);
+      set('[data-calc-sub]', statement.sub);
     }
   }
 
