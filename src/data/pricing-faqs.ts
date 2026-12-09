@@ -4,12 +4,12 @@ export const pricingFaqs: { question: string; answer: string }[] = [
   {
     question: 'How is usage measured?',
     answer:
-      'Usage is the size of the data we store for you: each log record, span and metric datapoint as JSON, before compression, summed across all three signals. The quota resets on the 1st of each month (UTC). A typical log line is 300 bytes to 1 KB, so 100 GB is roughly 100 to 350 million log lines per month. Metric ingestion is subject to fair use.',
+      'Usage is the size of the data we store for you: each log record, span and metric datapoint as JSON, before compression, summed across all three signals. The quota resets on the 1st of each month (UTC). A typical log line is 300 bytes to 1 KB, so 100 GB is roughly 100 to 350 million log lines per month. Metric datapoints also have a monthly cap: 20 million on Free, 250 million on Pro and 1 billion on Pro Plus.',
   },
   {
     question: 'What happens when I reach my monthly quota?',
     answer:
-      'Your monthly quota is the combined total across logs, traces and metrics. On paid plans you get a 10% margin over your quota and an immediate notice as soon as you reach it. After that margin, ingestion pauses until your monthly quota resets on the 1st of the next month (UTC) or until you upgrade. Quotas reset monthly, whether you pay monthly or annually. You are never charged extra: there are no surprise overage fees.',
+      'Your monthly quota is the combined total across logs, traces and metrics. On paid plans you get a 10% margin over your quota and an immediate notice as soon as you reach it. After that margin, ingestion pauses until your monthly quota resets on the 1st of the next month (UTC), until you upgrade, or until you add a GB pack. On Pro and Pro Plus a GB pack adds 50 GB and 100 million metric datapoints per month for €15. Quotas reset monthly, whether you pay monthly or annually. You are never charged extra: there are no surprise overage fees.',
   },
   {
     question: 'What about the Free plan?',
@@ -19,7 +19,7 @@ export const pricingFaqs: { question: string; answer: string }[] = [
   {
     question: 'Is there per-user pricing?',
     answer:
-      'No. Every plan includes unlimited users, so you can give the whole team access without changing your bill.',
+      'No. There is never a per-seat price. Free includes 3 team members, and Pro and Pro Plus include unlimited members, so you can give the whole team access without changing your bill.',
   },
   {
     question: 'Is the SIEM really included in every plan?',
@@ -34,7 +34,22 @@ export const pricingFaqs: { question: string; answer: string }[] = [
   {
     question: 'How does annual billing work?',
     answer:
-      'Pro is $29/month billed monthly, or $24/month billed annually ($288/year). Pro Plus is $99/month billed monthly, or $79/month billed annually ($948/year). These are prices excluding VAT; EU consumers see the VAT-inclusive amount for their country in the price selector.',
+      'Annual billing gives you two months free. Pro is €30 a month, or €300 a year. Pro Plus is €100 a month, or €1,000 a year. These are prices excluding VAT; EU consumers see the VAT-inclusive amount for their country in the price selector.',
+  },
+  {
+    question: 'Is there a free trial?',
+    answer:
+      'Yes. Pro comes with a 14-day free trial. A card is required to start it, and you are charged when the trial ends unless you cancel first. There is one trial per customer.',
+  },
+  {
+    question: 'What are the add-ons?',
+    answer:
+      'Two add-ons are available on paid plans. A GB pack adds 50 GB and 100 million metric datapoints per month for €15, and you can add up to 20 packs. Extended retention keeps your data for 90 days on Pro for €20 a month, or 180 days on Pro Plus for €50 a month. Add-ons are billed with your subscription, and annual billing gives you two months free on them too.',
+  },
+  {
+    question: 'What happens to inactive Free organizations?',
+    answer:
+      'A Free organization with no member sign-in for 60 days is paused. We email you 7 days before it happens. Your data is kept under the plan retention, and signing in resumes the organization.',
   },
   {
     question: 'Can I cancel at any time?',

@@ -10,7 +10,7 @@ import { plans } from '../../data/pricing-plans';
     <p class="font-mono text-xs text-primary-readable">logtide cloud</p>
     <h2 id="pricing-teaser-heading" class="mt-3 text-section font-bold">Fixed prices. The SIEM is in every plan.</h2>
     <p class="mt-5 max-w-[48ch] text-muted-foreground">
-      One combined quota for logs, traces and metrics, unlimited users, and never an overage fee.
+      One combined quota for logs, traces and metrics, no per-seat pricing, and never an overage fee.
     </p>
   </div>
 
@@ -27,8 +27,8 @@ import { plans } from '../../data/pricing-plans';
           <span class:list={['font-display text-[clamp(4rem,2.4rem+5vw,6.75rem)] font-bold leading-none tracking-[-0.045em]', plan.highlight && 'text-primary-readable']}>{plan.price}</span>
           <span class="text-muted-foreground">{plan.priceNote}</span>
         </p>
-        <p class="mt-4 text-[15px] text-foreground/85">{plan.limits[0]}</p>
-        <p class="mt-1 text-[15px] text-muted-foreground">{plan.limits[1]}</p>
+        <p class="mt-4 text-[15px] text-foreground/85">{plan.quotaGb} GB / month of logs, traces and metrics</p>
+        <p class="mt-1 text-[15px] text-muted-foreground">{plan.retentionDays}-day retention</p>
       </article>
     ))}
   </div>

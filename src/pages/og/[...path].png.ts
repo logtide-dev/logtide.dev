@@ -7,7 +7,7 @@ import { getCollection } from 'astro:content';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { renderOg } from '../../og/og.mjs';
-import { plans } from '../../data/pricing-plans';
+import { plans, formatEur } from '../../data/pricing-plans';
 import { releaseGroupSlug } from '../../lib/changelog';
 
 type Page = { params: { path: string }; props: { template: string; data: Record<string, unknown> } };
@@ -59,8 +59,8 @@ export const getStaticPaths: GetStaticPaths = async () => {
   add('pricing', 'pricing', {
     plans: plans.map((p) => ({
       name: p.name,
-      price: p.monthly > 0 ? p.price : null,
-      gb: Number(/(\d+)\s*GB/.exec(p.limits[0])?.[1] ?? 0),
+      price: p.monthly > 0 ? formatEur(p.monthly) : null,
+      gb: p.quotaGb,
     })),
   });
 

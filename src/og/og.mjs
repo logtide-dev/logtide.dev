@@ -476,7 +476,7 @@ const templates = {
         h('div', { gap: 10, alignItems: 'center' }, label('PRICING'), mono('per month', { fontSize: 16, color: C.dim })),
         spacer(),
         h('div', { fontFamily: DISPLAY, fontWeight: 700, fontSize: 70, lineHeight: 1.04, letterSpacing: '-0.03em' }, 'Fixed prices. The SIEM is in every plan.'),
-        lead('Unlimited users on every plan, and never an overage fee.', 560),
+        lead('No per-seat pricing, and never an overage fee.', 560),
         spacer(),
         h('div', { gap: 22, alignItems: 'center' }, logoImg(), mono('logtide.dev/pricing')),
       ),

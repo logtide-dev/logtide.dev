@@ -1,7 +1,8 @@
 ---
 import { ogImageUrl } from '../og/paths';
-import { plans, signup } from '../data/pricing-plans';
+import { plans, customPlan, addOns, formatEur, signup } from '../data/pricing-plans';
 import { pricingFaqs as faqs } from '../data/pricing-faqs';
+import { comparisonGroups } from '../data/pricing-comparison';
 import Header from '../components/Header.astro';
 import Engraving from '../components/art/Engraving.astro';
 import Footer from '../components/Footer.astro';
@@ -18,7 +19,7 @@ const clientData = JSON.stringify({ countries: EU_COUNTRIES, timezones: TIMEZONE
 
 const title = 'LogTide Cloud Pricing: Log Management and SIEM | LogTide';
 const description =
-  'Fixed LogTide Cloud pricing with a real SIEM and unlimited users in every plan. Free (10 GB/month), Pro $29/month (100 GB), Pro Plus $99/month (400 GB).';
+  'Fixed LogTide Cloud pricing with a real SIEM in every plan and no per-seat fees. Free (10 GB/month), Pro €30/month (100 GB), Pro Plus €100/month (400 GB).';
 const keywords = [
   'logtide pricing',
   'log management pricing',
@@ -47,7 +48,7 @@ const offerSchema = {
     '@type': 'Offer',
     name: plan.name,
     price: String(plan.monthly),
-    priceCurrency: 'USD',
+    priceCurrency: 'EUR',
     url: 'https://logtide.dev/pricing/',
   })),
 };
@@ -111,7 +112,7 @@ const offerSchema = {
           </h1>
           <p class="mt-6 max-w-[560px] text-lg text-muted-foreground">
             One combined quota for logs, traces and metrics. Sigma detection, incidents and MITRE ATT&amp;CK
-            mapping with unlimited users on every plan, and never an overage fee.
+            mapping on every plan, no per-seat pricing, and never an overage fee.
           </p>
 
           <h2 id="plans-heading" class="sr-only">Plans</h2>
@@ -119,7 +120,7 @@ const offerSchema = {
             <div class="inline-flex rounded-[10px] border border-border bg-card p-1" role="group" aria-label="Billing period">
               <button type="button" data-billing="monthly" aria-pressed="false" class="h-9 rounded-[7px] px-4 font-medium text-muted-foreground transition-colors aria-pressed:bg-nav-active aria-pressed:text-nav-active-foreground">Monthly</button>
               <button type="button" data-billing="annual" aria-pressed="true" class="flex h-9 items-center gap-2 rounded-[7px] px-4 font-medium text-muted-foreground transition-colors aria-pressed:bg-nav-active aria-pressed:text-nav-active-foreground">
-                Annual <span class="font-mono text-[11px] text-success-text">save up to 20%</span>
+                Annual <span class="font-mono text-[11px] text-success-text">2 months free</span>
               </button>
             </div>
             <div class="flex flex-wrap items-center gap-2.5 text-muted-foreground">
@@ -140,7 +141,7 @@ const offerSchema = {
             {plans.map((plan) => (
               <article
                 class:list={[
-                  'flex min-w-0 flex-[1_1_20rem] flex-col gap-6 p-7 md:p-10',
+                  'flex min-w-0 flex-[1_1_16rem] flex-col gap-6 p-7 md:p-8',
                   plan.highlight
                     ? 'panel-featured shadow-[inset_0_0_0_1px_hsl(var(--primary-readable)/0.45)]'
                     : 'bg-card dark:bg-background',
@@ -161,7 +162,7 @@ const offerSchema = {
                       class="font-display text-[56px] font-bold leading-none tracking-[-0.035em]"
                       data-price-monthly={plan.monthly || undefined}
                       data-price-annual={plan.annual ? plan.annualMonthly : undefined}
-                    >{plan.annual ? `$${plan.annualMonthly}` : plan.price}</span>
+                    >{plan.annual ? formatEur(plan.annualMonthly) : plan.price}</span>
                     <span class="text-muted-foreground">{plan.priceNote}</span>
                   </p>
                   <p
@@ -169,11 +170,12 @@ const offerSchema = {
                     data-annual-monthly={plan.annual ? plan.annualMonthly : undefined}
                     data-annual-total={plan.annual ? plan.annualTotal : undefined}
                   >
-                    {plan.annual ? `Billed annually, $${plan.annualTotal}/year` : 'No credit card required'}
+                    {plan.annual ? `Billed annually, ${formatEur(plan.annualTotal)}/year` : 'No credit card required'}
                   </p>
                   <p class="mt-1 min-h-[2.5rem] text-xs text-muted-foreground" data-tax-note>
                     {plan.annual ? 'excl. VAT. EU consumers: VAT of your country is included at checkout.' : ''}
                   </p>
+                  {plan.trial && <p class="font-mono text-xs text-primary-readable">{plan.trial}</p>}
                 </div>
                 <a
                   href={plan.cta.href}
@@ -200,16 +202,93 @@ const offerSchema = {
                 </ul>
               </article>
             ))}
+            <article class="flex min-w-0 flex-[1_1_16rem] flex-col gap-6 bg-card p-7 dark:bg-background md:p-8">
+              <div>
+                <h3 class="font-display text-[28px] font-bold tracking-[-0.025em]">{customPlan.name}</h3>
+                <p class="mt-1.5 text-[15px] text-muted-foreground">{customPlan.tagline}</p>
+              </div>
+              <div>
+                <p class="font-display text-[56px] font-bold leading-none tracking-[-0.035em]">Let's talk</p>
+                <p class="mt-2 min-h-[1.5rem] text-sm text-muted-foreground">Priced for your workload</p>
+                <p class="mt-1 min-h-[2.5rem] text-xs text-muted-foreground"></p>
+              </div>
+              <a href={customPlan.cta.href} class="btn-ghost inline-flex h-12 items-center justify-center rounded-[10px] border border-foreground/15 font-medium">{customPlan.cta.label}</a>
+              <ul class="m-0 flex list-none flex-col gap-3 border-t border-foreground/[0.08] p-0 pt-5 text-[15px]">
+                {customPlan.limits.map((limit) => (
+                  <li class="flex items-start gap-3">
+                    <Icon name="lucide:check" class="mt-1 h-4 w-4 shrink-0 text-primary-readable" aria-hidden="true" />
+                    <span>{limit}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
           </div>
 
           <div class="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3 rounded-[14px] border border-foreground/[0.08] px-6 py-4">
             <span class="font-mono text-xs text-muted-foreground">in every plan</span>
-            {[...siemIncluded, 'Unlimited users', 'No overage fees'].map((item) => (
+            {[...siemIncluded, 'No per-seat pricing', 'No overage fees'].map((item) => (
               <span class="flex items-center gap-2 text-[15px]">
                 <span class="h-1.5 w-1.5 rounded-full bg-primary-readable" aria-hidden="true"></span>{item}
               </span>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section id="compare" class="mx-auto max-w-[77.5rem] px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="compare-heading">
+        <p class="font-mono text-xs text-primary-readable">compare plans</p>
+        <h2 id="compare-heading" class="mt-3 text-[clamp(1.875rem,1.3rem+1.8vw,2.75rem)] font-bold">Every limit, side by side.</h2>
+        <p class="mt-3 max-w-[58ch] text-muted-foreground">
+          Logs, traces and metrics share one monthly volume. Anything not listed here is unlimited on every plan.
+        </p>
+
+        <div class="mt-10 overflow-x-auto rounded-2xl border border-foreground/[0.08]">
+          <table class="w-full min-w-[40rem] text-sm">
+            <thead>
+              <tr class="border-b border-foreground/[0.08] bg-card text-left">
+                <th scope="col" class="sticky left-0 z-10 bg-card px-5 py-3 font-mono text-xs font-medium"><span class="sr-only">Feature</span></th>
+                {plans.map((plan) => (
+                  <th scope="col" class:list={['px-5 py-3 font-mono text-xs font-medium', plan.highlight && 'text-primary-readable']}>{plan.name}</th>
+                ))}
+              </tr>
+            </thead>
+            {comparisonGroups.map((group) => (
+              <tbody>
+                <tr class="border-b border-foreground/[0.08]">
+                  <th colspan="4" scope="colgroup" class="bg-nav-active px-5 py-2.5 text-left font-mono text-xs font-medium text-nav-active-foreground">{group.title}</th>
+                </tr>
+                {group.rows.map((row) => (
+                  <tr class="border-b border-foreground/[0.08] last:border-b-0">
+                    <th scope="row" class="sticky left-0 z-10 w-[34%] min-w-[11rem] bg-background px-5 py-3 text-left font-normal">{row.label}</th>
+                    <td class="px-5 py-3">{row.free}</td>
+                    <td class="px-5 py-3">{row.pro}</td>
+                    <td class="px-5 py-3">{row.proPlus}</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      </section>
+
+      <section id="add-ons" class="mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-24 lg:px-10" aria-labelledby="addons-heading">
+        <p class="font-mono text-xs text-primary-readable">add-ons</p>
+        <h2 id="addons-heading" class="mt-3 text-[clamp(1.875rem,1.3rem+1.8vw,2.75rem)] font-bold">More room when you need it.</h2>
+        <p class="mt-3 max-w-[58ch] text-muted-foreground">
+          Pro and Pro Plus only. Add-ons are billed with your subscription, prices exclude VAT, and annual billing gives you two months free.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08]">
+          {addOns.map((addOn) => (
+            <article class="flex min-w-0 flex-[1_1_18rem] flex-col gap-3 bg-card p-7 dark:bg-background">
+              <h3 class="font-display text-xl font-bold tracking-[-0.02em]">{addOn.name}</h3>
+              <p class="text-[15px] text-muted-foreground">{addOn.description}</p>
+              <p class="mt-auto flex items-baseline gap-2 pt-2">
+                <span class="font-display text-[32px] font-bold leading-none tracking-[-0.03em]">{formatEur(addOn.monthly)}</span>
+                <span class="text-muted-foreground">/month{addOn.unit ? ` ${addOn.unit}` : ''}</span>
+              </p>
+              <p class="text-sm text-muted-foreground">or {formatEur(addOn.annualTotal)}/year</p>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -220,7 +299,7 @@ const offerSchema = {
           <div class="flex-[1_1_26rem]">
             <p class="font-mono text-xs text-muted-foreground">self-hosted</p>
             <h2 id="selfhost-heading" class="mt-3 text-[clamp(1.875rem,1.3rem+1.8vw,2.75rem)] font-bold">
-              $0, on your own servers. Same open-source core.
+              Free on your own servers. Same open-source core.
             </h2>
             <p class="mt-3 max-w-[54ch] text-muted-foreground">AGPLv3 with every feature. You run the infrastructure, we never see your data.</p>
           </div>
@@ -320,7 +399,7 @@ const offerSchema = {
         }
         if (saved && (saved.billing === 'monthly' || saved.billing === 'annual')) billing = saved.billing;
 
-        const usd = (n: number) => '$' + n.toLocaleString('en-US', Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const eur = (n: number) => '€' + n.toLocaleString('en-US', Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
         function render() {
           const c = data.countries[country];
@@ -339,11 +418,11 @@ const offerSchema = {
             const m = amt(Number(annEl.dataset.annualMonthly));
             const t = amt(Number(annEl.dataset.annualTotal));
             if (billing === 'annual') {
-              priceEl.textContent = usd(m);
-              annEl.textContent = `Billed annually, ${usd(t)}/year`;
+              priceEl.textContent = eur(m);
+              annEl.textContent = `Billed annually, ${eur(t)}/year`;
             } else {
-              priceEl.textContent = usd(monthly);
-              annEl.textContent = `Billed monthly, or ${usd(m)}/month billed annually`;
+              priceEl.textContent = eur(monthly);
+              annEl.textContent = `Billed monthly, or ${eur(m)}/month billed annually`;
             }
             if (consumer) {
               noteEl.textContent = `incl. ${rate}% VAT (${c.name})`;

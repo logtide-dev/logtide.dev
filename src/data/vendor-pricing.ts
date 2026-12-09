@@ -219,8 +219,8 @@ export const defaults = (vendor: Vendor): Values => Object.fromEntries(vendor.sl
 const tiers = plans.map((plan) => ({
   name: plan.name,
   monthly: plan.monthly,
-  quotaGb: Number.parseInt(plan.limits[0], 10),
-  retention: plan.limits[1],
+  quotaGb: plan.quotaGb,
+  retention: `${plan.retentionDays}-day retention`,
 }));
 export const LARGEST_QUOTA_GB = tiers[tiers.length - 1].quotaGb;
 
