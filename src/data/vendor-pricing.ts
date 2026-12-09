@@ -23,7 +23,8 @@ export type Slider = {
   unit: string;
 };
 
-export type Line = { label: string; amount: number; note: string };
+/** `usage` marks a line that only states how much of a quota is used: it has no amount to show. */
+export type Line = { label: string; amount: number; note: string; usage?: boolean };
 export type Estimate = { total: number; lines: Line[] };
 export type Values = Record<string, number>;
 /** Metric datapoints are left out when a vendor has no metrics count to convert. */
@@ -236,10 +237,9 @@ const tiers = plans.map((plan) => ({
 }));
 const topTier = tiers[tiers.length - 1];
 const pack = addons.gbPack;
-export const LARGEST_QUOTA_GB = topTier.quotaGb;
 /** What the largest plan holds with the most GB packs it allows. */
-export const MAX_QUOTA_GB = topTier.quotaGb + pack.max * pack.gb;
-export const MAX_DATAPOINTS_MILLIONS = topTier.datapointsMillions + pack.max * pack.datapointsMillions;
+const MAX_QUOTA_GB = topTier.quotaGb + pack.max * pack.gb;
+const MAX_DATAPOINTS_MILLIONS = topTier.datapointsMillions + pack.max * pack.datapointsMillions;
 
 export type LogtideEstimate = Estimate & { plan: string | null; totalGb: number; datapointsMillions?: number; packs: number };
 
@@ -275,10 +275,10 @@ export function priceLogtide(volume: Volume): LogtideEstimate {
       amount: packs * pack.monthly,
       note: `${packs} ${packs === 1 ? 'pack' : 'packs'} × ${formatEur(pack.monthly)}, ${pack.gb} GB and ${pack.datapointsMillions} M datapoints each`,
     });
-    lines.push({ label: 'Data', amount: 0, note: `${totalGb} of ${quotaGb} GB used` });
+    lines.push({ label: 'Data', amount: 0, note: `${totalGb} of ${quotaGb} GB used`, usage: true });
   }
   if (points !== undefined) {
-    lines.push({ label: 'Metric datapoints', amount: 0, note: `${Math.round(points).toLocaleString('en-US')} M of ${cap.toLocaleString('en-US')} M` });
+    lines.push({ label: 'Metric datapoints', amount: 0, note: `${Math.ceil(points).toLocaleString('en-US')} M of ${cap.toLocaleString('en-US')} M`, usage: true });
   }
   lines.push({ label: 'Overage', amount: 0, note: 'included' }, { label: 'SIEM', amount: 0, note: 'included' }, { label: 'Users', amount: 0, note: 'included' });
 
@@ -291,6 +291,25 @@ export function priceLogtide(volume: Volume): LogtideEstimate {
     lines,
   };
 }
+
+const num = (n: number) => n.toLocaleString('en-US');
+
+/** The amount cell of a line, or null when the line has none. */
+export const lineAmount = (line: Line, currency: Currency): string | null => (line.usage ? null : line.amount === 0 ? 'Included' : money(line.amount, currency));
+
+/** Why no plan holds the workload: GB, datapoints, or both, against the maximums of the largest plan with all its packs. */
+export function customWorkload(ours: LogtideEstimate): Line {
+  const gbOver = ours.totalGb > MAX_QUOTA_GB;
+  const pointsOver = ours.datapointsMillions !== undefined && ours.datapointsMillions > MAX_DATAPOINTS_MILLIONS;
+  const used = [
+    gbOver && `${num(ours.totalGb)} GB`,
+    pointsOver && `${num(Math.ceil(ours.datapointsMillions!))} million metric datapoints`,
+  ].filter(Boolean).join(' and ');
+  const limit = [gbOver && `${num(MAX_QUOTA_GB)} GB`, pointsOver && `${num(MAX_DATAPOINTS_MILLIONS)} million`].filter(Boolean).join(' and ');
+  return { label: 'Workload', amount: 0, note: `${used} a month, above the ${limit} of ${topTier.name} with ${pack.max} packs`, usage: true };
+}
+
+export const customHeadline = `Past ${topTier.name} with ${pack.max} packs, the plan is yours to shape.`;
 
 export type Currency = 'USD' | 'EUR';
 

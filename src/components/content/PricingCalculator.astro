@@ -10,6 +10,7 @@ import {
   defaults,
   priceLogtide,
   money,
+  lineAmount,
   sliderText,
   PRICES_VERIFIED,
   type Currency,
@@ -23,7 +24,6 @@ const panels = vendors.map((vendor) => {
   return { vendor, values, theirs: vendor.price(values), ours: priceLogtide(vendor.volume(values)) };
 });
 
-const amount = (value: number, currency: Currency) => (value === 0 ? 'Included' : money(value, currency));
 type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
 ---
 
@@ -106,7 +106,7 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
               {estimate.lines.map((line) => (
                 <div>
                   <dt>{line.label}</dt>
-                  <dd>{amount(line.amount, who === 'ours' ? 'EUR' : 'USD')}</dd>
+                  {lineAmount(line, who === 'ours' ? 'EUR' : 'USD') !== null && <dd>{lineAmount(line, who === 'ours' ? 'EUR' : 'USD')}</dd>}
                   {line.note !== 'included' && <dd class="calc-note">{line.note}</dd>}
                 </div>
               ))}
@@ -214,7 +214,7 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
 </style>
 
 <script>
-  import { vendors, priceLogtide, money, sideBySide, sliderText, MAX_QUOTA_GB, type Currency, type Estimate, type Vendor } from '../../data/vendor-pricing';
+  import { vendors, priceLogtide, money, lineAmount, customWorkload, customHeadline, sideBySide, sliderText, type Currency, type Estimate, type Vendor } from '../../data/vendor-pricing';
 
   function writeLines(list: Element, estimate: Estimate, currency: Currency) {
     list.replaceChildren(
@@ -222,9 +222,13 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
         const row = document.createElement('div');
         const label = document.createElement('dt');
         label.textContent = line.label;
-        const value = document.createElement('dd');
-        value.textContent = line.amount === 0 ? 'Included' : money(line.amount, currency);
-        row.append(label, value);
+        row.append(label);
+        const amount = lineAmount(line, currency);
+        if (amount !== null) {
+          const value = document.createElement('dd');
+          value.textContent = amount;
+          row.append(value);
+        }
         if (line.note !== 'included') {
           const note = document.createElement('dd');
           note.className = 'calc-note';
@@ -270,17 +274,15 @@ type Column = { estimate: Estimate; who: 'ours' | 'theirs' };
         ourLines,
         ours.plan
           ? ours
-          : { total: 0, lines: [{ label: 'Workload', amount: 0, note: `${ours.totalGb.toLocaleString('en-US')} GB a month, above the ${MAX_QUOTA_GB.toLocaleString('en-US')} GB of Pro Plus with 20 packs` }] },
+          : { total: 0, lines: [customWorkload(ours)] },
         'EUR',
       );
-      // "Included" makes no sense for the workload row of a custom plan.
-      if (!ours.plan) ourLines.querySelector('dd')!.textContent = '';
     }
 
     show('[data-calc-contact]', ours.plan === null);
     show('[data-calc-cta]', ours.plan !== null);
     if (!ours.plan) {
-      set('[data-calc-headline]', 'Past Pro Plus with 20 packs, the plan is yours to shape.');
+      set('[data-calc-headline]', customHeadline);
       set('[data-calc-sub]', 'We size a custom plan on your volume and retention. Or self-host: the licence costs €0 at any volume.');
     } else {
       const statement = sideBySide(vendor.name, theirs, ours);
