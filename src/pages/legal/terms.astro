@@ -152,7 +152,7 @@ const breadcrumbs = [
     </p>
     <h3>14.5 Failed Payments</h3>
     <p>
-      If a payment fails, we keep your plan active for 7 days while the payment is retried. After that, the account is downgraded to the Free plan and section 14.4 applies.
+      If a payment fails, we keep your plan active for 7 days while the payment is retried. After that, the account is downgraded to the Free plan and section 14.4 applies. This does not apply to the first charge after a trial, see section 14.9.
     </p>
     <h3>14.6 Quotas</h3>
     <p>
@@ -170,10 +170,11 @@ const breadcrumbs = [
     <ul>
       <li>New customers may start a 14-day trial of the Pro plan. A payment card is required to start the trial</li>
       <li>Unless you cancel before the trial ends, the trial converts into a paid Pro subscription and your card is charged the Pro price shown at checkout, for the billing period you chose</li>
-      <li>You can cancel at any time during the trial from the Stripe Customer Portal, and you will not be charged</li>
+      <li>You can cancel at any time during the trial from the Stripe Customer Portal. Unlike cancellation of a paid plan (section 14.3), cancelling a trial takes effect immediately: the organization continues on the Free plan from that moment, and you will not be charged</li>
       <li>A trial is available once per customer and once per payment card. We may cancel a trial started with a card that was already used for another trial</li>
       <li>Add-ons (section 14.10) are not available during a trial</li>
-      <li>If you cancel the trial, or the card cannot be charged when the trial converts, the organization continues on the Free plan and section 14.4 applies to its data retention</li>
+      <li>If the card cannot be charged when the trial converts, the charge is not retried, there is no grace period, and the organization moves to the Free plan immediately</li>
+      <li>When an organization moves to the Free plan after a trial, whether because you cancelled or because the card could not be charged, section 14.4 applies to its data retention</li>
     </ul>
     <h3>14.10 Add-ons</h3>
     <ul>
@@ -184,7 +185,7 @@ const breadcrumbs = [
     </ul>
     <h3>14.11 Inactive Free Organizations</h3>
     <p>
-      If no member of a Free-plan organization has signed in for 60 days, we send a notice by email at least 7 days before pausing it. While an organization is paused, data ingestion and uptime checks are stopped. Existing data is kept under the retention of the Free plan, and you can still sign in and read it. A member signing in resumes the organization automatically. Organizations on a paid plan, or with an active plan grant, are not paused.
+      If no member of a Free-plan organization has signed in for 60 days, we send a notice by email at least 7 days before pausing it. While an organization is paused, data ingestion and uptime checks are stopped. Existing data is kept under the retention of the Free plan, and you can still sign in and read it. A member signing in resumes the organization automatically. Organizations on a paid plan, in a trial, or with an active plan grant, are not paused.
     </p>
 
     <h2 id="withdrawal">15. Right of Withdrawal for EU Consumers</h2>

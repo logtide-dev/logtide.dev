@@ -76,7 +76,7 @@ LogTide is free, open-source software. Self-hosted, you pay only for infrastruct
 | Retention | Self-hosted: limited only by your disk |
 | LogTide Cloud (EU) | Free €0 (10 GB, 7-day), Pro €30/month (100 GB, 30-day), Pro Plus €100/month (400 GB, 90-day); no overage fees |
 
-**Same 5 GB/day scenario:** ~$100-180/month of self-hosted infrastructure, with **months of searchable retention** and no daily cap to throttle you mid-incident. On LogTide Cloud, 150 GB/month fits Pro Plus at €100/month (€1,000 billed annually) with 90-day retention.
+**Same 5 GB/day scenario:** ~$100-180/month of self-hosted infrastructure, with **months of searchable retention** and no daily cap to throttle you mid-incident. On LogTide Cloud, 150 GB/month fits Pro with one GB pack at €45/month with 30-day retention; Pro Plus at €100/month (€1,000 billed annually) is the option when you want 90-day retention.
 
 ## Feature Comparison
 

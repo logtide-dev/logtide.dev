@@ -73,7 +73,7 @@ LogTide is free, open-source software. Self-hosted, you pay only for infrastruct
 
 - Infrastructure: ~$100-150/month
 - Searchable retention: **months, not days** when self-hosted, all queryable live
-- On LogTide Cloud, 150 GB/month fits Pro Plus at €100/month (€1,000 billed annually) with 90-day retention
+- On LogTide Cloud, 150 GB/month fits Pro with one GB pack at €45/month with 30-day retention; Pro Plus at €100/month (€1,000 billed annually) is the option when you want 90-day retention
 - Compare with your Papertrail quote; the retention difference matters as much as the price
 
 The gap tends to widen with volume, because per-GB SaaS pricing grows with ingest while LogTide's infrastructure cost grows roughly with storage.

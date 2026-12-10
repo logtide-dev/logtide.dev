@@ -237,6 +237,9 @@ const tiers = plans.map((plan) => ({
 }));
 const topTier = tiers[tiers.length - 1];
 const pack = addons.gbPack;
+/** Rounds datapoints up to whole millions, ignoring float noise (90k series x 43.2 is 3,888, not 3,888.0000000000005). */
+const ceilMillions = (n: number) => Math.ceil(Math.round(n * 1e6) / 1e6);
+
 /** What the largest plan holds with the most GB packs it allows. */
 const MAX_QUOTA_GB = topTier.quotaGb + pack.max * pack.gb;
 const MAX_DATAPOINTS_MILLIONS = topTier.datapointsMillions + pack.max * pack.datapointsMillions;
@@ -258,7 +261,7 @@ export function priceLogtide(volume: Volume): LogtideEstimate {
   if (!tier) {
     packs = Math.max(
       Math.ceil((totalGb - topTier.quotaGb) / pack.gb),
-      points === undefined ? 0 : Math.ceil((points - topTier.datapointsMillions) / pack.datapointsMillions),
+      points === undefined ? 0 : ceilMillions((points - topTier.datapointsMillions) / pack.datapointsMillions),
     );
     if (packs > pack.max) return { plan: null, total: 0, totalGb, datapointsMillions: points, packs: 0, lines: [] };
     tier = topTier;
@@ -278,7 +281,7 @@ export function priceLogtide(volume: Volume): LogtideEstimate {
     lines.push({ label: 'Data', amount: 0, note: `${totalGb} of ${quotaGb} GB used`, usage: true });
   }
   if (points !== undefined) {
-    lines.push({ label: 'Metric datapoints', amount: 0, note: `${Math.ceil(points).toLocaleString('en-US')} M of ${cap.toLocaleString('en-US')} M`, usage: true });
+    lines.push({ label: 'Metric datapoints', amount: 0, note: `${ceilMillions(points).toLocaleString('en-US')} M of ${cap.toLocaleString('en-US')} M`, usage: true });
   }
   lines.push({ label: 'Overage', amount: 0, note: 'included' }, { label: 'SIEM', amount: 0, note: 'included' }, { label: 'Users', amount: 0, note: 'included' });
 
@@ -303,7 +306,7 @@ export function customWorkload(ours: LogtideEstimate): Line {
   const pointsOver = ours.datapointsMillions !== undefined && ours.datapointsMillions > MAX_DATAPOINTS_MILLIONS;
   const used = [
     gbOver && `${num(ours.totalGb)} GB`,
-    pointsOver && `${num(Math.ceil(ours.datapointsMillions!))} million metric datapoints`,
+    pointsOver && `${num(ceilMillions(ours.datapointsMillions!))} million metric datapoints`,
   ].filter(Boolean).join(' and ');
   const limit = [gbOver && `${num(MAX_QUOTA_GB)} GB`, pointsOver && `${num(MAX_DATAPOINTS_MILLIONS)} million`].filter(Boolean).join(' and ');
   return { label: 'Workload', amount: 0, note: `${used} a month, above the ${limit} of ${topTier.name} with ${pack.max} packs`, usage: true };

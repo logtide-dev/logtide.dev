@@ -39,7 +39,7 @@ export const pricingFaqs: { question: string; answer: string }[] = [
   {
     question: 'Is there a free trial?',
     answer:
-      'Yes. Pro comes with a 14-day free trial. A card is required to start it, and you are charged when the trial ends unless you cancel first. There is one trial per customer.',
+      'Yes. Pro comes with a 14-day free trial. A card is required to start it, and you are charged when the trial ends unless you cancel first. There is one trial per customer and per payment card.',
   },
   {
     question: 'What are the add-ons?',
@@ -49,7 +49,7 @@ export const pricingFaqs: { question: string; answer: string }[] = [
   {
     question: 'What happens to inactive Free organizations?',
     answer:
-      'A Free organization with no member sign-in for 60 days is paused. We email you 7 days before it happens. Paused means data ingestion and uptime checks stop, while your existing data stays available under the plan retention. Any member signing in resumes the organization. Organizations on a paid plan, or with an active grant, are never paused.',
+      'A Free organization with no member sign-in for 60 days is paused. We email you 7 days before it happens. Paused means data ingestion and uptime checks stop, while your existing data stays available under the plan retention. Any member signing in resumes the organization. Organizations on a paid plan, in a trial, or with an active plan grant, are never paused.',
   },
   {
     question: 'Can I cancel at any time?',
