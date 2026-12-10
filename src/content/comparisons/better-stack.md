@@ -148,7 +148,7 @@ At low and moderate volume Better Stack is price-competitive with self-hosting, 
 
 **Built-in SIEM.** LogTide includes Sigma detection rules, MITRE ATT&CK mapping, and security incident management at no additional cost. Better Stack focuses on observability and uptime monitoring rather than security detection. If you need to detect threats, investigate incidents, and map attacks to the MITRE framework, LogTide provides these capabilities out of the box.
 
-**No per-seat pricing at all.** Better Stack keeps telemetry access free for team members, but charges $29-34/month per Responder seat for incident management. LogTide has no per-seat pricing, and every feature, including incidents, is at no extra cost. Self-hosted has no user limit; on Cloud, Free includes 3 team members and the paid plans have unlimited members.
+**No per-seat pricing at all.** Better Stack keeps telemetry access free for team members, but charges $29-34/month per Responder seat for incident management. LogTide has no per-seat pricing, and incident management is included on every plan. Self-hosted has no user limit; on Cloud, Free includes 3 team members and the paid plans have unlimited members.
 
 **Long retention.** Better Stack's free tier keeps logs for 3 days and its bundles for 30 days; longer retention is billed at $0.05-0.08/GB/month. Self-hosted, LogTide retains logs for as long as your storage allows, with no additional fees (7 to 90 days on Cloud plans). This is critical for compliance audits, forensic investigations, and long-term trend analysis.
 

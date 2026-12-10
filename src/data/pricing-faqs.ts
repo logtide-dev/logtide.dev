@@ -67,6 +67,6 @@ export const pricingFaqs: { question: string; answer: string }[] = [
   },
   {
     question: 'Which plans include SSO?',
-    answer: 'Per-organization SSO (OIDC) is coming soon and will be included in Pro Plus. It is not available on any plan yet.',
+    answer: 'Pro Plus includes single sign-on for your organization: connect any OIDC identity provider (Okta, Microsoft Entra ID, Google Workspace, Keycloak and others), verify your email domains, and optionally require SSO for everyone on those domains. SCIM provisioning is included too. Free and Pro sign in with email and password.',
   },
 ];
