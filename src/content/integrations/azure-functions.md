@@ -288,7 +288,7 @@ For Application Insights, you choose the location of the resource when you creat
 
 For logs you send elsewhere, the location is wherever the receiver runs:
 
-- **LogTide Cloud:** LogTide's DPA and sub-processor list state that its infrastructure is hosted in Strasbourg, France (OVH), and that customer personal data is not transferred outside the EU/EEA. Billing data processed by Stripe is the documented exception. See the [DPA](/legal/dpa/) and [sub-processors](/legal/subprocessors/).
+- **LogTide Cloud:** LogTide's DPA and sub-processor list state that its infrastructure is hosted in Helsinki, Finland (Hetzner), and that customer personal data is not transferred outside the EU/EEA. Billing data processed by Stripe is the documented exception. See the [DPA](/legal/dpa/) and [sub-processors](/legal/subprocessors/).
 - **Self-hosted LogTide:** logs stay in the region or data center where you deploy it, including an Azure region of your choice.
 
 This describes where data is stored, not who may be compelled to disclose it. For compliance decisions, rely on your own legal review. The article on [on-premise log management for EU compliance](/blog/on-premise-log-management-eu-compliance/) explains the difference.

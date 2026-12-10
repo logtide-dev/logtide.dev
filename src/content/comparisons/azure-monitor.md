@@ -123,7 +123,7 @@ On these assumptions the difference is about $40,200/year without a SIEM and $76
 
 **Unlimited queries.** Some Azure Monitor log tiers bill queries by data scanned. LogTide has no per-query charge. For frequent debugging and investigation, this matters.
 
-**Data ownership.** Self-hosted, your logs never leave your infrastructure; on LogTide Cloud they stay in the EU (OVH, Strasbourg). Either way you control retention and access.
+**Data ownership.** Self-hosted, your logs never leave your infrastructure; on LogTide Cloud they stay in the EU (Hetzner, Helsinki, Finland). Either way you control retention and access.
 
 ## When to Choose Azure Monitor
 

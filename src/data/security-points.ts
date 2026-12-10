@@ -28,7 +28,7 @@ export const securityPoints: SecurityPoint[] = [
   {
     label: 'residency',
     title: 'Hosted in the EU, or on your servers',
-    short: 'LogTide Cloud runs on OVH in Strasbourg, France, operated by Solture S.R.L. (Italy). Self-hosted, your data never leaves your infrastructure.',
+    short: 'LogTide Cloud runs on Hetzner in Helsinki, Finland, operated by Solture S.R.L. (Italy). Self-hosted, your data never leaves your infrastructure.',
   },
   {
     label: 'open source',

@@ -24,7 +24,7 @@ faqs:
   - question: "Is Logtail the same as Better Stack?"
     answer: "Yes. Logtail is now the logs product inside Better Stack, which also bundles uptime monitoring, status pages and incident management. Pricing is listed by region: in Europe, $0.10 per GB ingested and $0.05 per GB per month retained, with a free tier of 3 GB a month and 3 days of retention."
   - question: "Which hosted log services offer an EU data region?"
-    answer: "Better Stack (Europe), Datadog (EU1, Germany), Grafana Cloud (Germany, Ireland, Sweden, Belgium and the Netherlands), Axiom (EU Central 1 on AWS) and New Relic (EU data center, $0.05 per GB extra) all list one. LogTide Cloud stores log data with OVH in Strasbourg, France. Papertrail's documentation does not name the region of its default storage, so ask before you rely on it."
+    answer: "Better Stack (Europe), Datadog (EU1, Germany), Grafana Cloud (Germany, Ireland, Sweden, Belgium and the Netherlands), Axiom (EU Central 1 on AWS) and New Relic (EU data center, $0.05 per GB extra) all list one. LogTide Cloud stores log data with Hetzner in Helsinki, Finland. Papertrail's documentation does not name the region of its default storage, so ask before you rely on it."
   - question: "Does an EU region make a log service GDPR compliant?"
     answer: "Not by itself. A region answers where the data sits. You also need a data processing agreement, a list of sub-processors, retention that really deletes, and an assessment of which legal entity can be compelled to hand data over. Some parts of a service, such as account management, can run outside the EU even when log data stays inside it."
   - question: "What happens when I exceed my log quota on a hosted service?"
@@ -55,7 +55,7 @@ That puts it between two other options. The logging built into your cloud (Cloud
 | [New Relic](https://newrelic.com/pricing) | 100 GB/month | $0.40/GB beyond the free 100 GB, $0.60/GB with Data Plus | 30 days by default for logs, 120 with Data Plus | EU data center, +$0.05/GB | 1 full user free, $10 for the first paid one, then $99 each (Standard); basic users free |
 | [Axiom](https://axiom.co/pricing) | 500 GB/month loaded, 25 GB stored, 30 days | $25/month, includes 1 TB loaded, 100 GB compressed storage, 100 GB-hours of query compute | Configurable, billed on compressed storage | EU Central 1 (AWS) | No per-seat price listed |
 | [Papertrail](https://www.papertrail.com/plans/) | Free trial only | Starts at $5/GB per month | Plan setting, typically 1 day to 1 month, plus 1 year of archives | Region of default storage not documented | Unlimited on the current offering |
-| [LogTide Cloud](/pricing/) | 10 GB/month, 7 days | €30/month for 100 GB, €100/month for 400 GB (prices in EUR, excluding VAT), combined across logs, traces and metrics | 30 days on Pro, 90 on Pro Plus | OVH, Strasbourg, France | 3 on Free, unlimited on paid plans |
+| [LogTide Cloud](/pricing/) | 10 GB/month, 7 days | €30/month for 100 GB, €100/month for 400 GB (prices in EUR, excluding VAT), combined across logs, traces and metrics | 30 days on Pro, 90 on Pro Plus | Hetzner, Helsinki, Finland | 3 on Free, unlimited on paid plans |
 
 ## What it costs at 100 GB and 400 GB a month
 
@@ -93,7 +93,7 @@ A region tells you where logs sit. It does not settle everything an auditor will
 
 - **What stays outside the region.** Axiom is clear about this in its [edge deployment docs](https://axiom.co/docs/reference/edge-deployments): event data stays in the EU for ingest, storage and queries, while account management runs on US infrastructure. That is a reasonable design, and it is the level of detail you should expect from any vendor.
 - **Who the contract is with.** A provider subject to US jurisdiction can receive US legal demands under the CLOUD Act wherever the data is stored. We go through this in our [EU compliance guide](/blog/on-premise-log-management-eu-compliance/).
-- **Who the sub-processors are.** Ask for the list. Ours is [public](/legal/subprocessors/): OVH for hosting, and Stripe for billing, which never receives log data.
+- **Who the sub-processors are.** Ask for the list. Ours is [public](/legal/subprocessors/): Hetzner for hosting, and Stripe for billing, which never receives log data.
 
 ## Which one fits
 

@@ -120,7 +120,7 @@ LogTide is free, open-source software. Self-hosted, you pay only for infrastruct
 
 **Built-in SIEM.** Sigma rules, MITRE ATT&CK mapping, and incident management are included. Loggly offers log search and basic anomaly alerts, not security detection.
 
-**Self-hosting or EU hosting.** Loggly is US-hosted SaaS only. Self-hosted LogTide keeps logs, and the PII that inevitably leaks into them, on infrastructure you control; LogTide Cloud is hosted in the EU (OVH, Strasbourg). Either way you decide where the data lives; GDPR compliance still depends on how you run it.
+**Self-hosting or EU hosting.** Loggly is US-hosted SaaS only. Self-hosted LogTide keeps logs, and the PII that inevitably leaks into them, on infrastructure you control; LogTide Cloud is hosted in the EU (Hetzner, Helsinki, Finland). Either way you decide where the data lives; GDPR compliance still depends on how you run it.
 
 **Cost trajectory.** Tiered SaaS pricing rises in steps with every growth phase; self-hosted infrastructure cost rises slowly and predictably with storage, and LogTide Cloud plans have no overage fees.
 

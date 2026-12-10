@@ -411,7 +411,7 @@ The dependency versions, the Shade and Shadow configuration, a check for the plu
 
 CloudWatch log groups live in the AWS Region of the function, so choosing an EU Region for the function keeps the log group there. A subscription filter or an SDK call then sends a copy to wherever the receiving system runs. That is the part to check:
 
-- **LogTide Cloud:** LogTide's DPA and sub-processor list state that its infrastructure is hosted in Strasbourg, France (OVH), and that customer personal data is not transferred outside the EU/EEA. Billing data processed by Stripe is the documented exception. See the [DPA](/legal/dpa/) and [sub-processors](/legal/subprocessors/).
+- **LogTide Cloud:** LogTide's DPA and sub-processor list state that its infrastructure is hosted in Helsinki, Finland (Hetzner), and that customer personal data is not transferred outside the EU/EEA. Billing data processed by Stripe is the documented exception. See the [DPA](/legal/dpa/) and [sub-processors](/legal/subprocessors/).
 - **Self-hosted LogTide:** logs stay in whichever Region or data center you deploy it in.
 
 This describes where data is stored, not who may be compelled to disclose it. For GDPR, NIS2 or DORA questions, take the details from your own legal review. The [on-premise log management for EU compliance](/blog/on-premise-log-management-eu-compliance/) article covers the distinction.

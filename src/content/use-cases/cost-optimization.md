@@ -88,7 +88,7 @@ The same code runs in both options.
 
 **Self-hosted (free):** one Docker Compose file starts five containers (PostgreSQL with TimescaleDB, Redis, backend, worker, frontend). You pay for the servers and disks, not per GB. Retention is limited only by your disk, and users are unlimited. Storage engines are TimescaleDB (default), ClickHouse and MongoDB.
 
-**LogTide Cloud (fixed price):** hosted in the EU (OVH, Strasbourg, France) and operated by Solture S.R.L. (Italy). Plans are listed on the [pricing page](/pricing/).
+**LogTide Cloud (fixed price):** hosted in the EU (Hetzner, Helsinki, Finland) and operated by Solture S.R.L. (Italy). Plans are listed on the [pricing page](/pricing/).
 
 | Plan | Price | Quota | Retention |
 |------|-------|-------|-----------|
