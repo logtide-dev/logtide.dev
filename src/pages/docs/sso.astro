@@ -1,0 +1,368 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import Card from '../../components/ui/Card.astro';
+import CardContent from '../../components/ui/CardContent.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Setup", slug: "setup", depth: 2 },
+  { text: "Identity Provider Options", slug: "provider-options", depth: 2 },
+  { text: "How Members Sign In", slug: "signing-in", depth: 2 },
+  { text: "Require SSO", slug: "require-sso", depth: 2 },
+  { text: "Roles from Groups", slug: "group-roles", depth: 2 },
+  { text: "Provisioning (SCIM)", slug: "scim", depth: 2 },
+  { text: "Removing Access", slug: "access-removal", depth: 2 },
+  { text: "Good to Know", slug: "good-to-know", depth: 2 },
+  { text: "Troubleshooting", slug: "troubleshooting", depth: 2 }
+];
+
+const keywords = [
+  "LogTide SSO",
+  "LogTide Cloud single sign-on",
+  "OIDC SSO log management",
+  "SCIM provisioning LogTide",
+  "Okta LogTide",
+  "Microsoft Entra ID LogTide",
+  "Authentik LogTide",
+  "require SSO organization"
+];
+---
+
+<DocsLayout
+  title="Single Sign-On for Organizations (LogTide Cloud)"
+  description="Set up single sign-on for your organization on LogTide Cloud: verify your domain, connect an OpenID Connect provider, require SSO, map groups to roles and provision members with SCIM."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:key-round" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Single Sign-On for Organizations</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    On LogTide Cloud an organization can let its members sign in with the company identity provider,
+    such as Okta, Microsoft Entra ID, Google Workspace, Keycloak or Authentik. The owner sets it up
+    alone, from the organization settings.
+  </p>
+
+  <Card class="mb-8 border-blue-500/30 bg-blue-500/5">
+    <CardContent class="pt-4 text-sm text-muted-foreground">
+      <p>
+        This page is about <strong>LogTide Cloud</strong>, where single sign-on is per organization and
+        part of the <a href="/pricing/" class="text-primary hover:underline">Pro Plus</a> plan. On a
+        self-hosted instance, sign-in providers are set for the whole instance by an admin: see
+        <a href="/docs/authentication/" class="text-primary hover:underline">Authentication</a>.
+      </p>
+    </CardContent>
+  </Card>
+
+  <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Overview
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc pl-6 space-y-2">
+      <li><strong>Protocol:</strong> OpenID Connect (authorization code with PKCE). SAML is not supported.</li>
+      <li><strong>One connection per organization.</strong></li>
+      <li><strong>Who can sign in:</strong> people whose email is on a domain your organization has verified.</li>
+      <li><strong>Who sets it up:</strong> the organization owner, in <strong>Settings &gt; Organization &gt; Single sign-on</strong>. Only owners can open the settings.</li>
+      <li><strong>Also included:</strong> a switch to require SSO, roles from identity provider groups, and SCIM 2.0 provisioning.</li>
+    </ul>
+  </div>
+
+  <h2 id="setup" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Setup
+  </h2>
+
+  <div class="mb-8 space-y-6">
+    <div>
+      <h3 id="setup-domain" class="text-lg font-semibold mb-3 scroll-mt-24">1. Verify your email domain</h3>
+      <p class="mb-3">
+        In the <strong>Domains</strong> section add your domain, for example <code>example.com</code>.
+        LogTide shows a DNS TXT record to create:
+      </p>
+      <Code
+        lang="text"
+        theme="one-dark-pro"
+        code={`Name:   _logtide-sso.example.com
+Value:  logtide-verification=<token shown on the page>`}
+      />
+      <ul class="list-disc pl-6 space-y-2 mt-3">
+        <li>Add the record at your DNS provider, then select <strong>Verify</strong>. DNS changes can take a while to show up.</li>
+        <li>Keep the record in place. It is checked every day: if it is missing for 7 days in a row the domain becomes unverified, SSO sign-in for it stops, and the owners get an email at the first failed check and when the domain is unverified.</li>
+        <li>Public mail domains such as gmail.com cannot be used, and a domain can be verified by one organization only.</li>
+      </ul>
+    </div>
+
+    <div>
+      <h3 id="setup-provider" class="text-lg font-semibold mb-3 scroll-mt-24">2. Create the application at your identity provider</h3>
+      <p class="mb-3">
+        Create an OpenID Connect application of type "web" or "confidential". The
+        <strong>Identity provider</strong> section shows the redirect URI to copy into it. It is the
+        same for every organization:
+      </p>
+      <Code
+        lang="text"
+        theme="one-dark-pro"
+        code={`https://api.logtide.dev/api/v1/ext/sso/callback`}
+      />
+      <p class="mt-3">
+        LogTide asks for the scopes <code>openid</code>, <code>email</code> and <code>profile</code>,
+        plus <code>offline_access</code> when the provider supports it. Allow them on the application.
+      </p>
+    </div>
+
+    <div>
+      <h3 id="setup-connect" class="text-lg font-semibold mb-3 scroll-mt-24">3. Connect it in LogTide</h3>
+      <ol class="list-decimal pl-6 space-y-2">
+        <li>Enter the <strong>Issuer URL</strong> (https, the one that serves <code>/.well-known/openid-configuration</code>), the <strong>Client ID</strong> and the <strong>Client secret</strong>, then save.</li>
+        <li>Select <strong>Test connection</strong>. The test reads the provider's discovery document and checks the settings.</li>
+        <li>Turn single sign-on <strong>on</strong>. The switch needs a successful connection test and at least one verified domain.</li>
+        <li>Sign in once through SSO yourself, with the sign-in link. That confirms the whole flow and is what later lets you turn on <a href="#require-sso" class="text-primary hover:underline">Require SSO</a>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2 id="provider-options" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Identity Provider Options
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border border-border rounded-lg">
+        <thead class="bg-muted">
+          <tr>
+            <th class="text-left p-3 border-b border-border">Field</th>
+            <th class="text-left p-3 border-b border-border">What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="p-3 border-b border-border font-mono text-xs">Default role</td>
+            <td class="p-3 border-b border-border">Role given to a member who joins through SSO and matches no group mapping: Member or Admin.</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border font-mono text-xs">Groups claim</td>
+            <td class="p-3 border-b border-border">Name of the ID token claim that lists the user's groups. Default <code>groups</code>. Used by <a href="#group-roles" class="text-primary hover:underline">roles from groups</a>.</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border font-mono text-xs">Trust emails from this provider</td>
+            <td class="p-3 border-b border-border">Accept sign-ins when the provider sends <code>email_verified: false</code>. Off by default. Authentik sends that value by default since 2025.10. Only addresses on your verified domains can sign in either way.</td>
+          </tr>
+          <tr>
+            <td class="p-3 font-mono text-xs">ID token decryption key</td>
+            <td class="p-3">Only for providers that encrypt the ID token (JWE). Paste the PEM private key of the encryption certificate set on the provider: RSA, EC P-256 or X25519, without a passphrase. It is stored encrypted and never shown again. Paste a new one to replace it, or tick "Remove the stored decryption key".</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">
+      The client secret is also stored encrypted and never shown again. Leave the field empty to keep
+      the stored one.
+    </p>
+  </div>
+
+  <h2 id="signing-in" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    How Members Sign In
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc pl-6 space-y-2">
+      <li><strong>From the sign-in page:</strong> they type their work email. When its domain belongs to an organization with SSO on, they are sent to the identity provider.</li>
+      <li><strong>From your sign-in link:</strong> <code>https://app.logtide.dev/sso/&lt;your-organization-slug&gt;</code>, shown in the <strong>Sign-in link</strong> section. Share it or add it to your identity provider as a bookmark app. The link follows the organization slug, so it changes if you rename the organization.</li>
+    </ul>
+
+    <p>What happens at the first SSO sign-in of a person:</p>
+    <ul class="list-disc pl-6 space-y-2">
+      <li><strong>No LogTide account yet:</strong> one is created and added to your organization.</li>
+      <li><strong>An account with that email already exists:</strong> it is linked to your identity provider and added to your organization if it was not a member. The person gets an email about it, and their open sessions are closed.</li>
+      <li><strong>Role:</strong> the highest role among their mapped groups, otherwise the default role. Owners are never changed.</li>
+    </ul>
+    <p>
+      A sign-in is refused when the provider shares no email, when the email is not on one of your
+      verified domains, or when the provider says the email is not verified and "Trust emails from
+      this provider" is off. Sessions opened through SSO last 24 hours.
+    </p>
+    <p>
+      The <strong>Recent sign-ins</strong> section lists the latest attempts with the reason of each
+      failure, which is the first place to look when someone cannot get in.
+    </p>
+  </div>
+
+  <h2 id="require-sso" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Require SSO
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      With <strong>Require SSO</strong> on, members with an email on a verified domain can no longer
+      use a password: sign-in, registration and password reset send them to your identity provider.
+      The same applies to anyone who has already signed in to your organization through SSO, even if
+      they later change their email.
+    </p>
+    <ul class="list-disc pl-6 space-y-2">
+      <li>It can be turned on only when single sign-on is on and an owner has signed in through SSO at least once.</li>
+      <li><strong>Owners can always sign in with a password</strong>, so a broken identity provider cannot lock you out.</li>
+      <li>Members with an email outside your verified domains, for example external consultants, keep signing in with a password.</li>
+    </ul>
+  </div>
+
+  <h2 id="group-roles" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Roles from Groups
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      In <strong>Group roles</strong> you link a group of your identity provider to the role
+      <strong>Admin</strong> or <strong>Member</strong>.
+    </p>
+    <ul class="list-disc pl-6 space-y-2">
+      <li>Groups come from SCIM when provisioning is set up, otherwise from the groups claim of the ID token.</li>
+      <li>A member in several mapped groups gets the highest role. Everyone else gets the default role.</li>
+      <li>While at least one mapping exists, the role is set again at every sign-in, so a change in the identity provider wins over a change made by hand in LogTide.</li>
+      <li>The <strong>Owner</strong> role is never given or taken away by the identity provider. It stays managed in LogTide.</li>
+    </ul>
+  </div>
+
+  <h2 id="scim" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Provisioning (SCIM)
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      With SCIM 2.0 your identity provider adds, updates and removes members and groups on its own.
+      In the <strong>Provisioning</strong> section copy the <strong>SCIM base URL</strong> and select
+      <strong>Generate token</strong>:
+    </p>
+    <Code
+      lang="text"
+      theme="one-dark-pro"
+      code={`Base URL:        https://api.logtide.dev/api/v1/ext/sso/scim/v2/<organization id>
+Authentication:  Bearer token (HTTP header "Authorization: Bearer <token>")`}
+    />
+    <ul class="list-disc pl-6 space-y-2">
+      <li>The token is shown once. Regenerating it makes the old one stop working at once, so update your identity provider right after.</li>
+      <li>Supported resources: <code>Users</code> and <code>Groups</code>, with create, read, replace, patch and delete, and filtering by <code>userName</code>, <code>externalId</code> and <code>displayName</code>.</li>
+      <li>A user whose email is not on a verified domain is refused.</li>
+      <li>Deactivating or deleting a user removes them from your organization and ends all their sessions at once. Activating them again adds them back.</li>
+      <li>Group changes update the roles of the members involved, following your group role mappings.</li>
+      <li>A request that would remove or demote an owner is answered as successful without changing anything, and the owner gets an email about it.</li>
+    </ul>
+  </div>
+
+  <h2 id="access-removal" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Removing Access
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      How fast a person loses access after you remove them at your identity provider depends on what
+      is set up. The <strong>Access removal</strong> section shows which levels are active for you.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border border-border rounded-lg">
+        <thead class="bg-muted">
+          <tr>
+            <th class="text-left p-3 border-b border-border">Level</th>
+            <th class="text-left p-3 border-b border-border">When access ends</th>
+            <th class="text-left p-3 border-b border-border">Needs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="p-3 border-b border-border">SCIM</td>
+            <td class="p-3 border-b border-border">At once</td>
+            <td class="p-3 border-b border-border">Provisioning set up at your identity provider</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border">Hourly check</td>
+            <td class="p-3 border-b border-border">At the next hourly check</td>
+            <td class="p-3 border-b border-border">A provider that issues refresh tokens (<code>offline_access</code>). It starts after a member signs in through SSO</td>
+          </tr>
+          <tr>
+            <td class="p-3">Session expiry</td>
+            <td class="p-3">Within 24 hours</td>
+            <td class="p-3">Nothing, always active</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">
+      The hourly check removes a member only when the provider clearly says the session is no longer
+      valid. A network error or an outage at the provider never removes anyone.
+    </p>
+  </div>
+
+  <h2 id="good-to-know" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Good to Know
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc pl-6 space-y-2">
+      <li><strong>API keys belong to projects, not to people.</strong> Removing a person does not revoke the API keys they may have copied. Rotate the keys of the projects they had access to.</li>
+      <li><strong>Accounts are managed by the company.</strong> A LogTide account is one for the whole service. Once it is linked to your identity provider, whoever controls that provider can sign in as that person, also to other organizations the same account belongs to. Use a personal email for personal organizations.</li>
+      <li><strong>Removed members keep their LogTide account</strong> and their membership of other organizations. They are only removed from yours.</li>
+      <li><strong>Leaving the plan:</strong> if the organization moves off a plan that includes SSO, the connection is turned off and Require SSO with it. The settings are kept, and you turn it on again with one click after upgrading. Members without a password get an email on how to set one with "Forgot password".</li>
+      <li><strong>Audit:</strong> every change to domains, the connection, Require SSO, the SCIM token and group roles is written to the organization audit log, without secrets.</li>
+    </ul>
+  </div>
+
+  <h2 id="troubleshooting" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Troubleshooting
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border border-border rounded-lg">
+        <thead class="bg-muted">
+          <tr>
+            <th class="text-left p-3 border-b border-border">What you see</th>
+            <th class="text-left p-3 border-b border-border">What to check</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="p-3 border-b border-border">The TXT record was not found</td>
+            <td class="p-3 border-b border-border">The record name is <code>_logtide-sso.</code> followed by your domain, and the value is copied whole. Wait for DNS to update, then verify again.</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border">Another organization already verified this domain</td>
+            <td class="p-3 border-b border-border">A domain belongs to one organization. If the other one is yours too, remove the domain there first.</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border">The connection test fails</td>
+            <td class="p-3 border-b border-border">The issuer URL is https, has no query string, and matches the issuer in the provider's discovery document exactly, trailing slash included.</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border">Your identity provider says your email address is not verified</td>
+            <td class="p-3 border-b border-border">Make the provider send <code>email_verified: true</code>, or turn on "Trust emails from this provider". With Authentik 2025.10 and later the default email scope mapping sends <code>false</code>.</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border">Your email domain is not verified for this organization</td>
+            <td class="p-3 border-b border-border">The person's email at the provider is on a domain you have not verified, or the domain lost its TXT record.</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border">The connection shows an error about an encrypted ID token</td>
+            <td class="p-3 border-b border-border">The provider encrypts the ID token. Add the private key in "ID token decryption key", or turn token encryption off at the provider.</td>
+          </tr>
+          <tr>
+            <td class="p-3 border-b border-border">The sign-in link expired or was already used</td>
+            <td class="p-3 border-b border-border">Start again from the sign-in page or your sign-in link. Do not bookmark the provider's login page.</td>
+          </tr>
+          <tr>
+            <td class="p-3">Require SSO cannot be turned on</td>
+            <td class="p-3">Single sign-on must be on, and an owner must have signed in through SSO once.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Still stuck? Write to support with the time of the failed attempt and the email used. We can see
+      the state of your connection and its last error, never your secrets.
+    </p>
+  </div>
+</DocsLayout>
