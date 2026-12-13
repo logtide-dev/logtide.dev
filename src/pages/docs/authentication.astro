@@ -13,6 +13,8 @@ const headings = [
   { text: "OpenID Connect (OIDC)", slug: "oidc", depth: 2 },
   { text: "LDAP / Active Directory", slug: "ldap", depth: 2 },
   { text: "User Authentication Flow", slug: "user-flow", depth: 2 },
+  { text: "SSO-Only Sign-In", slug: "sso-only", depth: 2 },
+  { text: "Private CA Certificates", slug: "private-ca", depth: 2 },
   { text: "Environment Variables", slug: "environment-variables", depth: 2 },
   { text: "Auth-Free Mode", slug: "auth-free-mode", depth: 2 },
   { text: "Initial Admin Setup", slug: "initial-admin", depth: 2 },
@@ -246,13 +248,58 @@ const headings = [
                           <td class="p-3 border-b border-border font-mono text-xs">email</td>
                       </tr>
                       <tr>
-                          <td class="p-3 font-mono text-xs">Name Claim</td>
-                          <td class="p-3">JWT claim containing user display name</td>
-                          <td class="p-3 font-mono text-xs">name</td>
+                          <td class="p-3 border-b border-border font-mono text-xs">Name Claim</td>
+                          <td class="p-3 border-b border-border">JWT claim containing user display name</td>
+                          <td class="p-3 border-b border-border font-mono text-xs">name</td>
+                      </tr>
+                      <tr>
+                          <td class="p-3 border-b border-border font-mono text-xs">Trust emails from this provider</td>
+                          <td class="p-3 border-b border-border">Treat every email from this provider as verified, even when it sends <code class="bg-muted px-1 rounded">email_verified: false</code>. Off by default. Since 1.8.2. See <a href="#oidc-trust-email" class="text-primary hover:underline">below</a></td>
+                          <td class="p-3 border-b border-border font-mono text-xs">off</td>
+                      </tr>
+                      <tr>
+                          <td class="p-3 font-mono text-xs">ID token decryption key</td>
+                          <td class="p-3">PEM private key for identity providers that encrypt the ID token (JWE). Optional, stored as a secret. Since 1.8.2. See <a href="#oidc-encrypted-tokens" class="text-primary hover:underline">below</a></td>
+                          <td class="p-3 font-mono text-xs">-----BEGIN PRIVATE KEY-----</td>
                       </tr>
                   </tbody>
               </table>
           </div>
+      </div>
+
+      <div>
+          <h3 id="oidc-trust-email" class="text-lg font-semibold mb-3 scroll-mt-24">Unverified Emails</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              When the identity provider sends <code class="bg-muted px-1 rounded">email_verified: false</code>, LogTide refuses the
+              sign-in with "Please verify your email address with your identity provider". A provider that does not send the
+              claim at all is accepted. Two ways to fix it:
+          </p>
+          <ul class="list-none space-y-2 text-sm text-muted-foreground mb-3">
+              <li><strong>On the identity provider:</strong> make it send <code class="bg-muted px-1 rounded">email_verified: true</code> for the addresses it has verified.</li>
+              <li><strong>In LogTide (1.8.2 and later):</strong> turn on <strong>Trust emails from this provider</strong> on the OIDC provider. Every email it returns then counts as verified, which also lets a first SSO sign-in link to an existing LogTide account with the same email.</li>
+          </ul>
+          <Card class="border-yellow-500/30 bg-yellow-500/5">
+              <CardContent class="text-sm text-muted-foreground pt-4">
+                  <p>
+                      Turn the switch on only when users cannot change their own email on the identity provider. Otherwise a user
+                      could set someone else's address there and sign in to that person's LogTide account.
+                  </p>
+              </CardContent>
+          </Card>
+      </div>
+
+      <div>
+          <h3 id="oidc-encrypted-tokens" class="text-lg font-semibold mb-3 scroll-mt-24">Encrypted ID Tokens (JWE)</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              Some identity providers can encrypt the ID token on top of signing it. Since 1.8.2 LogTide can read those tokens:
+              paste the matching <strong>private key</strong> in <strong>ID token decryption key</strong> on the OIDC provider.
+          </p>
+          <ul class="list-none space-y-2 text-sm text-muted-foreground">
+              <li>The key is a PEM private key without a passphrase: RSA, EC P-256 or X25519.</li>
+              <li>It is stored as a secret and never shown again. Paste a new one to replace it, or use "Remove the stored decryption key" when editing the provider.</li>
+              <li>The token signature is still checked against the keys the identity provider publishes (JWKS). Nothing to configure for that.</li>
+              <li>Without the key, sign-in fails and the error says the identity provider sent an encrypted ID token. On 1.8.1 and earlier the backend log shows <code class="bg-muted px-1 rounded">JWE decryption is not configured</code>: turn token encryption off on the identity provider, or upgrade.</li>
+          </ul>
       </div>
 
       <div>
@@ -284,6 +331,30 @@ const headings = [
 "scopes": ["openid", "email", "profile"]
 }`}
           />
+          <Card class="border-blue-500/30 bg-blue-500/5 mt-4">
+              <CardHeader>
+                  <div class="flex items-start gap-3">
+                      <Icon name="lucide:info" class="w-5 h-5 text-blue-500 mt-0.5" />
+                      <div>
+                          <CardTitle class="text-base">Authentik 2025.10 and later</CardTitle>
+                      </div>
+                  </div>
+              </CardHeader>
+              <CardContent class="text-sm text-muted-foreground space-y-3">
+                  <p>
+                      <strong>Email not verified.</strong> The default mapping "authentik default OAuth Mapping: OpenID 'email'" now
+                      returns <code class="bg-muted px-1 rounded">email_verified: false</code>, so sign-in is refused. Either turn on
+                      <strong>Trust emails from this provider</strong> in LogTide, or create your own scope mapping with scope name
+                      <code class="bg-muted px-1 rounded">email</code> that returns <code class="bg-muted px-1 rounded">email_verified: True</code>
+                      and select it on the provider <em>instead of</em> the default one. With both selected, Authentik merges them and
+                      the default can win. The provider's <strong>Preview</strong> tab shows the token that is really sent.
+                  </p>
+                  <p>
+                      <strong>Encryption Key.</strong> When an Encryption Key is selected on the provider, Authentik encrypts the ID
+                      token. Leave it empty, or paste that certificate's private key in <strong>ID token decryption key</strong> in LogTide.
+                  </p>
+              </CardContent>
+          </Card>
       </div>
 
       <div>
@@ -491,6 +562,93 @@ const headings = [
   </div>
 
   <h2
+      id="sso-only"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      SSO-Only Sign-In
+  </h2>
+
+  <div class="mb-12 space-y-6">
+      <p class="text-muted-foreground">
+          Since 1.8.2 email and password sign-in can be turned off, so everyone signs in through your identity provider.
+          In <strong>Admin &gt; Auth providers</strong>, turn off the built-in <strong>Email &amp; Password</strong> provider.
+      </p>
+      <ul class="list-none space-y-2 text-sm text-muted-foreground">
+          <li>The sign-in page shows only the remaining providers, and registration, password reset and the change password form are no longer available.</li>
+          <li><code class="bg-muted px-1 rounded">POST /api/v1/auth/login</code> and <code class="bg-muted px-1 rounded">/register</code> answer <code class="bg-muted px-1 rounded">403</code> with code <code class="bg-muted px-1 rounded">PASSWORD_AUTH_DISABLED</code>.</li>
+          <li>API keys and access tokens are not affected.</li>
+          <li>The setting is for the whole instance, not per organization.</li>
+      </ul>
+
+      <div>
+          <h3 id="sso-only-guard" class="text-lg font-semibold mb-3 scroll-mt-24">Lockout Guard</h3>
+          <p class="text-sm text-muted-foreground">
+              LogTide refuses to turn password sign-in off unless another provider is enabled <em>and</em> at least one active
+              admin has already signed in with it. So first sign in once as an admin through your identity provider, then flip
+              the switch. The same check stops you from disabling the last provider an admin can use.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="sso-only-recovery" class="text-lg font-semibold mb-3 scroll-mt-24">If the Identity Provider Breaks</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              When the identity provider is down or misconfigured and nobody can sign in, set this on the backend and restart it:
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`AUTH_FORCE_LOCAL_LOGIN=true`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              Email and password sign-in is turned back on at startup. Remove the variable again once access is restored,
+              otherwise it comes back on at every restart.
+          </p>
+      </div>
+  </div>
+
+  <h2
+      id="private-ca"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Private CA Certificates
+  </h2>
+
+  <div class="mb-12 space-y-6">
+      <p class="text-muted-foreground">
+          If your identity provider, LDAP server, SMTP server or a webhook target has a certificate signed by your own CA,
+          the backend does not trust it and the connection is refused. For OIDC the sign-in fails at discovery, and the
+          backend log shows the <code class="bg-muted px-1 rounded">[OIDC] Discovering issuer</code> line followed by a
+          certificate error. Give the backend and the worker your CA certificate:
+      </p>
+      <ol class="list-none space-y-2 text-sm text-muted-foreground">
+          <li><strong>1.</strong> Mount the PEM file in both services, for example in a <code class="bg-muted px-1 rounded">docker-compose.override.yml</code> next to the compose file:</li>
+      </ol>
+      <Code
+          lang="yaml"
+          theme="one-dark-pro"
+          code={`services:
+  backend:
+    volumes:
+      - ./my-root-ca.pem:/etc/logtide/extra-ca.pem:ro
+  worker:
+    volumes:
+      - ./my-root-ca.pem:/etc/logtide/extra-ca.pem:ro`}
+      />
+      <ol class="list-none space-y-2 text-sm text-muted-foreground">
+          <li><strong>2.</strong> Point Node.js at it in <code class="bg-muted px-1 rounded">.env</code> (the path inside the container) and recreate the services:</li>
+      </ol>
+      <Code
+          lang="bash"
+          theme="one-dark-pro"
+          code={`NODE_EXTRA_CA_CERTS=/etc/logtide/extra-ca.pem`}
+      />
+      <ul class="list-none space-y-2 text-sm text-muted-foreground">
+          <li>The file can hold several certificates. It adds to the public CAs, it does not replace them.</li>
+          <li>From 1.8.2 the bundled compose files pass <code class="bg-muted px-1 rounded">NODE_EXTRA_CA_CERTS</code> from <code class="bg-muted px-1 rounded">.env</code> to the backend and the worker. On older versions add it under <code class="bg-muted px-1 rounded">environment:</code> of both services in the same override file.</li>
+      </ul>
+  </div>
+
+  <h2
       id="environment-variables"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
@@ -519,9 +677,19 @@ const headings = [
                       <td class="p-3 border-b border-border font-mono text-xs">20</td>
                   </tr>
                   <tr>
-                      <td class="p-3 font-mono text-xs">AUTH_RATE_LIMIT_WINDOW</td>
-                      <td class="p-3">Rate limit window in milliseconds</td>
-                      <td class="p-3 font-mono text-xs">900000 (15 min)</td>
+                      <td class="p-3 border-b border-border font-mono text-xs">AUTH_RATE_LIMIT_WINDOW</td>
+                      <td class="p-3 border-b border-border">Rate limit window in milliseconds</td>
+                      <td class="p-3 border-b border-border font-mono text-xs">900000 (15 min)</td>
+                  </tr>
+                  <tr>
+                      <td class="p-3 border-b border-border font-mono text-xs">AUTH_FORCE_LOCAL_LOGIN</td>
+                      <td class="p-3 border-b border-border">Turns email and password sign-in back on at startup. See <a href="#sso-only-recovery" class="text-primary hover:underline">SSO-only sign-in</a></td>
+                      <td class="p-3 border-b border-border font-mono text-xs">false</td>
+                  </tr>
+                  <tr>
+                      <td class="p-3 font-mono text-xs">NODE_EXTRA_CA_CERTS</td>
+                      <td class="p-3">Path inside the container of a PEM file with extra trusted CA certificates. See <a href="#private-ca" class="text-primary hover:underline">Private CA certificates</a></td>
+                      <td class="p-3 font-mono text-xs">(unset)</td>
                   </tr>
               </tbody>
           </table>
@@ -942,6 +1110,44 @@ backend:
                           <li>The Issuer URL must match exactly what the IdP returns in discovery</li>
                           <li>Check for trailing slashes - some providers require them, others don't</li>
                           <li>Visit <code class="bg-muted px-1 rounded">&#123;issuerUrl&#125;/.well-known/openid-configuration</code> to see the expected issuer</li>
+                      </ul>
+                  </CardContent>
+              </Card>
+
+              <Card>
+                  <CardHeader>
+                      <CardTitle class="text-sm font-mono">Please verify your email address with your identity provider</CardTitle>
+                  </CardHeader>
+                  <CardContent class="text-sm text-muted-foreground">
+                      <ul class="list-none space-y-1">
+                          <li>The ID token carries <code class="bg-muted px-1 rounded">email_verified: false</code></li>
+                          <li>Testing a single scope mapping on the identity provider is not enough: look at the full token it sends (in Authentik, the provider's Preview tab)</li>
+                          <li>See <a href="#oidc-trust-email" class="text-primary hover:underline">Unverified emails</a></li>
+                      </ul>
+                  </CardContent>
+              </Card>
+
+              <Card>
+                  <CardHeader>
+                      <CardTitle class="text-sm font-mono">unsupported operation / encrypted ID token</CardTitle>
+                  </CardHeader>
+                  <CardContent class="text-sm text-muted-foreground">
+                      <ul class="list-none space-y-1">
+                          <li>The identity provider encrypts the ID token (JWE)</li>
+                          <li>Add the private key to the provider in LogTide, or turn token encryption off on the identity provider</li>
+                          <li>See <a href="#oidc-encrypted-tokens" class="text-primary hover:underline">Encrypted ID tokens</a></li>
+                      </ul>
+                  </CardContent>
+              </Card>
+
+              <Card>
+                  <CardHeader>
+                      <CardTitle class="text-sm font-mono">certificate errors at discovery</CardTitle>
+                  </CardHeader>
+                  <CardContent class="text-sm text-muted-foreground">
+                      <ul class="list-none space-y-1">
+                          <li>The identity provider's certificate is signed by a CA the backend does not know</li>
+                          <li>See <a href="#private-ca" class="text-primary hover:underline">Private CA certificates</a></li>
                       </ul>
                   </CardContent>
               </Card>

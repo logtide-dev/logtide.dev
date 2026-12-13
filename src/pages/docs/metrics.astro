@@ -118,7 +118,8 @@ const th = "py-2 pr-4 font-semibold";
 
   <div class="mb-8 space-y-4">
     <p>
-      LogTide receives metrics over OTLP at <code>POST /v1/otlp/metrics</code>, with your project API
+      LogTide receives metrics over OTLP at <code>POST /v1/otlp/metrics</code> (from 1.8.2 also
+      <code>POST /api/v1/otlp/metrics</code>, for reverse proxies that forward only <code>/api</code>), with your project API
       key in the <code>X-API-Key</code> header. Setup, supported encodings and SDK examples are on the
       <a href="/docs/opentelemetry/">OpenTelemetry</a> page. Hosts can also be covered without any
       instrumentation by the <a href="/docs/hardware-health/">hardware agent</a>, which sends

@@ -100,6 +100,14 @@ const headings = [
                   <strong>Note:</strong> The default backend port is <code class="bg-background/50 px-1 rounded">8080</code> (HTTP).
                   If you're using a reverse proxy with TLS, use port <code class="bg-background/50 px-1 rounded">443</code> (HTTPS).
               </p>
+              <p class="text-xs text-muted-foreground mt-3">
+                  <strong>Behind a reverse proxy on one domain:</strong> many setups forward only <code class="bg-background/50 px-1 rounded">/api</code>
+                  to the backend, so <code class="bg-background/50 px-1 rounded">/v1/otlp/...</code> never reaches it. From 1.8.2 the same endpoints also
+                  answer under <code class="bg-background/50 px-1 rounded">/api</code>, for example
+                  <code class="bg-background/50 px-1 rounded">https://logtide.example.com/api/v1/otlp/logs</code>, and that is the URL the app shows on its
+                  connect page. On 1.8.1 and earlier, forward <code class="bg-background/50 px-1 rounded">/v1/otlp/</code> to the backend as well.
+                  The same goes for <code class="bg-background/50 px-1 rounded">/traces</code> and <code class="bg-background/50 px-1 rounded">/metrics</code>.
+              </p>
           </CardContent>
       </Card>
   </div>
@@ -660,6 +668,8 @@ span.end();`}
                   <ul class="list-none pl-4 space-y-1">
                       <li>Check that your API key is valid and has ingestion permissions</li>
                       <li>Verify you're sending to <code class="bg-muted px-1 rounded">/v1/otlp/logs</code></li>
+                      <li>A <code class="bg-muted px-1 rounded">404</code>, or on 1.8.1 and earlier a <code class="bg-muted px-1 rounded">400 Body is not valid JSON</code> for a gzip request, means the path does not exist on the backend: behind a proxy that forwards only <code class="bg-muted px-1 rounded">/api</code>, use <code class="bg-muted px-1 rounded">/api/v1/otlp/logs</code> (1.8.2 and later)</li>
+                      <li>Request bodies can be gzip compressed (<code class="bg-muted px-1 rounded">Content-Encoding: gzip</code>)</li>
                       <li>Both <code class="bg-muted px-1 rounded">application/json</code> and <code class="bg-muted px-1 rounded">application/x-protobuf</code> are supported</li>
                       <li>Check rate limits (default: 1000 req/min per API key, set with <code>RATE_LIMIT_MAX</code> and <code>RATE_LIMIT_WINDOW</code>)</li>
                   </ul>

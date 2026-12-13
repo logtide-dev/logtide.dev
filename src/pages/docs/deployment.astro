@@ -577,6 +577,18 @@ API_KEY_SECRET=your_32_character_secret_key_here
       proxy_set_header X-Forwarded-Proto $scheme;
   }
 
+  # OpenTelemetry (OTLP) ingestion at /v1/otlp/{logs,traces,metrics}.
+  # From LogTide 1.8.2 the same endpoints also answer under /api/v1/otlp/,
+  # which the /api/ block above already covers.
+  location /v1/otlp/ {
+      proxy_pass http://localhost:8080/v1/otlp/;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      client_max_body_size 50m;
+  }
+
   # SSE for live tail (requires special headers)
   location /api/v1/logs/stream {
       proxy_pass http://localhost:8080/api/v1/logs/stream;
