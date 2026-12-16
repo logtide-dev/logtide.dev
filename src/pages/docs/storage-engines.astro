@@ -14,6 +14,7 @@ const headings = [
   { text: "ClickHouse", slug: "clickhouse", depth: 2 },
   { text: "MongoDB", slug: "mongodb", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
+  { text: "Analytics Limits", slug: "analytics-limits", depth: 3 },
   { text: "Docker Compose Setup", slug: "docker-setup", depth: 2 },
   { text: "Switching Engines", slug: "switching-engines", depth: 2 },
   { text: "Data Migration", slug: "data-migration", depth: 3 },
@@ -363,6 +364,33 @@ STORAGE_ENGINE=mongodb`}
           </tbody>
         </table>
       </div>
+    </div>
+
+    <div>
+      <h3 id="analytics-limits" class="text-lg font-semibold mb-3 scroll-mt-24">Analytics Limits</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+        Both settings apply on every engine and are passed to the backend and the worker by the bundled compose files.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border border-border rounded-lg">
+          <thead class="bg-muted">
+            <tr>
+              <th class="text-left p-3 border-b border-border">Variable</th>
+              <th class="text-left p-3 border-b border-border">Default</th>
+              <th class="text-left p-3 border-b border-border">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="p-3 border-b border-border font-mono text-xs">ANALYTICS_TIMEOUT_MS</td><td class="p-3 border-b border-border font-mono text-xs">30000</td><td class="p-3 border-b border-border">Time limit in milliseconds for analytics reads. It covers the trace list, facets, volume, stats and operations, span search and analytics, and, on ClickHouse and MongoDB, log count, histogram and facets. On TimescaleDB it is a <code class="bg-muted px-1 rounded">statement_timeout</code> on span analytics, which use one connection per request. A query past the limit answers <code class="bg-muted px-1 rounded">504</code> on the trace and span routes. <code class="bg-muted px-1 rounded">0</code> turns the limit off.</td></tr>
+            <tr><td class="p-3 border-b border-border font-mono text-xs">SPAN_ALERT_CONCURRENCY</td><td class="p-3 border-b border-border font-mono text-xs">3</td><td class="p-3 border-b border-border">How many <a href="/docs/traces/#span-alerts" class="text-primary-readable hover:underline">span alert</a> rules the worker evaluates at the same time, from 1 to 16. Never more than a quarter of the worker's database pool, whatever the value.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-sm text-muted-foreground mt-3">
+        Percentiles of span analytics are exact on TimescaleDB. On ClickHouse they are exact for groups of up to 8,192 spans and
+        approximate above that, and on MongoDB they are approximate. The answer and the Analyze tab say which. See
+        <a href="/docs/traces/#analyze-limits" class="text-primary-readable hover:underline">Traces</a>.
+      </p>
     </div>
   </div>
 

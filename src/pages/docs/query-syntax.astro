@@ -12,6 +12,7 @@ const headings = [
   { text: "Built-in Fields", slug: "built-in-fields", depth: 2 },
   { text: "Metadata Fields", slug: "metadata-fields", depth: 2 },
   { text: "Time and Scope", slug: "time-and-scope", depth: 2 },
+  { text: "Trace Attributes", slug: "trace-attributes", depth: 2 },
   { text: "Examples", slug: "examples", depth: 2 },
   { text: "Errors", slug: "errors", depth: 2 },
   { text: "API", slug: "api", depth: 2 },
@@ -279,6 +280,32 @@ path:*admin*`}
       Through the API, pass <code>projectId</code>, <code>from</code> and <code>to</code> as query
       parameters next to <code>q</code>. The last used scope is remembered per browser.
     </p>
+  </div>
+
+  <h2 id="trace-attributes" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Trace Attributes
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The attribute filter of the <a href="/docs/traces/">Traces</a> page, the span endpoints of the
+      API (<code>attr</code> parameter) and span alert rules use the field clauses described above,
+      applied to the attributes of spans instead of log metadata. <code>http.route:/api/checkout</code>,
+      <code>db.system:(postgresql OR mysql)</code>, <code>-retry:true</code> and
+      <code>error.type:*</code> work as they do for logs. Dots reach nested values, and a key that
+      starts with <code>resource.</code> reads the resource attributes of the span, for example
+      <code>resource.k8s.namespace.name:prod</code>. A trace matches when one of its spans satisfies
+      every clause.
+    </p>
+
+    <p>Only attribute clauses are accepted here:</p>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Words, phrases and <code>OR</code> between words are an error (<em>Free text is not supported here, use key:value clauses</em>). Search the message of a log in the logs explorer instead.</li>
+      <li>Built-in keys such as <code>service:</code>, <code>level:</code> or <code>trace:</code> are an error. Use the service and operation filters and the facets of the Traces page.</li>
+      <li>An error carries the character position of the problem, in the app and in the API (<code>400</code> with <code>error</code> and <code>position</code>).</li>
+      <li>The limits of a log query apply: at most 10 clauses, 50 values in a list and 1,000 characters in a value, and the whole filter is at most 4,096 characters.</li>
+    </ul>
   </div>
 
   <h2 id="examples" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
