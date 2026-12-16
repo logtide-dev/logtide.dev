@@ -90,7 +90,7 @@ const channels = ['Slack #payments-oncall', 'Email oncall@solture.it', 'Webhook'
 const wouldFire = [0, 0, 1, 0, 0, 2, 0];
 
 const tabs = [
-  { id: 'traces', name: 'Traces', title: 'Read the request, span by span.', body: 'Every OpenTelemetry trace as a waterfall. Pick a span to see what it carried, and the logs written while it ran.', link: { label: 'OpenTelemetry setup', href: '/docs/opentelemetry/' } },
+  { id: 'traces', name: 'Traces', title: 'Read the request, span by span.', body: 'Every OpenTelemetry trace as a waterfall. Pick a span to see what it carried, and the logs written while it ran.', link: { label: 'Traces guide', href: '/docs/traces/' } },
   { id: 'errors', name: 'Errors', title: '318 events, one issue.', body: 'Exceptions grouped by fingerprint, with the stack trace, the events over time and the logs around them.', link: { label: 'Error tracking', href: '/docs/error-handling/' } },
   { id: 'metrics', name: 'Metrics', title: 'Metrics with an alert line on them.', body: 'OTLP metrics next to the logs and traces of the same service. Put a threshold on any query and it becomes an alert rule.', link: { label: 'Metrics guide', href: '/docs/metrics/' } },
   { id: 'security', name: 'Security', title: 'Detections become incidents.', body: 'Sigma matches are grouped into incidents, mapped to MITRE ATT&CK and worked from open to resolved, with the matching logs attached.', link: { label: 'Incidents guide', href: '/docs/incidents/' } },
