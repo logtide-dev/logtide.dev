@@ -1,0 +1,252 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Tenancy Model", slug: "tenancy-model", depth: 2 },
+  { text: "Table Kinds", slug: "table-kinds", depth: 2 },
+  { text: "Checks and Tooling", slug: "checks-and-tooling", depth: 2 },
+  { text: "Isolation Test Suite", slug: "isolation-test-suite", depth: 2 },
+  { text: "Contributor Checklist", slug: "contributor-checklist", depth: 2 }
+];
+
+const keywords = [
+  "LogTide tenant isolation",
+  "multi-tenant query scoping",
+  "check:tenant-scoping",
+  "tenant-scope-allowlist",
+  "organization_id project_id scoping",
+  "TENANT_GUARD",
+  "contributing LogTide"
+];
+---
+
+<DocsLayout
+  title="Tenant Isolation"
+  description="Rules for contributors: how LogTide scopes every query by organization and project, the table kinds, the static check and allowlist, the isolation tests, and the pull request checklist."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:shield-check" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Tenant Isolation</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    LogTide is multi-tenant: one backend serves many organizations and projects, and a query that
+    forgets its scope can show one tenant the data of another. This page is for contributors. It
+    lists the scoping rules, the checks that enforce them in CI, and the checklist for pull requests
+    that touch queries, endpoints or background jobs. It complements the
+    <a href="/docs/contributing/">contributing guide</a>.
+  </p>
+
+  <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Overview
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Three things keep tenants apart, and a change should work with all of them:
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Scoping rules</strong> in every query on a tenant table (see <a href="#tenancy-model">Tenancy Model</a>).</li>
+      <li><strong>A static check</strong> that runs in CI and fails on a query without scope, with an allowlist for the cases that are meant to cross tenants (see <a href="#checks-and-tooling">Checks and Tooling</a>).</li>
+      <li><strong>An isolation test suite</strong> that builds two tenants and tries to cross the boundary (see <a href="#isolation-test-suite">Isolation Test Suite</a>).</li>
+    </ul>
+  </div>
+
+  <h2 id="tenancy-model" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Tenancy Model
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Three rules govern data isolation:</p>
+
+    <ol class="list-decimal list-inside space-y-2 ml-2">
+      <li><strong>Organization boundary (hard).</strong> Every query on a tenant table that crosses a multi-tenant dataset must filter by <code>organization_id</code>. A user authenticated to organization A must never see data that belongs to organization B.</li>
+      <li><strong>API key scope (project-scoped).</strong> An API key is bound to a single project. A request authenticated with the key of project A1 must not read or write data in project A2, even within the same organization.</li>
+      <li><strong>Session users are organization-wide (current policy).</strong> A signed-in user has access to all projects of their organization. This is a product decision, not a security invariant written into query predicates. If per-project access is added later, it belongs in the session-auth path that resolves which projects a user may access, which narrows the set of project ids before any query runs.</li>
+    </ol>
+
+    <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:info" class="w-5 h-5 text-blue-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">The logs table has no organization column</h4>
+          <p class="text-sm text-muted-foreground">
+            The <code>logs</code> table has <code>project_id</code> only, so every log query is
+            scoped by project, and the storage engine (reservoir) enforces it: the project id is
+            required on query, count, aggregate, distinct and top-values parameters. A read across
+            all projects must pass the explicit <code>GLOBAL_SCOPE</code> marker, which is meant for
+            platform administration only. Other time-series tables (<code>spans</code>,
+            <code>traces</code>, <code>metrics</code> and similar) have both columns.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <p>
+      For API-key requests, resolve the project from the key, not from a <code>projectId</code> in
+      the URL. The shared helper <code>resolveQueryProjectId</code> in the auth guards rejects with
+      <code>403</code> a query whose project does not match the project of the key, while session
+      auth keeps using <code>verifyProjectAccess</code>. Ids that arrive in URL parameters or request
+      bodies are validated (for example as UUIDs) and checked against the organization before use.
+    </p>
+  </div>
+
+  <h2 id="table-kinds" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Table Kinds
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Every table belongs to one of three kinds. The lists live in
+      <code>packages/backend/src/database/tenant-tables.ts</code>, which the static check and the
+      runtime guard both read: add a new table there when you create it.
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Kind</th>
+            <th class="py-2 pr-4 font-semibold">Rule</th>
+            <th class="py-2 font-semibold">Examples</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Tenant tables</td><td class="py-2 pr-4">Every query, update and delete must filter by <code>organization_id</code> and, where the table has it, <code>project_id</code>.</td><td class="py-2"><code>logs</code> (project only), <code>api_keys</code> (project), <code>alert_rules</code>, <code>spans</code>, <code>incidents</code>, <code>monitors</code>, <code>error_groups</code>, <code>audit_log</code>, <code>custom_dashboards</code>, <code>projects</code>. Some are scoped by organization only (<code>notification_channels</code>, <code>pii_masking_rules</code>), and <code>notifications</code> is scoped by <code>user_id</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Child tables</td><td class="py-2 pr-4">No tenant column. Scoped indirectly through a foreign key to a tenant parent, so load the parent with its scope first.</td><td class="py-2"><code>incident_comments</code>, <code>incident_history</code>, <code>stack_frames</code>, <code>alert_rule_channels</code>, <code>monitor_status</code>, <code>status_incident_updates</code></td></tr>
+          <tr><td class="py-2 pr-4">Global tables</td><td class="py-2 pr-4">No tenant scope by design.</td><td class="py-2"><code>users</code>, <code>sessions</code>, <code>organizations</code>, <code>organization_members</code>, <code>user_identities</code>, <code>system_settings</code>, <code>auth_providers</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      The examples are not the full list: <code>tenant-tables.ts</code> is.
+    </p>
+  </div>
+
+  <h2 id="checks-and-tooling" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Checks and Tooling
+  </h2>
+
+  <div class="mb-8 space-y-6">
+    <div>
+      <h3 id="static-check" class="text-lg font-semibold mb-3 scroll-mt-24">Static check</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+        <code>packages/backend/scripts/check-tenant-scoping.ts</code> flags Kysely queries on
+        tenant tables that lack organization or project scoping. It runs in the CI typecheck job,
+        and a new unscoped site fails CI. Run it from <code>packages/backend</code>:
+      </p>
+      <Code
+        lang="bash"
+        theme="one-dark-pro"
+        code={`npm run check:tenant-scoping     # fails on a new unscoped query
+npm run report:tenant-scoping    # prints the full inventory of scoped and unscoped sites`}
+      />
+    </div>
+
+    <div>
+      <h3 id="allowlist" class="text-lg font-semibold mb-3 scroll-mt-24">Allowlist</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+        Sites that are correct without a scope are listed in
+        <code>packages/backend/scripts/tenant-scope-allowlist.json</code>. Entries are keyed by
+        content (file, table and query snippet) and each carries a reason:
+      </p>
+      <Code
+        lang="json"
+        theme="one-dark-pro"
+        code={`{
+  "file": "packages/backend/src/modules/admin/service.ts",
+  "table": "alert_history",
+  "snippet": ".selectFrom('alert_history')",
+  "reason": "intentional cross-org admin: platform-wide alert history stats"
+}`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+        Typical reasons are an admin view that counts across all organizations by design, a worker
+        that loads every due job before scoping per organization, a bootstrap lookup that
+        establishes identity (the API key by token hash, which cannot be scoped before the tenant
+        is known), and an update by primary key whose id came from a scoped read in the same
+        function. Add an entry only for a case like these, with a reason a reviewer can check. If
+        the query can take a scope, add the scope instead.
+      </p>
+    </div>
+
+    <div>
+      <h3 id="runtime-guard" class="text-lg font-semibold mb-3 scroll-mt-24">Runtime guard</h3>
+      <p class="text-sm text-muted-foreground">
+        <code>packages/backend/src/database/tenant-scope-guard.ts</code> is a Kysely plugin that
+        throws on unscoped tenant-table queries. It is off by default and never active in
+        production. Enable it with <code>TENANT_GUARD=1</code> for targeted audit runs and
+        isolation work. It does not run against the full suite in CI, because legitimate bootstrap
+        queries (such as the API key lookup by token) are intentionally unscoped: the static check
+        is the CI gate.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="isolation-test-suite" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Isolation Test Suite
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The suite lives in <code>packages/backend/src/tests/isolation/</code> and runs in CI. The
+      fixture <code>createIsolatedTenants</code> builds separate tenants, and each test file tries
+      to cross the boundary in one area:
+    </p>
+
+    <ul class="list-disc list-inside space-y-1 ml-2">
+      <li><code>query-isolation</code> and <code>log-explorer-isolation</code>: log reads, including the log explorer</li>
+      <li><code>traces-isolation</code>: trace and span reads</li>
+      <li><code>crud-isolation</code>: create, read, update and delete across organizations</li>
+      <li><code>apikey-auth-isolation</code>: API key scope</li>
+      <li><code>audit-log-isolation</code>: audit log reads</li>
+      <li><code>metering-isolation</code>: usage and metering data</li>
+      <li><code>mcp-isolation</code>: the <a href="/docs/mcp/">MCP endpoint</a></li>
+      <li><code>current-policy</code>: the session policy described above</li>
+    </ul>
+
+    <p>
+      When you add an endpoint that reads or writes tenant data, add a case to the file of its area,
+      or a new file in that folder, that authenticates as tenant A and asks for a resource of
+      tenant B. The expected answer is a rejection or an empty result, never the data. Other test
+      files that cover a single module with two tenants, such as the incidents one, follow the same
+      idea.
+    </p>
+  </div>
+
+  <h2 id="contributor-checklist" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Contributor Checklist
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The pull request template carries the same list. When you add or change a query, endpoint or
+      background job that touches a tenant table:
+    </p>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Does the query include <code>organization_id</code> (and <code>project_id</code> where relevant) in the WHERE clause?</li>
+      <li>If the query joins several tables, is scoping enforced at every level?</li>
+      <li>If the query updates or deletes, is scoping verified before execution, not just trusted to filter results?</li>
+      <li>If results go to a cache, does the cache key include the organization id?</li>
+      <li>If the operation is enqueued as a background job, is the organization id in the payload, and does the consumer re-validate it?</li>
+      <li>If an id comes from a URL parameter or request body, is it verified to belong to the requesting organization before use?</li>
+      <li>Is every new intentionally unscoped query in the allowlist, with a reason?</li>
+      <li>Does <code>npm run check:tenant-scoping</code> pass, run from <code>packages/backend</code>?</li>
+    </ul>
+
+    <p class="text-sm text-muted-foreground">
+      If a change is intentionally cross-tenant (admin or platform code), say so in the pull
+      request description. See <a href="/docs/contributing/">Contributing</a> for the rest of the
+      pull request process.
+    </p>
+  </div>
+</DocsLayout>

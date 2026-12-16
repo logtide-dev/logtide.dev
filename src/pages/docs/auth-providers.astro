@@ -1,0 +1,573 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import Card from '../../components/ui/Card.astro';
+import CardContent from '../../components/ui/CardContent.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Core Concepts", slug: "core-concepts", depth: 2 },
+  { text: "The AuthProvider Interface", slug: "authprovider-interface", depth: 2 },
+  { text: "Provider Registry", slug: "provider-registry", depth: 2 },
+  { text: "Database Schema", slug: "database-schema", depth: 2 },
+  { text: "Session Model", slug: "session-model", depth: 2 },
+  { text: "Built-in Providers", slug: "built-in-providers", depth: 2 },
+  { text: "Writing a Custom Provider", slug: "custom-provider", depth: 2 },
+  { text: "Capability Gate", slug: "capability-gate", depth: 2 },
+  { text: "What Is Not Abstracted", slug: "not-abstracted", depth: 2 }
+];
+
+const keywords = [
+  "LogTide AuthProvider",
+  "custom authentication provider",
+  "LogTide auth architecture",
+  "OIDC LDAP provider interface",
+  "auth_providers table",
+  "user_identities",
+  "auth.sso capability"
+];
+---
+
+<DocsLayout
+  title="Custom Auth Providers"
+  description="How LogTide authentication is built: the AuthProvider interface, the provider registry, the database schema, the session model, and a worked example of a custom provider."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:key-round" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Custom Auth Providers</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    LogTide authentication is built around an <code>AuthProvider</code> interface. Every sign-in
+    method, local email and password, OIDC and LDAP, is an implementation of it. The core login
+    path, the session layer and user management do not know <em>how</em> a user authenticated, only
+    the resulting <code>userId</code>. This page is for developers who build LogTide from source;
+    to configure the built-in methods, see <a href="/docs/authentication/">Authentication</a>.
+  </p>
+
+  <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Overview
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The flow for every login is the same, whatever the method:
+    </p>
+
+    <Code
+      lang="text"
+      theme="one-dark-pro"
+      code={`HTTP route -> AuthenticationService.authenticateWithProvider(slug, credentials)
+                └─ ProviderRegistry.getProvider(slug)
+                └─ provider.authenticate(credentials)
+                └─ findOrCreateUser(provider, result)  <- user provisioning lives here
+                └─ createSession(userId)               <- opaque token, provider-agnostic`}
+    />
+  </div>
+
+  <h2 id="core-concepts" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Core Concepts
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Concept</th>
+            <th class="py-2 pr-4 font-semibold">Location</th>
+            <th class="py-2 font-semibold">Role</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>AuthProvider</code> interface</td><td class="py-2 pr-4"><code>src/modules/auth/providers/types.ts</code></td><td class="py-2">Contract every provider must satisfy.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>ProviderRegistry</code></td><td class="py-2 pr-4"><code>src/modules/auth/providers/registry.ts</code></td><td class="py-2">Singleton that loads and caches provider instances.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>AuthenticationService</code></td><td class="py-2 pr-4"><code>src/modules/auth/authentication-service.ts</code></td><td class="py-2">Orchestrates provider delegation, user provisioning and session creation.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>auth_providers</code> table</td><td class="py-2 pr-4"><code>migrations/010_auth_providers.sql</code></td><td class="py-2">Persistent provider configuration (type, slug, JSONB config).</td></tr>
+          <tr><td class="py-2 pr-4"><code>user_identities</code> table</td><td class="py-2 pr-4"><code>migrations/010_auth_providers.sql</code></td><td class="py-2">Maps each user to one or more provider identities.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="authprovider-interface" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    The AuthProvider Interface
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`// src/modules/auth/providers/types.ts
+
+export interface AuthProvider {
+  /** Provider type: 'local' | 'oidc' | 'ldap' (or your custom string) */
+  readonly type: AuthProviderType;
+
+  /** Full provider configuration row from auth_providers table */
+  readonly config: AuthProviderConfig;
+
+  /**
+   * Authenticate a user.
+   * - Local: receives { email, password }
+   * - LDAP:  receives { username, password }
+   * - OIDC:  not used (uses callback flow instead)
+   * - Custom: whatever shape you define
+   */
+  authenticate(credentials: unknown): Promise<AuthenticationResult>;
+
+  /** True for redirect-based flows (OIDC). False for credential-based flows. */
+  supportsRedirect(): boolean;
+
+  /** OIDC only: generate authorization URL + PKCE state. */
+  getAuthorizationUrl?(redirectUri: string): Promise<AuthorizationUrlResult>;
+
+  /** OIDC only: handle provider callback and exchange code for tokens. */
+  handleCallback?(
+    data: OidcCallbackData,
+    expectedNonce: string
+  ): Promise<AuthenticationResult>;
+
+  /** Validate that config is structurally correct (called before saving). */
+  validateConfig(): boolean;
+
+  /** Optional: test the external connection (shown in admin UI). */
+  testConnection?(): Promise<{ success: boolean; message: string }>;
+}`}
+    />
+
+    <p>
+      <code>AuthenticationResult</code> carries what <code>AuthenticationService</code> needs to
+      look up or create a user:
+    </p>
+
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`interface AuthenticationResult {
+  success: boolean;
+  providerUserId?: string;   // stable external ID (OIDC 'sub', LDAP DN, email for local)
+  email?: string;
+  emailVerified?: boolean;   // gates auto-linking; set to true only when provider asserts it
+  name?: string;
+  metadata?: Record<string, unknown>;
+  error?: string;
+  errorCode?: AuthErrorCode;
+}`}
+    />
+
+    <p class="text-sm text-muted-foreground">
+      <code>errorCode</code> is one of the <code>AuthErrorCode</code> values (for example
+      <code>INVALID_CREDENTIALS</code>, <code>USER_DISABLED</code>, <code>EMAIL_NOT_VERIFIED</code>
+      or <code>PROVIDER_UNAVAILABLE</code>). The service raises it as a typed <code>AuthError</code>,
+      so routes and audit logging classify a failure by code and not by message text.
+    </p>
+  </div>
+
+  <h2 id="provider-registry" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Provider Registry
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      <code>ProviderRegistry</code> is a singleton (<code>providerRegistry</code>) that:
+    </p>
+    <ol class="list-decimal list-inside space-y-1 ml-2">
+      <li>Reads rows from <code>auth_providers</code> on first use (lazy init).</li>
+      <li>Creates provider instances through <code>createProvider(config)</code>, a factory switch on <code>config.type</code>.</li>
+      <li>Caches configs in Redis (5-minute TTL) and instances in memory.</li>
+      <li>Exposes <code>invalidateCache()</code> so the admin API can trigger a reload after config changes.</li>
+    </ol>
+
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`// src/modules/auth/providers/registry.ts  (simplified)
+
+function createProvider(config: AuthProviderConfig): AuthProvider {
+  switch (config.type) {
+    case 'local': return new LocalProvider(config);
+    case 'oidc':  return new OidcProvider(config);
+    case 'ldap':  return new LdapProvider(config);
+    default:      throw new Error(\`Unknown provider type: \${config.type}\`);
+  }
+}`}
+    />
+
+    <p class="text-sm text-muted-foreground">
+      To add a new built-in provider type, add a <code>case</code> here and ship the class
+      alongside it. Provider configs are stored in the database, so configuring an existing type at
+      runtime needs no code change: only a new type does.
+    </p>
+  </div>
+
+  <h2 id="database-schema" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Database Schema
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <Code
+      lang="sql"
+      theme="one-dark-pro"
+      code={`-- auth_providers: one row per configured provider instance
+CREATE TABLE auth_providers (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  type         VARCHAR(50)  NOT NULL,           -- 'local' | 'oidc' | 'ldap'
+  name         VARCHAR(255) NOT NULL,           -- display name
+  slug         VARCHAR(255) NOT NULL UNIQUE,    -- used in API routes: /auth/providers/:slug/...
+  enabled      BOOLEAN NOT NULL DEFAULT true,
+  is_default   BOOLEAN NOT NULL DEFAULT false,  -- shown prominently on login page
+  display_order INT NOT NULL DEFAULT 0,
+  icon         VARCHAR(100),
+  config       JSONB NOT NULL DEFAULT '{}',     -- provider-specific config (issuer URL, etc.)
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- user_identities: maps a user to an external identity
+-- one user can have N identities (local + OIDC + LDAP simultaneously)
+CREATE TABLE user_identities (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider_id      UUID NOT NULL REFERENCES auth_providers(id) ON DELETE CASCADE,
+  provider_user_id VARCHAR(500) NOT NULL,  -- OIDC 'sub', LDAP DN, email for local
+  metadata         JSONB,                  -- cached claims / attributes
+  last_login_at    TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (provider_id, provider_user_id)
+);`}
+    />
+
+    <p class="text-sm text-muted-foreground">
+      Migration <code>010_auth_providers.sql</code> seeds a <code>local</code> row in
+      <code>auth_providers</code> and backfills <code>user_identities</code> for every existing
+      user, using the email as <code>provider_user_id</code>.
+    </p>
+  </div>
+
+  <h2 id="session-model" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Session Model
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Sessions are not changed by the provider abstraction. After any successful authentication:
+    </p>
+    <ol class="list-decimal list-inside space-y-1 ml-2">
+      <li><code>AuthenticationService</code> calls <code>usersService.createSession(userId)</code>.</li>
+      <li>A row is inserted into <code>sessions</code> with an opaque 32-byte random token.</li>
+      <li>The token is returned to the client as a Bearer token.</li>
+    </ol>
+    <p>
+      Sessions carry only <code>userId</code> and <code>expiresAt</code>. The provider that was used
+      to authenticate is not stored on the session. This means:
+    </p>
+    <ul class="list-disc list-inside space-y-1 ml-2">
+      <li>A user who signs in through OIDC gets exactly the same session as one who signs in locally.</li>
+      <li>Provider-specific tokens (the OIDC <code>access_token</code>, LDAP bind credentials) are <strong>not</strong> kept in the session. They are consumed only during the authentication handshake.</li>
+      <li>Revoking a provider (disabling its row in <code>auth_providers</code>) does not expire existing sessions. Disabling a user does, because session validation checks <code>users.disabled</code>.</li>
+    </ul>
+  </div>
+
+  <h2 id="built-in-providers" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Built-in Providers
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 pr-4 font-semibold">Class</th>
+            <th class="py-2 pr-4 font-semibold">Credential shape</th>
+            <th class="py-2 font-semibold">Redirect</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>local</code></td><td class="py-2 pr-4"><code>LocalProvider</code></td><td class="py-2 pr-4"><code>&#123; email, password &#125;</code></td><td class="py-2">No</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>oidc</code></td><td class="py-2 pr-4"><code>OidcProvider</code></td><td class="py-2 pr-4">None (callback flow)</td><td class="py-2">Yes</td></tr>
+          <tr><td class="py-2 pr-4"><code>ldap</code></td><td class="py-2 pr-4"><code>LdapProvider</code></td><td class="py-2 pr-4"><code>&#123; username, password &#125;</code></td><td class="py-2">No</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Operators add OIDC and LDAP provider instances from the admin UI or with
+      <code>POST /api/v1/admin/auth</code> (types <code>oidc</code> and <code>ldap</code>). Several
+      instances of the same type are supported, for example two OIDC providers for different
+      identity platforms. See <a href="/docs/authentication/#oidc">OpenID Connect</a> and
+      <a href="/docs/authentication/#ldap">LDAP</a> for the fields of each.
+    </p>
+  </div>
+
+  <h2 id="custom-provider" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Writing a Custom Provider
+  </h2>
+
+  <div class="mb-8 space-y-6">
+    <p>
+      Below is a complete, minimal example: a <strong>magic-link</strong> provider that
+      authenticates users by verifying a short-lived token passed as a credential. It shows the
+      minimum needed to satisfy the <code>AuthProvider</code> interface.
+    </p>
+
+    <div>
+      <h3 id="custom-step-class" class="text-lg font-semibold mb-3 scroll-mt-24">1. Define the credential shape and config</h3>
+      <Code
+        lang="typescript"
+        theme="one-dark-pro"
+        code={`// src/modules/auth/providers/magic-link-provider.ts
+
+import type {
+  AuthProvider,
+  AuthProviderConfig,
+  AuthenticationResult,
+} from './types.js';
+import { AuthErrorCode } from './types.js';
+import { CacheManager } from '../../../utils/cache.js';
+import { db } from '../../../database/connection.js';
+
+interface MagicLinkCredentials {
+  token: string;   // the one-time token the user received by email
+}
+
+interface MagicLinkConfig {
+  tokenTtlSeconds?: number;  // stored in auth_providers.config
+}
+
+export class MagicLinkProvider implements AuthProvider {
+  readonly type = 'magic_link' as const;
+  readonly config: AuthProviderConfig;
+
+  private get providerConfig(): MagicLinkConfig {
+    return this.config.config as MagicLinkConfig;
+  }
+
+  constructor(config: AuthProviderConfig) {
+    this.config = config;
+  }
+
+  async authenticate(credentials: unknown): Promise<AuthenticationResult> {
+    const { token } = credentials as MagicLinkCredentials;
+
+    if (!token) {
+      return {
+        success: false,
+        error: 'Token is required',
+        errorCode: AuthErrorCode.INVALID_CREDENTIALS,
+      };
+    }
+
+    // Tokens are stored in Redis as: magic_link:<token> -> email
+    const cacheKey = \`magic_link:\${token}\`;
+    const email = await CacheManager.get<string>(cacheKey);
+
+    if (!email) {
+      return {
+        success: false,
+        error: 'Token is invalid or has expired',
+        errorCode: AuthErrorCode.INVALID_CREDENTIALS,
+      };
+    }
+
+    // One-time use: delete immediately after successful validation
+    await CacheManager.delete(cacheKey);
+
+    // Look up the user (magic-link only works for existing accounts)
+    const user = await db
+      .selectFrom('users')
+      .select(['id', 'email', 'name', 'disabled'])
+      .where('email', '=', email.toLowerCase().trim())
+      .executeTakeFirst();
+
+    if (!user) {
+      return {
+        success: false,
+        error: 'No account found for this email',
+        errorCode: AuthErrorCode.INVALID_CREDENTIALS,
+      };
+    }
+
+    if (user.disabled) {
+      return {
+        success: false,
+        error: 'This account has been disabled',
+        errorCode: AuthErrorCode.USER_DISABLED,
+      };
+    }
+
+    return {
+      success: true,
+      providerUserId: user.email,  // stable external ID for this provider
+      email: user.email,
+      emailVerified: true,         // magic-link implies ownership of the inbox
+      name: user.name,
+    };
+  }
+
+  supportsRedirect(): boolean {
+    return false;  // credential-based, not redirect-based
+  }
+
+  validateConfig(): boolean {
+    const ttl = this.providerConfig.tokenTtlSeconds;
+    if (ttl !== undefined && (typeof ttl !== 'number' || ttl < 60)) {
+      return false;
+    }
+    return true;
+  }
+
+  async testConnection(): Promise<{ success: boolean; message: string }> {
+    return { success: true, message: 'Magic-link provider is always available' };
+  }
+}`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+        The type string must also be accepted by the <code>AuthProviderType</code> union, which
+        lives in <code>@logtide/shared</code> (currently <code>local</code>, <code>oidc</code> and
+        <code>ldap</code>), so add <code>magic_link</code> there.
+      </p>
+    </div>
+
+    <div>
+      <h3 id="custom-step-factory" class="text-lg font-semibold mb-3 scroll-mt-24">2. Register the type in the factory</h3>
+      <Code
+        lang="typescript"
+        theme="one-dark-pro"
+        code={`// src/modules/auth/providers/registry.ts: add one case
+
+function createProvider(config: AuthProviderConfig): AuthProvider {
+  switch (config.type) {
+    case 'local':       return new LocalProvider(config);
+    case 'oidc':        return new OidcProvider(config);
+    case 'ldap':        return new LdapProvider(config);
+    case 'magic_link':  return new MagicLinkProvider(config);  // add this
+    default:            throw new Error(\`Unknown provider type: \${config.type}\`);
+  }
+}`}
+      />
+    </div>
+
+    <div>
+      <h3 id="custom-step-seed" class="text-lg font-semibold mb-3 scroll-mt-24">3. Seed a provider row</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+        Insert the row from a migration. The admin API (<code>POST /api/v1/admin/auth</code>) only
+        creates <code>oidc</code> and <code>ldap</code> providers, so a custom type is seeded with
+        SQL:
+      </p>
+      <Code
+        lang="sql"
+        theme="one-dark-pro"
+        code={`INSERT INTO auth_providers (type, name, slug, enabled, is_default, display_order, config)
+VALUES (
+  'magic_link',
+  'Magic Link',
+  'magic-link',
+  true,
+  false,
+  10,
+  '{"tokenTtlSeconds": 900}'::jsonb
+);`}
+      />
+    </div>
+
+    <div>
+      <h3 id="custom-step-route" class="text-lg font-semibold mb-3 scroll-mt-24">4. Call the provider from a route</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+        The existing <code>POST /api/v1/auth/providers/:slug/login</code> route is built for
+        username and password bodies (<code>&#123; "username": "...", "password": "..." &#125;</code>), so it
+        suits providers that take that shape. A provider with its own credential shape, like the
+        magic-link token, needs a small route of its own that hands the credentials to the service:
+      </p>
+      <Code
+        lang="typescript"
+        theme="one-dark-pro"
+        code={`const result = await authenticationService.authenticateWithProvider(
+  'magic-link',
+  { token }
+);`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+        <code>authenticateWithProvider</code> calls <code>MagicLinkProvider.authenticate()</code>,
+        provisions the user if needed, and returns a session. A separate endpoint would issue the
+        token to the inbox of the user; it is not shown here.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="capability-gate" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Capability Gate
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      SSO providers (any type other than <code>local</code>) are gated behind the
+      <code>auth.sso</code> capability:
+    </p>
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`// src/capabilities/registry.ts
+'auth.sso': {
+  kind: 'boolean',
+  defaultEnabled: true,   // enabled for all plans in OSS
+  description: 'Single sign-on / external auth provider selection',
+}`}
+    />
+    <p class="text-sm text-muted-foreground">
+      The default is <code>true</code>, so every LogTide deployment can use external providers out of
+      the box. Cloud or enterprise distributions can override it per organization through
+      <code>organization_entitlements</code>.
+    </p>
+  </div>
+
+  <h2 id="not-abstracted" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    What Is Not Abstracted
+  </h2>
+
+  <div class="space-y-4">
+    <p>
+      These are intentionally <strong>outside</strong> the provider interface boundary:
+    </p>
+    <Card>
+      <CardContent class="pt-4 text-sm text-muted-foreground">
+        <strong class="text-foreground">Session storage.</strong> Sessions remain server-side opaque
+        tokens in the <code>sessions</code> table, independent of how the user authenticated.
+      </CardContent>
+    </Card>
+    <Card>
+      <CardContent class="pt-4 text-sm text-muted-foreground">
+        <strong class="text-foreground">User management.</strong> Creating, disabling and deleting
+        users lives in <code>UsersService</code>, not in providers. Providers only assert identity;
+        they do not manage the user record.
+      </CardContent>
+    </Card>
+    <Card>
+      <CardContent class="pt-4 text-sm text-muted-foreground">
+        <strong class="text-foreground">SAML.</strong> Not implemented. A SAML provider can be added
+        as a separate module, with its own input type, without modifying this interface or the
+        session layer.
+      </CardContent>
+    </Card>
+    <Card>
+      <CardContent class="pt-4 text-sm text-muted-foreground">
+        <strong class="text-foreground">Authorization.</strong> What a user can do after login
+        (roles, organization membership) is handled by the capabilities and tenant isolation
+        layers, not by auth providers.
+      </CardContent>
+    </Card>
+
+    <p class="text-sm text-muted-foreground">
+      Related: <a href="/docs/authentication/">Authentication</a> for configuring providers,
+      <a href="/docs/extensions/">Extensions</a> for adding login guards and other backend
+      additions, and <a href="/docs/contributing/">Contributing</a> for the development setup.
+    </p>
+  </div>
+</DocsLayout>

@@ -194,13 +194,44 @@ const keywords = [
       <li>Soft-deleted projects are never reachable.</li>
     </ul>
 
+    <p>
+      Access tokens are managed with the session-authenticated API under
+      <code>/api/v1/access-tokens</code>:
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Method and path</th>
+            <th class="py-2 font-semibold">Purpose</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>GET /</code>, <code>POST /</code>, <code>DELETE /:id</code></td><td class="py-2">Personal tokens of the current user.</td></tr>
+          <tr><td class="py-2 pr-4"><code>GET /organizations/:organizationId</code>, <code>POST /organizations/:organizationId</code>, <code>DELETE /organizations/:organizationId/:id</code></td><td class="py-2">Organization tokens (owners and admins only).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      The create body takes <code>name</code> (1 to 100 characters), <code>scopes</code> (at least
+      one data kind), <code>writeScopes</code> (a subset of <code>scopes</code> limited to the
+      writable kinds, empty by default), <code>allProjects</code> (boolean),
+      <code>projectIds</code> (empty when <code>allProjects</code> is true, at least one
+      otherwise) and <code>expiresAt</code> (an ISO date or <code>null</code>). The full token only
+      appears in the create response.
+    </p>
+
     <h3 id="project-api-keys" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Project API keys</h3>
 
     <p>
       A project API key of type <code>full</code> also works on <code>/mcp</code>. It reads logs,
       traces, metrics and alerts of its own project and never writes. It cannot read the other data
       kinds (security, errors, monitoring, dashboards, sessions): use an access token for those. API
-      key origin and IP allowlists apply on <code>/mcp</code> exactly as on the rest of the API. See
+      key origin and IP allowlists apply on <code>/mcp</code> exactly as on the rest of the API. A
+      revoked project key behaves as on the REST API: it can stay valid for the length of the key
+      verification cache, while access token revocation and expiry take effect immediately. See
       <a href="/docs/api/">API Reference</a> for how API keys are created and used.
     </p>
 
@@ -289,7 +320,7 @@ X-API-Key: lp_...`}
     <p>
       <code>/mcp</code> is served by the backend, not the frontend. If the frontend and the API share
       one origin behind a reverse proxy, route <code>/mcp</code> to the backend the same way as
-      <code>/api</code>. The bundled <code>docker/docker-compose.traefik.yml</code> already does.
+      <code>/api</code>. The bundled <code>docker/docker-compose.traefik.yml</code> and the Vite dev proxy already do.
     </p>
 
     <p>
@@ -328,8 +359,12 @@ X-API-Key: lp_...`}
       outside the credential give the same <code>Project not found or not accessible</code> error.
       Tools on organization-level objects (channels, members, saved searches, detection packs) take
       <code>organizationId</code>, optional when the credential reaches exactly one organization.
-      Single-item tools such as <code>get_log</code> or <code>get_incident</code> check the item's
-      organization and project against the credential.
+      Creates follow the same split: most take a project, while <code>create_saved_search</code>
+      and <code>enable_detection_pack</code> take an organization. Single-item tools such as
+      <code>get_log</code>, <code>get_monitor</code> or <code>get_incident</code> load the item and
+      check its organization and project against the credential. An item of another project or
+      organization gives <code>not found or not accessible</code>, the same as an id that does not
+      exist.
     </p>
 
     <p>
@@ -337,8 +372,8 @@ X-API-Key: lp_...`}
       cap the range at 31 days and require <code>from</code> before <code>to</code>. When
       <code>from</code> is omitted the default window is the last hour for logs, traces and metrics,
       and the last 24 hours for sessions, web vitals, detections and the security overview.
-      <code>list_error_groups</code> has no default window. Single-item reads are not limited by the
-      window.
+      <code>list_error_groups</code> has no default window and lists groups of any age. Single-item
+      reads are not limited by the window. Each tool row below states its default where it applies.
     </p>
 
     <h3 id="tools-general" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Start here</h3>
@@ -371,11 +406,11 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>search_logs</code></td><td class="py-2 pr-4">Searches logs, newest first. <code>query</code> uses the LogTide query language (for example <code>error AND service:api</code>). <code>limit</code> 1 to 200 (default 50), <code>cursor</code> paging.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>search_logs</code></td><td class="py-2 pr-4">Searches logs, newest first, default window 1 hour. <code>query</code> uses the LogTide query language (for example <code>error AND service:api</code>). <code>limit</code> 1 to 200 (default 50), <code>cursor</code> paging.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_log</code></td><td class="py-2 pr-4">The full record, never shortened.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_log_context</code></td><td class="py-2 pr-4">Neighbouring logs. <code>before</code> and <code>after</code> 0 to 50, default 10 each.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_services</code></td><td class="py-2 pr-4">Service names that wrote logs in the range.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>top_errors</code></td><td class="py-2 pr-4">Most frequent error and critical messages, with counts.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_services</code></td><td class="py-2 pr-4">Service names that wrote logs in the range (default 1 hour).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>top_errors</code></td><td class="py-2 pr-4">Most frequent error and critical messages, with counts (default 1 hour).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>wait_for_logs</code></td><td class="py-2 pr-4">Waits for new logs matching <code>service</code>, <code>level</code> and <code>q</code>. See the limits below.</td><td class="py-2">Read</td></tr>
           <tr><td class="py-2 pr-4"><code>find_correlated_logs</code></td><td class="py-2 pr-4">Logs that share an identifier value (request id, user id, trace id) within <code>windowMinutes</code> of a reference time.</td><td class="py-2">Read</td></tr>
         </tbody>
@@ -405,11 +440,23 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>search_traces</code></td><td class="py-2 pr-4">Filters <code>service</code>, <code>errorsOnly</code>, <code>minDurationMs</code>. <code>limit</code> 1 to 100 (default 20), <code>offset</code> 0 to 1000. Durations are in milliseconds.</td><td class="py-2">Read</td></tr>
-          <tr><td class="py-2 pr-4"><code>get_trace</code></td><td class="py-2 pr-4">The trace and its spans, at most 500 (<code>spanCount</code> is the total, <code>spansTruncated</code> says whether spans were left out). With <code>includeLogs</code> and the Logs data kind it also returns the logs carrying the trace id.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>search_traces</code></td><td class="py-2 pr-4">Default window 1 hour. Filters <code>service</code>, <code>rootService</code>, <code>operation</code> (a span with this operation), <code>attr</code> (key:value clauses on span attributes; a bad expression is a tool error with its position), <code>errorsOnly</code>, <code>minDurationMs</code>, <code>maxDurationMs</code>. <code>sortBy</code> is <code>start_time</code> (newest first, default) or <code>duration</code> (slowest first). <code>limit</code> 1 to 100 (default 20), <code>offset</code> 0 to 1000. Durations are in milliseconds.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_trace</code></td><td class="py-2 pr-4">The trace and its spans, at most 500, with attributes over 2,000 characters replaced by their key names (<code>spanCount</code> is the total, <code>spansTruncated</code> says whether spans were left out). The details of all spans together are limited to 200,000 characters: later spans come with <code>detailsOmitted: true</code> and without attributes, events and links, and <code>spanDetailsOmitted</code> counts them. With <code>includeLogs</code> and the Logs data kind it also returns the logs carrying the trace id. The result also has a <code>summary</code> over all spans of the trace, returned or not (<code>spansCovered</code> is their number): self time per service with percent, up to 20 error spans, the 10 spans with the most self time and the critical path (up to 50 spans, by start time).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>search_spans</code></td><td class="py-2 pr-4">Individual spans, newest first. Default window 1 hour, at most 31 days. Filters <code>service</code>, <code>operation</code>, <code>kind</code>, <code>status</code>, <code>attr</code>, <code>minDurationMs</code>, <code>maxDurationMs</code>. <code>sortBy</code> <code>start_time</code> or <code>duration</code> (slowest first). <code>limit</code> 1 to 100 (default 20), <code>offset</code> 0 to 1000. Attributes over 2,000 characters are replaced by <code>&#123; _truncated: true, keys &#125;</code>; events and links are left out.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>aggregate_spans</code></td><td class="py-2 pr-4">Spans grouped by up to 2 of <code>service</code>, <code>operation</code>, <code>kind</code>, <code>status</code>, <code>attr:&lt;key&gt;</code> (spans without the attribute form the <code>null</code> group), measured as count, error count and rate, avg, p50, p95, p99 and total in milliseconds. <code>orderBy</code>, <code>limit</code> 1 to 50 (default 20), the same filters as <code>search_spans</code>. At most 7 days with an <code>attr:</code> group-by, otherwise 31. Returns <code>groups</code>, <code>totalGroups</code> (capped at 10,000) and <code>percentiles</code> (<code>exact</code> or <code>approximate</code>). In a project with <a href="/docs/trace-sampling/">trace sampling</a> counts, error counts, error rates and averages are estimated: the result has <code>estimated</code>, and each group has <code>stored</code> (the spans behind it) and <code>estimated</code>. Percentiles are computed on the stored spans.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>find_slow_traces</code></td><td class="py-2 pr-4">Needs <code>service</code> or <code>operation</code>. Default window 1 hour, at most 31 days. Looks at every matching span, also those of services only called by others. Returns <code>operations</code> (the 20 with the slowest p95, slowest first, with count, error rate, p50, p95, p99) and <code>slowestTraces</code>: up to 5 traces ranked by their slowest matching span, which is in <code>matchedSpan</code> (picked from the 100 slowest matching spans), not by the length of the trace. Rows carry <code>estimated</code> when their counts come from sampled spans.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>compare_periods</code></td><td class="py-2 pr-4">Operations of two windows with <code>baseline</code>, <code>current</code>, <code>absolute</code> and <code>percent</code> for <code>count</code>, <code>errorRate</code>, <code>p50Ms</code> and <code>p95Ms</code>. <code>currentFrom</code> and <code>currentTo</code> default to the last hour, <code>baselineFrom</code> and <code>baselineTo</code> to the window of the same length that ends 1 ms before it. Each window at most 31 days. Optional <code>service</code> and <code>operation</code>. Up to 50 rows, the busiest first. <code>percent</code> is null without a baseline or when it is 0. Only the 200 busiest operations of each window are read, and <code>truncated</code> is true when a window reached that number. A row has <code>estimated: true</code> when either window counts sampled spans.</td><td class="py-2">Read</td></tr>
         </tbody>
       </table>
     </div>
+
+    <p class="text-sm text-muted-foreground">
+      <code>search_spans</code>, <code>aggregate_spans</code>, <code>find_slow_traces</code> and
+      <code>compare_periods</code>, and the extra <code>search_traces</code> filters, are available since LogTide 1.9.0.
+      A trace or span query that runs past the storage time limit (<code>ANALYTICS_TIMEOUT_MS</code>,
+      30 seconds by default) comes back as a tool error saying "This query took too long. Narrow
+      the time range or remove the group-by."
+    </p>
 
     <h3 id="tools-metrics" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Metrics</h3>
 
@@ -423,10 +470,10 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_metrics</code></td><td class="py-2 pr-4">Metric names a project received in the range, with their type. Optional <code>search</code>.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_metric_labels</code></td><td class="py-2 pr-4">Label keys of a metric, or the values of one key (<code>labelKey</code>).</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>query_metric</code></td><td class="py-2 pr-4">Aggregates one metric (<code>avg</code>, <code>sum</code>, <code>rate</code>, ...) into series. The bucket size is chosen automatically. Optional <code>groupBy</code> (up to 2 keys) and label <code>filters</code>. At most 20 series and 300 points per series, and <code>truncated</code> says when something was cut.</td><td class="py-2">Read</td></tr>
-          <tr><td class="py-2 pr-4"><code>metrics_overview</code></td><td class="py-2 pr-4">Per service, each metric with its latest, average, minimum and maximum value and point count over the range.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_metrics</code></td><td class="py-2 pr-4">Metric names a project received in the range (default 1 hour), with their type. Optional <code>search</code>.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_metric_labels</code></td><td class="py-2 pr-4">Default window 1 hour. Label keys of a metric, or the values of one key (<code>labelKey</code>).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>query_metric</code></td><td class="py-2 pr-4">Default window 1 hour. Aggregates one metric (<code>avg</code>, <code>sum</code>, <code>rate</code>, ...) into series. The bucket size is chosen automatically. Optional <code>groupBy</code> (up to 2 keys) and label <code>filters</code>. At most 20 series and 300 points per series, and <code>truncated</code> says when something was cut.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>metrics_overview</code></td><td class="py-2 pr-4">Per service, each metric with its latest, average, minimum and maximum value and point count over the range (default 1 hour).</td><td class="py-2">Read</td></tr>
         </tbody>
       </table>
     </div>
@@ -446,7 +493,7 @@ X-API-Key: lp_...`}
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_alert_rules</code></td><td class="py-2 pr-4">Rules of the project plus organization-wide rules of its organization. Without <code>projectId</code>, every reachable project. Each rule lists its notification channels (id, name, type).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_alert_history</code></td><td class="py-2 pr-4">Firings, newest first. <code>ruleId</code>, <code>limit</code> 1 to 100, <code>offset</code> 0 to 1000.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_notification_channels</code></td><td class="py-2 pr-4">Id, name, type and enabled flag of the organization's channels. Nothing from the channel configuration. Available with the Alerts kind, or with write on Security (<code>enable_detection_pack</code> needs channel ids).</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_alert_rule</code></td><td class="py-2 pr-4">Creates a log threshold, rate-of-change or metric rule in a project, or an organization-wide rule when <code>projectId</code> is omitted.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_alert_rule</code></td><td class="py-2 pr-4">Creates a log threshold, rate-of-change, metric or span rule in a project, or an organization-wide rule (not a span rule) when <code>projectId</code> is omitted.</td><td class="py-2">Write</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>update_alert_rule</code></td><td class="py-2 pr-4">Edits a rule, including enabling and disabling it. Disabling a rule resolves its open incident and sends the resolve notifications.</td><td class="py-2">Write</td></tr>
           <tr><td class="py-2 pr-4"><code>snooze_alert_rule</code></td><td class="py-2 pr-4">Snoozes until a date within 365 days, or <code>null</code> to end the snooze.</td><td class="py-2">Write</td></tr>
         </tbody>
@@ -454,11 +501,55 @@ X-API-Key: lp_...`}
     </div>
 
     <p class="text-sm text-muted-foreground">
-      Creating or updating a metric alert rule needs the Metrics kind, and a log based rule needs the
-      Logs kind, on top of write on Alerts. Snoozing needs only write on Alerts. Rules notify through
+      Creating or updating a metric alert rule needs the Metrics kind, a span alert rule the Traces
+      kind, and a log based rule the Logs kind, on top of write on Alerts. Snoozing needs only write on Alerts. Rules notify through
       channels only: <code>channelIds</code> come from <code>list_notification_channels</code> and
       each must belong to the rule's organization. Webhook URLs and email recipients cannot be set
       through MCP.
+    </p>
+
+    <h4 id="span-alert-rules" class="font-semibold mb-2 scroll-mt-24">Span alert rules</h4>
+
+    <p class="text-sm text-muted-foreground">
+      A span rule (<code>alertType: "span"</code>) watches one measure of the spans of one project,
+      so it needs a <code>projectId</code> and is never organization-wide. Span rules are available since LogTide 1.9.0. Its definition goes in
+      <code>spanConfig</code>, and <code>update_alert_rule</code> can change it (the type and the
+      project cannot change).
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 font-semibold">Values</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>measure</code></td><td class="py-2"><code>count</code>, <code>throughput</code> (spans per minute), <code>errorRate</code> (percent, 0 to 100), <code>avgMs</code>, <code>p50Ms</code>, <code>p95Ms</code>, <code>p99Ms</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>filters</code></td><td class="py-2">Optional: <code>service</code> (list), <code>operation</code> (exact name), <code>kind</code> (list), <code>status</code> (list), <code>attr</code> (the same key:value expression as <code>search_spans</code>), <code>minDurationMs</code>, <code>maxDurationMs</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>groupBy</code></td><td class="py-2">Up to 2 of <code>service</code>, <code>operation</code>, <code>kind</code>, <code>status</code>, <code>attr:&lt;key&gt;</code>. Every group is evaluated, notified and resolved on its own, up to 50 groups.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>condition</code>, <code>threshold</code></td><td class="py-2"><code>above</code> or <code>below</code> the threshold, in the unit of the measure.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>window</code></td><td class="py-2"><code>1m</code>, <code>5m</code>, <code>15m</code> or <code>1h</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>forEvaluations</code></td><td class="py-2">1 to 10 checks in a row before the rule fires.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>severity</code></td><td class="py-2">As for metric rules.</td></tr>
+          <tr><td class="py-2 pr-4"><code>minSpans</code></td><td class="py-2">Default 10. A group with fewer stored spans than this has no value for the measures other than <code>count</code> and <code>throughput</code>, and keeps its state.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      The rule is checked every minute over the window that ends one minute in the past, because
+      spans reach LogTide when they end. For <code>count</code> and <code>throughput</code> no
+      traffic counts as 0, so a <code>below</code> rule fires when traffic stops. In a sampled
+      project counts, rates and averages are estimated, while <code>minSpans</code> and the
+      percentiles use the stored spans (see <a href="/docs/trace-sampling/">Trace Sampling</a>). In
+      <code>list_alert_rules</code> a span rule shows <code>condition.span</code> (measure,
+      operator, threshold, window, groupBy and minSpans); its filters are not returned.
+      <code>get_alert_history</code> reads <code>value</code> and <code>threshold</code> of a firing
+      from the same rule. The worker evaluates up to <code>SPAN_ALERT_CONCURRENCY</code> span rules
+      at the same time (default 3, never more than a quarter of the worker's database pool). The
+      webhook payload of span alerts is described in <a href="/docs/webhooks/#span-alert-instance">Webhooks</a>.
     </p>
 
     <h3 id="tools-security" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Security</h3>
@@ -474,7 +565,7 @@ X-API-Key: lp_...`}
         </thead>
         <tbody class="text-muted-foreground">
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_incidents</code>, <code>get_incident</code></td><td class="py-2 pr-4">Incidents with filters <code>status</code>, <code>severity</code>, <code>source</code>. The detail includes comments, history, linked detections and the stored IP reputation and geolocation data of attacker IPs.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detections</code></td><td class="py-2 pr-4">Sigma rule matches, newest first.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detections</code></td><td class="py-2 pr-4">Sigma rule matches, newest first (default 24 hours).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>security_overview</code></td><td class="py-2 pr-4">The dashboard statistics for 24 hours (default), 7 or 30 days.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_sigma_rules</code>, <code>get_sigma_rule</code></td><td class="py-2 pr-4">Rules with filters. The detail has the rule YAML and recent matches.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detection_packs</code></td><td class="py-2 pr-4">Packs with their activation state.</td><td class="py-2">Read</td></tr>
@@ -506,7 +597,7 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_error_groups</code></td><td class="py-2 pr-4">Filters <code>status</code>, <code>search</code>, <code>service</code>, <code>from</code>, <code>to</code>, <code>sort</code>, with <code>limit</code> and <code>offset</code>. No default window: groups of any age are listed. Groups without a project are not listed.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_error_groups</code></td><td class="py-2 pr-4">Filters <code>status</code>, <code>search</code>, <code>service</code>, <code>from</code>, <code>to</code>, <code>sort</code>, with <code>limit</code> and <code>offset</code>. No default window: groups of any age are listed. When both <code>from</code> and <code>to</code> are given, <code>from</code> must be before <code>to</code> and the range must stay within 31 days. Groups without a project are not listed: read one by id with <code>get_error_group</code> and full reach.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_error_group</code></td><td class="py-2 pr-4">Trend and a small page of recent events with stack frames. Raw stack traces are truncated.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_error_group_logs</code></td><td class="py-2 pr-4">The logs of a group.</td><td class="py-2">Read</td></tr>
           <tr><td class="py-2 pr-4"><code>update_error_group</code></td><td class="py-2 pr-4"><code>resolve</code>, <code>reopen</code>, <code>ignore</code> (forever, until a date or until a number of events) or <code>assign</code> to a member. There is no merge.</td><td class="py-2">Write</td></tr>
@@ -555,10 +646,10 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_dashboards</code>, <code>get_dashboard</code></td><td class="py-2 pr-4">The definition of a dashboard, without panel data (the agent should query logs and metrics directly). A panel that reads a project the credential cannot reach comes back as <code>{'{'} id, type, title, hidden: true {'}'}</code> and <code>hiddenPanels</code> counts them.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_dashboards</code>, <code>get_dashboard</code></td><td class="py-2 pr-4">The definition of a dashboard, without panel data (the agent should query logs and metrics directly). A panel that reads a project the credential cannot reach comes back as <code>{'{'} id, type, title, hidden: true {'}'}</code> and <code>hiddenPanels</code> counts them. A panel that names no project is hidden unless the credential reaches every project of the organization.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_saved_searches</code></td><td class="py-2 pr-4">Saved log searches.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_dashboard</code></td><td class="py-2 pr-4">Creates a dashboard, project-scoped or organization-wide, with optional panels.</td><td class="py-2">Write</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>add_dashboard_panel</code></td><td class="py-2 pr-4">Appends a panel, validated like in the dashboard editor.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>add_dashboard_panel</code></td><td class="py-2 pr-4">Appends a panel, validated like in the dashboard editor. A panel that names no project needs full organization reach.</td><td class="py-2">Write</td></tr>
           <tr><td class="py-2 pr-4"><code>create_saved_search</code></td><td class="py-2 pr-4">Creates a saved log search, within the saved-search limit.</td><td class="py-2">Write</td></tr>
         </tbody>
       </table>
@@ -581,16 +672,16 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_sessions</code></td><td class="py-2 pr-4">Sessions with filters <code>hasErrors</code> and <code>service</code>. <code>limit</code> 1 to 50, <code>cursor</code> paging.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_sessions</code></td><td class="py-2 pr-4">Default window 24 hours. Sessions with filters <code>hasErrors</code> and <code>service</code>. <code>limit</code> 1 to 50, <code>cursor</code> paging.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_session_events</code></td><td class="py-2 pr-4">The events of a session. Default 100, at most 300, long metadata shortened.</td><td class="py-2">Read</td></tr>
-          <tr><td class="py-2 pr-4"><code>web_vitals_summary</code></td><td class="py-2 pr-4">p75, rating and distribution per web vital, and the busiest routes.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>web_vitals_summary</code></td><td class="py-2 pr-4">p75, rating and distribution per web vital, and the busiest routes (default 24 hours).</td><td class="py-2">Read</td></tr>
         </tbody>
       </table>
     </div>
 
     <p class="text-sm text-muted-foreground">
       The session <code>user</code> field comes from your own log data and is returned as stored, so
-      it may contain an email address. Reading sessions is recorded in the audit log like on the REST
+      it may contain an email address. It is the key used to debug a user's session. Reading sessions is recorded in the audit log like on the REST
       API.
     </p>
   </div>
@@ -662,6 +753,20 @@ X-API-Key: lp_...`}
       organization-wide alert firing is returned as <code>null</code> with
       <code>valueRedacted: true</code> when the credential does not reach every project.
     </p>
+
+    <p>
+      More rules that follow from this:
+    </p>
+
+    <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
+      <li>Reads run inside the request context of the organization (and, for logs, traces and metrics, the project), so <a href="/docs/lifecycle-hooks/">lifecycle hooks</a> and extensions see them as on a REST request.</li>
+      <li>Exceptions to the full reach rule: organization-wide alert rules are listed to any credential with the Alerts kind that reaches one project of the organization (with redacted values, below). Notification channels and <code>list_members</code> need only one reachable project. A saved search is visible, and can be created, when every project in its state is reachable.</li>
+      <li>Creating an organization-wide alert rule or dashboard needs full organization reach, and so does a dashboard panel that names no project (also on a project dashboard).</li>
+      <li>Project-less error groups are not returned by <code>list_error_groups</code>. <code>get_error_group</code> reads one by id with full reach.</li>
+      <li>An incident that groups detections from projects the credential cannot read comes without its aggregate fields: detection count, affected services, MITRE fields, IP data, time window, trace id, description and last event time. Changing its title or description needs full reach.</li>
+      <li>A metric alert rule whose query spans several projects is organization-wide in the same way: it needs full reach to be changed, and its values are redacted otherwise. When values are redacted a firing keeps its time and threshold, but <code>value</code> is <code>null</code>. Metric alert firings expose only the observed value and the threshold, never labels or group keys.</li>
+      <li>Ids that are UUIDs are validated as such. A project <code>full</code> key follows the same rules as a token that reaches that one project, restricted to logs, traces, metrics and alerts.</li>
+    </ul>
 
     <h3 id="size-limits" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Result size and windows</h3>
 
