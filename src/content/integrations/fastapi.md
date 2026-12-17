@@ -30,12 +30,12 @@ faqs:
   - question: "Does the LogTide FastAPI middleware support async and high-throughput workloads?"
     answer: "Yes. The middleware is built for async use and ships logs in the background through batching. The built-in middleware uses the synchronous LogTideClient, which only buffers entries in memory and ships them in the background. In your own async code you can install logtide-sdk[fastapi,async] and use AsyncLogTideClient (its log methods are awaited)."
   - question: "Can I inject a request-scoped logger into FastAPI route handlers?"
-    answer: "Yes. A RequestLogger class is wired via FastAPI dependency injection using Depends(get_logger). Each injected logger automatically includes the trace ID from the X-Trace-ID request header, so all log lines from a single request are correlated without manual plumbing."
+    answer: "Yes. A RequestLogger class is wired via FastAPI dependency injection using Depends(get_logger). The SDK reads the inbound W3C traceparent header in the middleware (or uses the OpenTelemetry server span when you call configure_tracing), and every log call made during the request picks up that trace ID by itself, so the injected logger does not need to pass it."
   - question: "Does LogTide support logging for FastAPI WebSocket connections?"
     answer: "Yes. You can call client.info and client.debug directly inside your WebSocket endpoint to log connection open, message received, and connection closed events with a unique connection ID. Use debug level for individual message events and info only for connection lifecycle events to avoid log flooding in high-traffic scenarios."
 ---
 
-LogTide's Python SDK ships a built-in FastAPI/Starlette middleware for automatic structured logging with timing and trace IDs. This guide covers middleware setup, dependency-based logging, WebSocket tracing, background tasks, and production deployment with Uvicorn.
+LogTide's Python SDK ships a built-in FastAPI/Starlette middleware for automatic structured logging with timing, trace IDs and optional OpenTelemetry spans. This guide covers middleware setup, dependency-based logging, WebSocket tracing, background tasks, and production deployment with Uvicorn.
 
 ## Why use LogTide with FastAPI?
 
@@ -127,6 +127,28 @@ export LOGTIDE_API_KEY="lp_your_api_key_here"
 uvicorn main:app --reload
 ```
 
+## Tracing
+
+The SDK handles W3C `traceparent` itself. The middleware reads the inbound `traceparent` header and tags every log of the request with its trace ID, so you do not parse or forward headers by hand. The legacy `X-Trace-ID` header is only a fallback and is ignored once tracing is configured.
+
+To export spans to LogTide, add the `otel` extra and call `configure_tracing` before the app starts handling requests. The middleware then opens a server span per request, named from the route template (for example `GET /api/users/{user_id}`), continues the inbound `traceparent` as its parent, and records unhandled exceptions on the span. Request logs carry the span's trace ID and span ID.
+
+```bash
+pip install "logtide-sdk[fastapi,otel]"
+```
+
+```python
+from logtide_sdk.otel import configure_tracing
+
+provider = configure_tracing(
+    dsn="https://lp_your_api_key_here@logs.example.com",
+    service="fastapi-app",
+    traces_sample_rate=0.25,
+)
+```
+
+Call `provider.shutdown()` in the lifespan handler after `client.close()`. See the [Python SDK tracing section](/docs/sdks/python/#tracing) for the sampling rate, manual spans, outgoing calls and upgrade notes.
+
 ## Skipped Paths
 
 When `skip_health_check=True` (the default), the middleware skips logging for `/health`, `/healthz`, `/docs`, `/redoc`, and `/openapi.json`. Use `skip_paths` for any additional paths:
@@ -149,7 +171,7 @@ Each request generates a structured request log and a response log like this one
   "level": "info",
   "message": "GET /api/users/42 200 (12ms)",
   "service": "fastapi-app",
-  "trace_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
   "metadata": {
     "method": "GET",
     "path": "/api/users/42",
@@ -172,29 +194,27 @@ from logtide_sdk import LogTideClient
 class RequestLogger:
     """Request-scoped logger that automatically includes trace context."""
 
-    def __init__(self, client: LogTideClient, trace_id: str, service: str = "api"):
+    def __init__(self, client: LogTideClient, service: str = "api"):
         self.client = client
         self._service = service
-        self._trace_id = trace_id
 
+    # The trace ID is not passed here: the client takes it from the active
+    # span, or from the request scope the middleware opened.
     def info(self, message: str, metadata: dict = None):
-        self.client.info(self._service, message, {**(metadata or {}), "trace_id": self._trace_id})
+        self.client.info(self._service, message, metadata)
 
     def warn(self, message: str, metadata: dict = None):
-        self.client.warn(self._service, message, {**(metadata or {}), "trace_id": self._trace_id})
+        self.client.warn(self._service, message, metadata)
 
-    def error(self, message: str, metadata=None):
-        self.client.error(self._service, message, metadata or {"trace_id": self._trace_id})
+    def error(self, message: str, metadata: dict = None):
+        self.client.error(self._service, message, metadata)
 
     def debug(self, message: str, metadata: dict = None):
-        self.client.debug(self._service, message, {**(metadata or {}), "trace_id": self._trace_id})
+        self.client.debug(self._service, message, metadata)
 
 
 async def get_logger(request: Request) -> RequestLogger:
-    return RequestLogger(
-        client=request.app.state.logtide,
-        trace_id=request.headers.get("X-Trace-ID", "unknown"),
-    )
+    return RequestLogger(client=request.app.state.logtide)
 ```
 
 ### Using the Dependency in Routes
@@ -232,14 +252,20 @@ async def create_user(data: CreateUserRequest, logger: RequestLogger = Depends(g
 
 ## Background Tasks Logging
 
-Trace background tasks back to the originating request by passing the trace ID explicitly:
+Background tasks run after the response, when the request scope and its server span are gone. Trace them back to the originating request by passing the trace ID explicitly. `current_trace_id()` returns the trace ID of the request being handled, from the OpenTelemetry server span when `configure_tracing` is set up, otherwise from the inbound `traceparent` header (or a generated one):
 
 ```python
 # routes/orders.py
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from logtide_sdk import LogTideClient
+from logtide_sdk.scope import get_current_scope
+from logtide_sdk.tracecontext import active_trace_context
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
+
+def current_trace_id() -> str | None:
+    return active_trace_context()[0] or get_current_scope().trace_id
+
 
 async def process_order_background(order_id: int, trace_id: str, client: LogTideClient):
     with client.with_trace_id(trace_id):
@@ -259,10 +285,10 @@ async def create_order(
     request: Request,
 ):
     client = request.app.state.logtide
-    trace_id = request.headers.get("X-Trace-ID", "unknown")
+    trace_id = current_trace_id()
 
     order = await order_repository.create(data)
-    client.info("api", "Order created, queuing processing", {"order_id": order.id, "trace_id": trace_id})
+    client.info("api", "Order created, queuing processing", {"order_id": order.id})
 
     # Pass trace_id explicitly - background tasks run outside the request scope
     background_tasks.add_task(process_order_background, order.id, trace_id, client)
@@ -322,15 +348,14 @@ from logtide_sdk import serialize_exception
 def register_exception_handlers(app: FastAPI):
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception):
-        trace_id = request.headers.get("X-Trace-ID", "unknown")
         app.state.logtide.error(
             "api",
             f"Unhandled exception: {type(exc).__name__}",
-            {**serialize_exception(exc), "path": request.url.path, "trace_id": trace_id},
+            {**serialize_exception(exc), "path": request.url.path},
         )
         return JSONResponse(
             status_code=500,
-            content={"detail": "Internal server error", "trace_id": trace_id},
+            content={"detail": "Internal server error"},
         )
 ```
 
@@ -457,10 +482,10 @@ app.include_router(users_router)
 
 ### Trace ID missing in background tasks
 
-Background tasks run outside the request scope. Always pass `trace_id` explicitly:
+Background tasks run outside the request scope. Always pass `trace_id` explicitly, read from the request before queuing the task (see `current_trace_id()` above):
 
 ```python
-background_tasks.add_task(my_task, trace_id=request.headers.get("X-Trace-ID"))
+background_tasks.add_task(my_task, trace_id=current_trace_id())
 ```
 
 ### WebSocket logs flooding

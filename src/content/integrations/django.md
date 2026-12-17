@@ -128,7 +128,7 @@ Each request generates a structured request log and a response log like this one
   "level": "info",
   "message": "GET /api/users/123 200 (35ms)",
   "service": "django-app",
-  "trace_id": "abc123-def456",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
   "metadata": {
     "method": "GET",
     "path": "/api/users/123",
@@ -138,22 +138,41 @@ Each request generates a structured request log and a response log like this one
 }
 ```
 
-## Trace ID Context
+## Tracing
 
-Use context managers to correlate all logs within a request:
+The SDK handles W3C `traceparent` itself. The middleware reads the inbound `traceparent` header and tags every log of the request with its trace ID, so you do not read or forward headers by hand. The legacy `X-Trace-ID` header is only a fallback and is ignored once tracing is configured.
+
+To export spans to LogTide, install the `otel` extra and call `configure_tracing` once at startup, for example at the top of `settings.py`, next to the client:
+
+```bash
+pip install "logtide-sdk[django,otel]"
+```
+
+```python
+# settings.py
+from logtide_sdk.otel import configure_tracing
+
+configure_tracing(
+    dsn="https://lp_your_api_key_here@logs.example.com",
+    service="django-api",
+    traces_sample_rate=0.25,
+)
+```
+
+The middleware then opens a server span per request, named from the URL route (for example `GET /api/users/<int:pk>`, not the raw path), continues the inbound `traceparent` as its parent, and records view exceptions on the span. Request logs carry the span's trace ID and span ID. See the [Python SDK tracing section](/docs/sdks/python/#tracing) for the sampling rate, manual spans, outgoing calls and upgrade notes.
+
+### Trace ID Context
+
+Logs written during a request already carry its trace ID. Use `with_trace_id` only for work outside a request, or to set an ID by hand:
 
 ```python
 # views.py
 from django.conf import settings
-import uuid
 
 def process_order(request, order_id):
     client = settings.LOGTIDE_CLIENT
-    trace_id = request.META.get("HTTP_X_TRACE_ID", str(uuid.uuid4()))
-
-    with client.with_trace_id(trace_id):
-        client.info("orders", "Processing order", {"order_id": order_id})
-        # ... all logs inside this block share the same trace_id
+    client.info("orders", "Processing order", {"order_id": order_id})
+    # carries the request's trace_id with no extra code
 ```
 
 ## Django REST Framework Integration
@@ -238,6 +257,8 @@ def task_failed(sender=None, task_id=None, exception=None, traceback=None, **kw)
 # tasks.py
 from celery import shared_task
 from django.conf import settings
+from logtide_sdk.scope import get_current_scope
+from logtide_sdk.tracecontext import active_trace_context
 
 @shared_task(bind=True)
 def process_order(self, order_id: int, trace_id: str = None):
@@ -252,10 +273,10 @@ def process_order(self, order_id: int, trace_id: str = None):
         client.info("celery", "Order processed", {"order_id": order_id})
 
 
-# In your view, pass the trace ID
+# In your view, pass the trace ID of the current request
 def create_order_view(request):
     order = Order.objects.create(...)
-    trace_id = request.META.get("HTTP_X_TRACE_ID", str(uuid.uuid4()))
+    trace_id = active_trace_context()[0] or get_current_scope().trace_id
     process_order.delay(order.id, trace_id=trace_id)
     return JsonResponse({"id": order.id})
 ```
