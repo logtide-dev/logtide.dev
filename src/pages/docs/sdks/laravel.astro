@@ -134,6 +134,7 @@ LOGTIDE_ENVIRONMENT=production         # default: APP_ENV
 LOGTIDE_RELEASE=1.2.3
 LOGTIDE_TRACES_SAMPLE_RATE=1.0
 LOGTIDE_TRACE_DB_QUERIES=true          # database queries as spans
+LOGTIDE_TRACE_QUEUE=true               # queue jobs as spans (separate from breadcrumbs.queue)
 LOGTIDE_TRACE_QUEUE_CONTEXT=true       # jobs continue the trace of the request that queued them
 LOGTIDE_DEBUG=false`}
       />
@@ -153,6 +154,7 @@ return [
 
     // Batching
     'batch_size' => (int) env('LOGTIDE_BATCH_SIZE', 100),
+    // ms; checked when data is added and between queue jobs, there is no background timer (0 = off)
     'flush_interval' => (int) env('LOGTIDE_FLUSH_INTERVAL', 5000),
     'max_buffer_size' => (int) env('LOGTIDE_MAX_BUFFER_SIZE', 10000),
     'max_retries' => (int) env('LOGTIDE_MAX_RETRIES', 3),
@@ -162,6 +164,8 @@ return [
     'tracing' => [
         // every database query becomes a CLIENT span (query text only, never bindings)
         'db_queries' => (bool) env('LOGTIDE_TRACE_DB_QUERIES', true),
+        // every queue job becomes a CONSUMER span, independent of breadcrumbs.queue
+        'queue' => (bool) env('LOGTIDE_TRACE_QUEUE', true),
         // jobs continue the trace of the request that dispatched them
         'queue_context' => (bool) env('LOGTIDE_TRACE_QUEUE_CONTEXT', true),
     ],
@@ -372,7 +376,7 @@ class AppServiceProvider extends ServiceProvider
           <ul class="list-none pl-0 space-y-2 text-muted-foreground mb-4">
               <li>&#x2022; Starts a SERVER span named <code class="bg-muted px-1 rounded">{'{METHOD} {route uri}'}</code>, for example <code class="bg-muted px-1 rounded">GET /api/v1/users/{'{id}'}</code>. Group prefixes are included, the raw path never is. A request that matched no route is named just <code class="bg-muted px-1 rounded">GET</code>. The path stays in <code class="bg-muted px-1 rounded">http.target</code> and the template is in <code class="bg-muted px-1 rounded">http.route</code>.</li>
               <li>&#x2022; Makes a valid incoming <code class="bg-muted px-1 rounded">traceparent</code> the parent of the span, keeps an incoming <code class="bg-muted px-1 rounded">tracestate</code>, and follows the sampled flag of the caller.</li>
-              <li>&#x2022; Records exceptions on the span and sets the status to error. A 5xx response is an error, and the exception Laravel rendered into the response is recorded too. A 4xx exception such as a 404 keeps its <code class="bg-muted px-1 rounded">exception</code> event but is not an error.</li>
+              <li>&#x2022; Records exceptions on the span and sets the status to error. The final HTTP status decides: a 5xx response is an error, and the exception Laravel rendered into the response is recorded too. A 4xx, also when it was thrown as an exception such as a 404, keeps its <code class="bg-muted px-1 rounded">exception</code> event but is not an error, and neither is a request the client aborted.</li>
               <li>&#x2022; Adds a <code class="bg-muted px-1 rounded">traceparent</code> header to the response, with the span's id and its real sampled flag.</li>
           </ul>
           <p class="text-sm text-muted-foreground">
@@ -399,12 +403,12 @@ class AppServiceProvider extends ServiceProvider
               and <code class="bg-muted px-1 rounded">messaging.message.id</code>, in its own trace, also in a long running worker.
               When a job is dispatched while a span is active, the trace context travels in the job payload
               (the <code class="bg-muted px-1 rounded">logtide</code> key) and the job continues the trace of the request that queued it.
-              Turn that off with <code class="bg-muted px-1 rounded">tracing.queue_context</code>. A failed attempt, retried or not, ends
+              Turn that off with <code class="bg-muted px-1 rounded">tracing.queue_context</code>. Job spans are controlled by <code class="bg-muted px-1 rounded">tracing.queue</code> (<code class="bg-muted px-1 rounded">LOGTIDE_TRACE_QUEUE</code>, default on) and do not depend on <code class="bg-muted px-1 rounded">breadcrumbs.queue</code>, which only controls the queue breadcrumbs. A failed attempt, retried or not, ends
               its span with the exception.
           </p>
           <p class="text-sm text-muted-foreground">
               The worker flushes buffered logs and spans once <code class="bg-muted px-1 rounded">flush_interval</code> has passed, between jobs
-              and when it stops, so a quiet worker does not keep data in memory.
+              and when it stops, so a quiet worker does not keep data in memory. There is no background timer. In your own long running command, call <code class="bg-muted px-1 rounded">\LogTide\LogtideSdk::getCurrentHub()->flushIfDue()</code> in the loop when the hub is a <code class="bg-muted px-1 rounded">\LogTide\State\Hub</code> (the default).
           </p>
       </div>
 
@@ -451,7 +455,7 @@ try {
               caller, and jobs follow the request that queued them. A kept trace is complete, a dropped one is not exported at all, so with a
               rate of 0.1 you see about one trace in ten. Logs are still sent for dropped traces.
               Sampled traces carry <code class="bg-muted px-1 rounded">ot=th:&lt;hex&gt;</code> in <code class="bg-muted px-1 rounded">tracestate</code>,
-              which lets LogTide estimate the real counts. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
+              which lets LogTide estimate the real counts. The SDK samples first, then the project sampling rate in LogTide decides per trace, from the same part of the trace id. The share kept is roughly the lower of the two rates, not their product. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
           </p>
       </div>
 
@@ -459,17 +463,17 @@ try {
           <h3 id="tracing-upgrading" class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading to 0.9</h3>
           <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
               <li>&#x2022; Request spans are named <code class="bg-muted px-1 rounded">{'{METHOD} {route uri}'}</code>. They used to be <code class="bg-muted px-1 rounded">HTTP GET /raw/path</code>, one name per URL. Update dashboards and alerts that match the old names.</li>
-              <li>&#x2022; Database queries and queue jobs are now spans (<code class="bg-muted px-1 rounded">tracing.db_queries</code> and <code class="bg-muted px-1 rounded">tracing.queue_context</code>, both on by default). Expect more spans per trace, and more span volume.</li>
+              <li>&#x2022; Database queries and queue jobs are now spans (<code class="bg-muted px-1 rounded">tracing.db_queries</code> and <code class="bg-muted px-1 rounded">tracing.queue</code>, both on by default). Expect more spans per trace, and more span volume.</li>
               <li>&#x2022; Each queue job has its own trace. Before, all jobs of a worker ended up in one trace.</li>
               <li>&#x2022; An incoming <code class="bg-muted px-1 rounded">traceparent</code> is now the parent of the request span, and sampling is decided once per trace instead of per span.</li>
-              <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> is now honored. It was never read before.</li>
+              <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> is now honored. It was never read before. It is checked when data is added and between queue jobs, there is no background timer.</li>
+              <li>&#x2022; Turning off <code class="bg-muted px-1 rounded">breadcrumbs.queue</code> no longer turns off job spans. Use <code class="bg-muted px-1 rounded">tracing.queue</code> for that.</li>
           </ul>
       </div>
 
       <div>
           <h3 id="tracing-limits" class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
           <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
-              <li>&#x2022; Queue spans and the trace context in the job payload are set up by the queue integration, which is switched on by <code class="bg-muted px-1 rounded">breadcrumbs.queue</code>. With that set to <code class="bg-muted px-1 rounded">false</code> there are no job spans, even if <code class="bg-muted px-1 rounded">tracing.queue_context</code> is on.</li>
               <li>&#x2022; Context travels only in jobs dispatched while a span is active, for example during a request. A job dispatched from a command that has no span starts a new trace.</li>
               <li>&#x2022; Outgoing HTTP calls are not spans. Pass <code class="bg-muted px-1 rounded">getTraceHeaders()</code> yourself, or use the OpenTelemetry instrumentation packages with the preset.</li>
               <li>&#x2022; Query spans need an active sampled span, so queries outside a request, job or manual span are not traced.</li>

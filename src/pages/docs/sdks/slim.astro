@@ -271,7 +271,7 @@ $app->run();`}
           <li>&#x2022; <strong>Span:</strong> one SERVER span per request, named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route pattern&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>. Mount prefixes are included and regex constraints are removed, so <code class="bg-muted px-1 rounded">/users/&#123;id:[0-9]+&#125;</code> becomes <code class="bg-muted px-1 rounded">/users/&#123;id&#125;</code>. The pattern is also in <code class="bg-muted px-1 rounded">http.route</code>.</li>
           <li>&#x2022; <strong>Raw path:</strong> never used as the route. It stays in <code class="bg-muted px-1 rounded">http.target</code>. When no route is known the name is just the method.</li>
           <li>&#x2022; <strong>Parent:</strong> a valid inbound <code class="bg-muted px-1 rounded">traceparent</code> header is the parent, and its sampled flag is followed. An inbound <code class="bg-muted px-1 rounded">tracestate</code> is kept.</li>
-          <li>&#x2022; <strong>Exceptions:</strong> an exception that escapes the handler is recorded on the span as an <code class="bg-muted px-1 rounded">exception</code> event and the span is an error, then it is re-thrown. A 5xx response is an error too. A Slim <code class="bg-muted px-1 rounded">HttpException</code> with a 4xx code (a 404, a 403) keeps its event and status code but is not marked as an error.</li>
+          <li>&#x2022; <strong>Exceptions:</strong> an exception that escapes the handler is recorded on the span as an <code class="bg-muted px-1 rounded">exception</code> event and the span is an error, then it is re-thrown. The final HTTP status decides: a 5xx response is an error. A Slim <code class="bg-muted px-1 rounded">HttpException</code> with a 4xx code (a 404, a 403) keeps its event and status code but is not marked as an error, and neither is a request the client aborted.</li>
           <li>&#x2022; <strong>Response:</strong> carries a <code class="bg-muted px-1 rounded">traceparent</code> header with the server span's id and its real sampled flag.</li>
       </ul>
       <p class="mt-3 text-sm text-muted-foreground">
@@ -335,7 +335,7 @@ $app->get('/reports/{id}', function ($request, $response, $args) {
       </p>
       <p class="text-sm text-muted-foreground">
           Whole traces are kept or dropped. With the preset on, set the rate in <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code>.
-          Without it, set it in <code class="bg-muted px-1 rounded">init()</code>. The project can also keep only a share of traces on the server side, see
+          Without it, set it in <code class="bg-muted px-1 rounded">init()</code>. The SDK samples first, then the project rate in LogTide decides per trace from the same part of the trace id, so the share kept is roughly the lower of the two rates, not their product. See
           <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
       </p>
   </div>
@@ -362,6 +362,7 @@ $app->get('/reports/{id}', function ($request, $response, $args) {
   <div class="mb-8">
       <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
           <li>&#x2022; Only the request is traced. There are no automatic spans for database queries or outgoing HTTP calls.</li>
+          <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> is checked when data is added, there is no background timer. In a long running worker (Swoole, RoadRunner) call <code class="bg-muted px-1 rounded">\LogTide\LogtideSdk::getCurrentHub()-&gt;flushIfDue()</code> between requests.</li>
           <li>&#x2022; Skipped paths (<code class="bg-muted px-1 rounded">skipPaths</code>) match by prefix and are not traced at all.</li>
           <li>&#x2022; An error rendered by <code class="bg-muted px-1 rounded">LogtideErrorMiddleware</code> placed inside the tracing middleware shows up as a 5xx without an exception event.</li>
           <li>&#x2022; For a PSR-15 stack that is not Slim, use <code class="bg-muted px-1 rounded">LogTide\Middleware\Psr15Middleware</code> with a route resolver callable.</li>

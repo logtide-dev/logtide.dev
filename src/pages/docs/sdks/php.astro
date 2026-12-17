@@ -477,7 +477,7 @@ try {
           <ul class="list-none pl-0 space-y-2 text-muted-foreground mb-4">
               <li>&#x2022; Starts a SERVER span named <code class="bg-muted px-1 rounded">{'{METHOD} {route template}'}</code>, for example <code class="bg-muted px-1 rounded">GET /users/{'{id}'}</code>. The raw path stays in <code class="bg-muted px-1 rounded">http.target</code> and the template in <code class="bg-muted px-1 rounded">http.route</code>.</li>
               <li>&#x2022; Makes a valid inbound <code class="bg-muted px-1 rounded">traceparent</code> the parent of the span, and keeps an inbound <code class="bg-muted px-1 rounded">tracestate</code>. Without one, the span is a new root.</li>
-              <li>&#x2022; Records an uncaught exception on the span (an <code class="bg-muted px-1 rounded">exception</code> event) and sets the status to error. A 5xx response is an error too.</li>
+              <li>&#x2022; Records an uncaught exception on the span (an <code class="bg-muted px-1 rounded">exception</code> event) and sets the status to error unless the final HTTP status is a 4xx. The final status decides: 5xx is an error, 4xx is not (also when a 404 or 403 was thrown as an exception, the event stays), and a request cut short by the client is not marked as an error.</li>
               <li>&#x2022; Adds a <code class="bg-muted px-1 rounded">traceparent</code> header to the response, with the span's own id and its real sampled flag.</li>
               <li>&#x2022; Skips <code class="bg-muted px-1 rounded">/health</code> and <code class="bg-muted px-1 rounded">/healthz</code> by default.</li>
           </ul>
@@ -598,8 +598,10 @@ $response = $httpClient->request('GET', 'https://api.example.com/data', [
               A sampled root with a rate between 0 and 1 carries <code class="bg-muted px-1 rounded">ot=th:&lt;hex&gt;</code> in
               <code class="bg-muted px-1 rounded">tracestate</code>, which LogTide uses to estimate counts, so span counts and error
               rates in the UI stay close to the real traffic. This is separate from the log option
-              <code class="bg-muted px-1 rounded">sample_rate</code>, which samples log entries. A project can also keep only a share
-              of the traces it receives, on top of the SDK rate. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
+              <code class="bg-muted px-1 rounded">sample_rate</code>, which samples log entries. The SDK samples first. LogTide's project sampling rate then
+              decides per trace, from the same trace id, whether a trace it receives is kept. Both rates are thresholds on the same
+              part of the trace id, so the share kept is roughly the lower of the two rates, not their product. Counts and error rates
+              in LogTide stay estimates of what was sent. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
           </p>
       </div>
 

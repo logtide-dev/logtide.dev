@@ -132,7 +132,7 @@ init([
 
     // Batching
     'batch_size' => 100,              // Logs per batch (default: 100)
-    'flush_interval' => 5000,         // Flush interval in ms (default: 5000)
+    'flush_interval' => 5000,         // ms, checked when data is added, no timer (default: 5000, 0 = off)
     'max_buffer_size' => 10000,       // Max logs in buffer (default: 10000)
 
     // Reliability

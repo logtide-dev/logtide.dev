@@ -315,7 +315,7 @@ class Kernel extends BaseKernel
           <li>&#x2022; <strong>Name:</strong> <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>, with the template also in <code class="bg-muted px-1 rounded">http.route</code>. The template comes from the router, not the route name or the raw path. The raw path stays in <code class="bg-muted px-1 rounded">http.target</code>.</li>
           <li>&#x2022; <strong>No matched route</strong> (a 404, for example): the name is just the method, <code class="bg-muted px-1 rounded">GET</code>.</li>
           <li>&#x2022; <strong>Parent:</strong> a valid inbound <code class="bg-muted px-1 rounded">traceparent</code> header becomes the parent, and its sampled flag is followed. An inbound <code class="bg-muted px-1 rounded">tracestate</code> is kept and passed on.</li>
-          <li>&#x2022; <strong>Exceptions:</strong> an exception is always captured as a log entry. A 5xx response marks the span as an error and records the exception on it as an <code class="bg-muted px-1 rounded">exception</code> event. Other statuses leave the span OK.</li>
+          <li>&#x2022; <strong>Exceptions:</strong> an exception is always captured as a log entry. The final HTTP status decides whether the span is an error: a 5xx response marks it as an error and records the exception on it as an <code class="bg-muted px-1 rounded">exception</code> event. A 4xx, also when it was thrown as an exception (a 404, a 403), keeps its event but leaves the span OK, and a request the client aborted is not an error.</li>
           <li>&#x2022; <strong>Console commands</strong> are spans named <code class="bg-muted px-1 rounded">console.command &#123;name&#125;</code>, each in its own trace.</li>
       </ul>
   </div>
@@ -384,7 +384,7 @@ class InvoiceService
           Whole traces are kept or dropped, so a rate of 0.1 leaves about one trace in ten, each one complete. LogTide reads the threshold
           and scales counts and error rates back up, so they stay estimates of the real traffic. See
           <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a> for the project-side rate and how estimates are shown.
-          Both sides use the same rule on the trace id, so a trace kept at the stricter rate is kept at the looser one too.
+          The SDK samples first, then the project rate in LogTide decides per trace. Both use the same part of the trace id, so the share kept is roughly the lower of the two rates, not their product.
       </p>
       <p class="text-sm text-muted-foreground">
           With the preset on, the rate you pass to <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code> is the one that applies
@@ -404,7 +404,7 @@ class InvoiceService
           <li>&#x2022; Sampling used to be decided for every span when it finished, so traces lost random spans. It is now decided once per trace.</li>
           <li>&#x2022; Console commands are named <code class="bg-muted px-1 rounded">console.command &#123;name&#125;</code>. Every command, and every request in a long running worker, starts its own trace.</li>
           <li>&#x2022; Spans left open at the end of the process are finished and sent at shutdown. The request span also ends on <code class="bg-muted px-1 rounded">kernel.terminate</code> when no response event came.</li>
-          <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> was never read before. It is now honoured, so low traffic workers send data sooner.</li>
+          <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> was never read before. It is now honoured: it is checked when data is added and between Messenger messages, and there is no background timer, so low traffic workers send data sooner.</li>
           <li>&#x2022; A Symfony HTTP exception with a 4xx status (a 404, a 403) no longer marks the span as an error.</li>
       </ul>
   </div>

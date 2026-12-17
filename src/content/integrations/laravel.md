@@ -86,6 +86,7 @@ LOGTIDE_ENVIRONMENT=production         # default: APP_ENV
 LOGTIDE_RELEASE=1.2.3
 LOGTIDE_TRACES_SAMPLE_RATE=1.0
 LOGTIDE_TRACE_DB_QUERIES=true
+LOGTIDE_TRACE_QUEUE=true
 LOGTIDE_TRACE_QUEUE_CONTEXT=true
 LOGTIDE_DEBUG=false
 ```
@@ -104,6 +105,7 @@ return [
 
     // Batching
     'batch_size' => (int) env('LOGTIDE_BATCH_SIZE', 100),
+    // ms; checked when data is added and between queue jobs, no background timer (0 = off)
     'flush_interval' => (int) env('LOGTIDE_FLUSH_INTERVAL', 5000),
     'max_buffer_size' => (int) env('LOGTIDE_MAX_BUFFER_SIZE', 10000),
     'max_retries' => (int) env('LOGTIDE_MAX_RETRIES', 3),
@@ -112,6 +114,7 @@ return [
     'traces_sample_rate' => (float) env('LOGTIDE_TRACES_SAMPLE_RATE', 1.0),
     'tracing' => [
         'db_queries' => (bool) env('LOGTIDE_TRACE_DB_QUERIES', true),
+        'queue' => (bool) env('LOGTIDE_TRACE_QUEUE', true), // job spans, independent of breadcrumbs.queue
         'queue_context' => (bool) env('LOGTIDE_TRACE_QUEUE_CONTEXT', true),
     ],
 

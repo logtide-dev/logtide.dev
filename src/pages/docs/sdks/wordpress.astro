@@ -166,7 +166,7 @@ LogtideWordPress::init([
                       <strong>Error Capture</strong>: PHP error handler (<code class="bg-muted px-1 rounded">set_error_handler</code>) captures warnings and notices
                   </li>
                   <li>
-                      <strong>wp_die</strong>: Captures <code class="bg-muted px-1 rounded">WP_Error</code> messages passed to <code class="bg-muted px-1 rounded">wp_die()</code>
+                      <strong>wp_die</strong>: Captures <code class="bg-muted px-1 rounded">WP_Error</code> messages passed to <code class="bg-muted px-1 rounded">wp_die()</code>. Each call is logged once, with the <code class="bg-muted px-1 rounded">wp_die:</code> prefix, the error code and data
                   </li>
                   <li>
                       <strong>Lifecycle</strong>: Records a <code class="bg-muted px-1 rounded">wp_loaded</code> breadcrumb and flushes pending logs and spans on <code class="bg-muted px-1 rounded">shutdown</code>
@@ -313,7 +313,7 @@ LogtideWordPress::init([
           <li>&#x2022; <strong>Request span.</strong> <code class="bg-muted px-1 rounded">init()</code> starts one SERVER span for every web request (<code class="bg-muted px-1 rounded">trace_requests</code>, default on) and ends it on <code class="bg-muted px-1 rounded">shutdown</code> with the response status. It is skipped under WP-CLI and any other CLI run. A fatal error is recorded as the exception of the span.</li>
           <li>&#x2022; <strong>Name.</strong> The method only, for example <code class="bg-muted px-1 rounded">GET</code>. WordPress has no route template, so there is no route in the name. The path is in <code class="bg-muted px-1 rounded">http.target</code> and the full URL in <code class="bg-muted px-1 rounded">http.url</code>.</li>
           <li>&#x2022; <strong>Parent.</strong> A valid inbound <code class="bg-muted px-1 rounded">traceparent</code> header is the parent of the request span, and its sampled flag is followed.</li>
-          <li>&#x2022; <strong>Status.</strong> 5xx is an error.</li>
+          <li>&#x2022; <strong>Status.</strong> The final HTTP status decides: 5xx is an error, 4xx is not, and a request the client aborted is not marked as an error.</li>
           <li>&#x2022; <strong>Outgoing HTTP.</strong> Each WordPress HTTP API request is a CLIENT span named <code class="bg-muted px-1 rounded">HTTP &#123;METHOD&#125;</code> with the status code. The request carries <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code>. Failed and non blocking requests end their span too, and equal parallel requests are told apart.</li>
           <li>&#x2022; <strong>Database.</strong> With <code class="bg-muted px-1 rounded">SAVEQUERIES</code> on, each query is a CLIENT span with <code class="bg-muted px-1 rounded">db.system</code> and <code class="bg-muted px-1 rounded">db.query.text</code>. Strings and numbers in the SQL are replaced with <code class="bg-muted px-1 rounded">?</code> before anything is sent. Turn it off with <code class="bg-muted px-1 rounded">'db_spans' =&gt; false</code>.</li>
       </ul>
@@ -367,7 +367,7 @@ function my_plugin_sync_orders(): void
       </p>
       <p class="text-sm text-muted-foreground">
           With the preset on, set the rate in <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code>. Without it, set it in
-          <code class="bg-muted px-1 rounded">init()</code>. The project can also keep a share of traces on the server, see
+          <code class="bg-muted px-1 rounded">init()</code>. The SDK samples first, then the project rate in LogTide decides per trace from the same part of the trace id, so the share kept is roughly the lower of the two rates, not their product. See
           <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
       </p>
   </div>
@@ -435,7 +435,7 @@ function my_plugin_sync_orders(): void
           </CardHeader>
           <CardContent class="text-sm text-muted-foreground">
               The SDK flushes on <code class="bg-muted px-1 rounded">shutdown</code>, so WP-CLI commands
-              and WP-Cron jobs are automatically covered.
+              and WP-Cron jobs are automatically covered. There is no background timer: <code class="bg-muted px-1 rounded">flush_interval</code> is checked when data is added. A long WP-CLI command that runs for minutes can call <code class="bg-muted px-1 rounded">\LogTide\LogtideSdk::getCurrentHub()-&gt;flushIfDue()</code> in its loop.
           </CardContent>
       </Card>
   </div>
