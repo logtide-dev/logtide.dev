@@ -270,6 +270,8 @@ fun openTelemetry() = LogTideOpenTelemetry.createSdk(
 )
 ```
 
+The final HTTP status decides whether the span is an error: 5xx is, 4xx (also when thrown as an exception) and client aborts are not. An async request (`Callable`, `DeferredResult`, suspend controller) is one span. Code that runs on Spring's own executor, such as the body of a `Callable`, has no trace context of its own; wrap it with OpenTelemetry's `Context.current().wrap(callable)` to carry it over.
+
 The interceptor only covers Spring MVC (servlet). For sampling, outgoing `TraceparentInterceptor` calls, manual spans and the full list of changes in 0.10.0, see the [Kotlin SDK tracing docs](/docs/sdks/kotlin/#tracing).
 
 ## MDC Context Propagation
