@@ -9,7 +9,7 @@ highlights:
   - "DSN-based setup"
   - "log/slog handler"
   - "net/http middleware"
-  - "OpenTelemetry support"
+  - "OpenTelemetry tracing"
 relatedIntegrations:
   - "docker"
   - "kubernetes"
@@ -28,9 +28,9 @@ faqs:
   - question: "Can I keep using log/slog in my Go code?"
     answer: "Yes. The logtideslog integration provides a slog.Handler. Register it with slog.SetDefault and existing slog calls flow to LogTide, with attributes becoming metadata and error values promoted to structured exceptions."
   - question: "How do I add LogTide logging to a Go HTTP server without changing every handler?"
-    answer: "Use the built-in net/http middleware by wrapping your mux with lnethttp.Middleware(mux). It handles scope isolation, HTTP tagging, and breadcrumbs per request automatically."
+    answer: "Use the built-in net/http middleware by wrapping your mux with lnethttp.Middleware(mux). It handles scope isolation, HTTP tagging, and breadcrumbs per request, and records a server span when OpenTelemetry tracing is configured."
   - question: "Does LogTide integrate with OpenTelemetry in Go?"
-    answer: "Yes. If an active OpenTelemetry span is present in the context passed to a log call, the SDK automatically extracts and attaches the trace_id and span_id to the log entry."
+    answer: "Yes. Call otelexport.ConfigureTracing once and spans are exported to LogTide as OTLP traces. Logs written with a context that holds an active span get its trace_id and span_id attached automatically."
 ---
 
 Send structured logs from any Go application to LogTide using the official SDK. It handles batching, retries, and circuit breaking automatically. This page covers the Go-specific patterns: where the client lives, how `context.Context` carries request state, how to plug in `log/slog`, and how to shut down without losing the last batch. The [Go SDK reference](/docs/sdks/go/) has the full API.
@@ -156,11 +156,11 @@ A few slog habits pay off with this handler:
 - Pass errors as attributes (`"err", err`), not as formatted strings, so they are promoted to structured exceptions.
 - Records go through the client's normal pipeline (scope merge, `BeforeSend`, sampling and batching), so the same sampling and filtering rules apply as for direct SDK calls.
 
-The SDK documentation describes a slog handler but does not list adapters for other Go logging libraries such as zap or zerolog. If your code base is on one of those, you can call the LogTide client alongside it for the events you care about, or migrate gradually to slog, which the SDK supports directly.
+The SDK describes a slog handler but does not list adapters for other Go logging libraries such as zap or zerolog. If your code base is on one of those, you can call the LogTide client alongside it for the events you care about, or migrate gradually to slog, which the SDK supports directly.
 
 ## HTTP Middleware
 
-The built-in `net/http` middleware handles scope isolation, HTTP tagging, `Traceparent` parsing, and request/response breadcrumbs per request:
+The built-in `net/http` middleware handles scope isolation, HTTP tagging, `traceparent` handling, server spans (see Tracing below), and request/response breadcrumbs per request. Wrap the mux itself so the route pattern is available:
 
 ```go
 import lnethttp "github.com/logtide-dev/logtide-sdk-go/integrations/nethttp"
@@ -173,32 +173,37 @@ http.ListenAndServe(":8080", lnethttp.Middleware(mux))
 
 Because it wraps any `http.Handler`, it works the same way with the standard `ServeMux` as with routers that expose an `http.Handler`.
 
-## Outbound calls
+## Tracing
 
-To keep a trace connected across services, wrap the transport of your `http.Client` with `logtide.WrapTransport`. It injects the W3C `traceparent` header on outbound requests when a trace is active:
+The SDK exports OpenTelemetry spans to LogTide as OTLP traces. One call sets up the provider, and `lnethttp.Middleware` then records a server span per request, named after the route template (`GET /users/{id}`) and parented on the incoming `traceparent` header:
 
 ```go
-httpClient := &http.Client{Transport: logtide.WrapTransport(nil)} // nil uses http.DefaultTransport
+import "github.com/logtide-dev/logtide-sdk-go/integrations/otelexport"
+
+tp, err := otelexport.ConfigureTracing(otelexport.TracingOptions{
+    DSN:     "https://lp_your_api_key@api.logtide.dev",
+    Service: "my-service",
+})
+if err != nil {
+    log.Fatal(err)
+}
+defer tp.Shutdown(context.Background())
+```
+
+Logs written with a context that holds an active span get its `trace_id` and `span_id` automatically.
+
+## Outbound calls
+
+To keep a trace connected across services, wrap the transport of your `http.Client` with `lnethttp.TracingTransport`. It records a client span and sends the W3C `traceparent` header on the outgoing request. The receiving service reads that header, so you do not need a custom header such as `X-Trace-ID`:
+
+```go
+httpClient := &http.Client{Transport: lnethttp.TracingTransport(nil)} // nil uses http.DefaultTransport
 
 req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.upstream.dev/users", nil)
 resp, err := httpClient.Do(req)
 ```
 
-Create the request with the request-scoped `ctx`, otherwise there is no trace context to propagate.
-
-## OpenTelemetry
-
-Trace and span IDs are extracted automatically from any active OTel span in the context:
-
-```go
-ctx, span := tracer.Start(ctx, "process-order")
-defer span.End()
-
-// trace_id and span_id included automatically
-client.Info(ctx, "Order processed", map[string]any{"order_id": id})
-```
-
-The SDK also has span and metric exporters (`otelexport`, `otelmetric`); see the [Go SDK reference](/docs/sdks/go/) for setup.
+Create the request with the request-scoped `ctx`, otherwise there is no trace context to propagate. `logtide.WrapTransport` only injects the header, without recording a span. Sampling, manual spans, upgrade notes and limits are in the [Go SDK tracing section](/docs/sdks/go/#tracing). If you upgrade from a version before 1.1.0, note that spans are no longer sent as log entries, so searches and alerts on those logs stop matching.
 
 ## Graceful Shutdown
 
@@ -232,6 +237,6 @@ Note that `os.Exit` and `log.Fatal` skip deferred functions, so do not call them
 
 ## Next Steps
 
-- [Go SDK reference](/docs/sdks/go/) - full API documentation
-- [Docker Integration](/integrations/docker/) - container deployment
-- [Kubernetes Integration](/integrations/kubernetes/) - cluster logging
+- [Go SDK reference](/docs/sdks/go/), full API documentation
+- [Docker Integration](/integrations/docker/), container deployment
+- [Kubernetes Integration](/integrations/kubernetes/), cluster logging
