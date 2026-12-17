@@ -29,12 +29,12 @@ faqs:
   - question: "Do I need to change my existing Rails.logger calls?"
     answer: "No. You can keep using Rails.logger as-is, or swap in Logtide::LoggerBridge, a drop-in replacement for the stdlib Logger that delivers entries to LogTide with the current scope context. For richer data, call Logtide.info/warn/error with a metadata hash, or Logtide.capture_exception to keep the cause chain and stack frames."
   - question: "Does the Rails integration support distributed tracing?"
-    answer: "Yes. The Rack middleware reads inbound W3C traceparent headers and starts a server span per request; logs emitted during the request carry its trace_id and span_id. To propagate the trace to a downstream service, attach Logtide.trace_propagation_headers to your outbound HTTP call."
+    answer: "Yes. The Rack middleware reads inbound W3C traceparent headers and starts a server span per request, named after the route template (for example GET /users/:id). Logs emitted during the request carry its trace_id and span_id. To propagate the trace to a downstream service, attach Logtide.trace_propagation_headers to your outbound HTTP call. If you already use OpenTelemetry, require \"logtide/opentelemetry\" and call Logtide::Otel.configure_tracing."
   - question: "Does the Ruby SDK have any runtime dependencies?"
-    answer: "No. The logtide gem uses the Ruby standard library only (net/http, json, securerandom, zlib, logger), so it adds nothing to your dependency tree beyond the gem itself. It requires Ruby 3.1 or later."
+    answer: "No. The logtide gem uses the Ruby standard library only (net/http, json, securerandom, zlib, logger), so it adds nothing to your dependency tree beyond the gem itself. The OpenTelemetry preset is optional and needs the opentelemetry-sdk and opentelemetry-exporter-otlp gems. It requires Ruby 3.1 or later."
 ---
 
-The LogTide Ruby SDK (the `logtide` gem) provides a drop-in integration for Ruby on Rails. A Railtie installs the Rack middleware automatically, so each request gets an isolated scope, HTTP tags, `traceparent` parsing, and request/response breadcrumbs with no manual wiring. The SDK uses the standard library only, with no runtime dependencies.
+The LogTide Ruby SDK (the `logtide` gem) provides a drop-in integration for Ruby on Rails. A Railtie installs the Rack middleware automatically, so each request gets an isolated scope, HTTP tags, server spans from `traceparent`, and request/response breadcrumbs with no manual wiring. The SDK uses the standard library only, with no runtime dependencies (OpenTelemetry support is optional).
 
 ## Why use LogTide with Rails?
 
@@ -177,18 +177,28 @@ For short-lived processes (rake tasks, one-off scripts), call `Logtide.flush` (o
 `Logtide.close`) before exit so buffered entries are delivered. A best-effort
 `at_exit` hook is installed, but an explicit flush is the safe choice.
 
-## Distributed tracing
+## Tracing
 
-The middleware starts a server span per request and reads inbound `traceparent`
-headers automatically. Logs emitted during the request carry the active
-`trace_id` and `span_id`. To propagate the trace to a downstream service:
+The middleware starts a server span per request. The span is named after the route
+template (`GET /users/:id`, not the raw path), takes its parent from an inbound W3C
+`traceparent` header, and records exceptions that escape the app. Logs emitted during
+the request carry the active `trace_id` and `span_id`.
+
+The SDK reads and forwards `traceparent` itself, so you do not need a custom header such
+as `X-Trace-ID`. To propagate the trace to a downstream service:
 
 ```ruby
 headers = Logtide.trace_propagation_headers
-# => { "traceparent" => "00-..." }
+# => { "traceparent" => "00-...", "tracestate" => "..." }
 
 Net::HTTP.post(uri, payload.to_json, headers.merge("content-type" => "application/json"))
 ```
+
+Set `traces_sample_rate` (0.0 to 1.0) in `Logtide.init` to keep only a share of traces.
+If you already use OpenTelemetry, add `opentelemetry-sdk` and
+`opentelemetry-exporter-otlp` and call `Logtide::Otel.configure_tracing` after
+`require "logtide/opentelemetry"`. See the [Ruby SDK tracing section](/docs/sdks/ruby/#tracing)
+for the preset, manual spans, sampling and upgrade notes.
 
 ## Docker Deployment
 
