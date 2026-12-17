@@ -8,6 +8,7 @@ const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Server-Side Setup", slug: "server-setup", depth: 2 },
   { text: "Client-Side Setup", slug: "client-setup", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Source Maps (CLI)", slug: "source-maps", depth: 2 },
   { text: "Core Web Vitals", slug: "web-vitals", depth: 2 },
   { text: "Session Tracking", slug: "session-tracking", depth: 2 },
@@ -47,8 +48,15 @@ const headings = [
   </h2>
 
   <div class="mb-8">
-      <Code lang="bash" theme="one-dark-pro" code={`npm install @logtide/nextjs`} />
+      <Code lang="bash" theme="one-dark-pro" code={`npm install @logtide/nextjs
+
+# only for server tracing (see the Tracing section)
+npm install @logtide/opentelemetry @opentelemetry/api`} />
   </div>
+
+  <p class="text-sm text-muted-foreground mb-8">
+      This page covers <code class="bg-muted px-1 rounded">@logtide/nextjs</code> 0.14.0. It needs Next.js 14 or later and React 18 or later.
+  </p>
 
   <h2 id="server-setup" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
       Server-Side Setup
@@ -70,7 +78,7 @@ export const onRequestError = captureRequestError;
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    registerLogtide({
+    await registerLogtide({
       dsn: process.env.LOGTIDE_DSN!,
       service: 'nextjs-app-server',
       environment: process.env.NODE_ENV,
@@ -132,6 +140,162 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   );
 }`}
       />
+  </div>
+
+  <h2 id="tracing" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+      Tracing
+  </h2>
+
+  <p class="text-sm text-muted-foreground mb-4">
+      Next.js has built-in OpenTelemetry instrumentation: once a tracer provider is registered, it emits one server span
+      per request plus render and <code class="bg-muted px-1 rounded">fetch</code> spans. With
+      <code class="bg-muted px-1 rounded">tracing: true</code>, <code class="bg-muted px-1 rounded">registerLogtide</code>
+      registers the LogTide provider from <code class="bg-muted px-1 rounded">@logtide/opentelemetry</code>, so those spans reach
+      the trace explorer, and logs written during a request carry its <code class="bg-muted px-1 rounded">trace_id</code> and
+      <code class="bg-muted px-1 rounded">span_id</code>. <code class="bg-muted px-1 rounded">registerLogtide</code> alone does
+      not start request spans.
+  </p>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Preset</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Install <code class="bg-muted px-1 rounded">@logtide/opentelemetry</code> and its
+          <code class="bg-muted px-1 rounded">@opentelemetry/api</code> peer (both are shown in Installation), then pass
+          <code class="bg-muted px-1 rounded">tracing: true</code>. Behind the flag, <code class="bg-muted px-1 rounded">registerLogtide</code>
+          calls <code class="bg-muted px-1 rounded">configureTracing</code> with your <code class="bg-muted px-1 rounded">dsn</code> (or
+          <code class="bg-muted px-1 rounded">apiUrl</code> and <code class="bg-muted px-1 rounded">apiKey</code>),
+          <code class="bg-muted px-1 rounded">service</code> (default <code class="bg-muted px-1 rounded">nextjs</code>),
+          <code class="bg-muted px-1 rounded">environment</code>, <code class="bg-muted px-1 rounded">release</code> and
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code>.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`// instrumentation.ts
+import { registerLogtide, captureRequestError } from '@logtide/nextjs/server';
+
+export async function register() {
+  await registerLogtide({
+    dsn: process.env.LOGTIDE_DSN!,
+    service: 'nextjs-app-server',
+    environment: process.env.NODE_ENV,
+    release: process.env.NEXT_PUBLIC_APP_VERSION,
+    tracesSampleRate: 0.25, // omit to keep every trace
+    tracing: true,
+  });
+}
+
+export const onRequestError = captureRequestError;`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+          Tracing only runs on the Node.js runtime. On the Edge runtime the flag does nothing. If
+          <code class="bg-muted px-1 rounded">@logtide/opentelemetry</code> or <code class="bg-muted px-1 rounded">@opentelemetry/api</code>
+          cannot be loaded, <code class="bg-muted px-1 rounded">registerLogtide</code> logs a warning and startup continues without
+          spans. If your bundler complains about the Node.js-only dependencies, add both packages to
+          <code class="bg-muted px-1 rounded">serverExternalPackages</code> in <code class="bg-muted px-1 rounded">next.config</code>.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Server spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          The server spans are the ones Next.js creates itself, so their names and attributes follow Next.js: the request span is
+          named after the route template, for example <code class="bg-muted px-1 rounded">GET /users/[id]</code>. A valid inbound
+          <code class="bg-muted px-1 rounded">traceparent</code> becomes the parent, so a trace continues across services. LogTide
+          supplies the provider, the exporter, the sampler and the log correlation. The error status of these spans is set by
+          Next.js, not by LogTide code.
+      </p>
+      <p class="text-sm text-muted-foreground">
+          Errors thrown during a request are still reported by <code class="bg-muted px-1 rounded">captureRequestError</code> as logs
+          with the route, method and render source.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Manual spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Use the OpenTelemetry API. A span started inside a request is a child of the Next.js request span.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`// app/api/orders/[id]/route.ts
+import { trace, SpanStatusCode } from '@opentelemetry/api';
+
+const tracer = trace.getTracer('orders');
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+
+  return tracer.startActiveSpan('load-order', async (span) => {
+    span.setAttribute('order.id', id);
+    try {
+      return Response.json(await loadOrder(id));
+    } catch (error) {
+      span.recordException(error as Error);
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw error;
+    } finally {
+      span.end();
+    }
+  });
+}`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+          If you handle requests yourself, for example in a custom server, you can start the span by hand with
+          <code class="bg-muted px-1 rounded">instrumentRequest(request)</code> and end it with
+          <code class="bg-muted px-1 rounded">finishRequest(spanId, status, scope, startTime, route)</code>. The route template passed to
+          <code class="bg-muted px-1 rounded">finishRequest</code> becomes <code class="bg-muted px-1 rounded">http.route</code> and the
+          span name (<code class="bg-muted px-1 rounded">GET /users/[id]</code>, or just the method without it). The final status
+          decides the span status: 5xx is an error, a 4xx is not, and an <code class="bg-muted px-1 rounded">error</code> passed in the
+          options is recorded as an <code class="bg-muted px-1 rounded">exception</code> event. A client abort (pass
+          <code class="bg-muted px-1 rounded">aborted: true</code> in the options) is not an error either.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Sampling</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code> is the share of new traces to keep, from 0 to 1. Leave it unset to
+          keep every trace.
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>The decision is made once per trace, at the root, from the trace id, so a kept trace is complete and a dropped one has no spans at all.</li>
+          <li>A request with an inbound <code class="bg-muted px-1 rounded">traceparent</code> and every child span follow the parent. A flag of <code class="bg-muted px-1 rounded">00</code> means no spans are exported, while logs still flow.</li>
+          <li>Kept root spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code> when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the app handled, not of what was stored.</li>
+          <li>Errors get no special treatment: an error trace is dropped like any other.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground">
+          The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same
+          randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two
+          rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to
+          weight counts. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>
+          for the details and which numbers are estimated.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Upgrading to 0.14.0</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Before 0.14.0, <code class="bg-muted px-1 rounded">registerLogtide</code> was documented as creating request spans, but it never did. Server spans now come from <code class="bg-muted px-1 rounded">tracing: true</code>, so an app that had none starts producing them after you add the flag.</li>
+          <li><code class="bg-muted px-1 rounded">@logtide/opentelemetry</code> is an optional peer dependency (<code class="bg-muted px-1 rounded">^0.14.0</code>). Install it, and <code class="bg-muted px-1 rounded">@opentelemetry/api</code>, only if you set <code class="bg-muted px-1 rounded">tracing: true</code>.</li>
+          <li>Spans started with <code class="bg-muted px-1 rounded">instrumentRequest</code> are named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code> when you pass the route to <code class="bg-muted px-1 rounded">finishRequest</code>, and just <code class="bg-muted px-1 rounded">&#123;METHOD&#125;</code> otherwise. The raw path used to be in the name and is now in <code class="bg-muted px-1 rounded">http.target</code>. Dashboards or alerts that matched the old names need the new ones.</li>
+          <li>The sample rate is now applied once per trace, by trace id, instead of per span. An inbound <code class="bg-muted px-1 rounded">traceparent</code> with all-zero ids or an invalid version is ignored and starts a new trace.</li>
+          <li>Span export is strict OTLP/JSON, and HTTP server spans have kind <code class="bg-muted px-1 rounded">server</code>.</li>
+      </ul>
+  </div>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">Known limits</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Tracing needs the Node.js runtime. Routes and middleware on the Edge runtime produce no LogTide spans.</li>
+          <li>Names and status of the automatic spans come from Next.js and can change between Next.js versions.</li>
+          <li><code class="bg-muted px-1 rounded">registerLogtide</code> does not return the tracer provider, so you cannot call <code class="bg-muted px-1 rounded">shutdown()</code> on it. Spans are exported in batches, and the last batch can be lost when a process is killed.</li>
+          <li><code class="bg-muted px-1 rounded">registerLogtide</code> enables no instrumentation of its own. You get the spans Next.js emits, including its <code class="bg-muted px-1 rounded">fetch</code> spans, and nothing for other HTTP clients.</li>
+      </ul>
   </div>
 
   <h2 id="source-maps" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -303,7 +467,7 @@ NEXT_PUBLIC_APP_VERSION=1.0.0`}
               </tr>
           </thead>
           <tbody class="text-muted-foreground">
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">registerLogtide(options)</code></td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">/server</code></td><td class="p-3 border-b border-border">Initialize in instrumentation.ts, sets up captureRequestError</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">registerLogtide(options)</code></td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">/server</code></td><td class="p-3 border-b border-border">Initialize in instrumentation.ts. Pass <code class="bg-muted px-1 rounded text-xs">tracing: true</code> to export request spans</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">initLogtide(options)</code></td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">/client</code></td><td class="p-3 border-b border-border">Initialize on the client side</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">LogtideErrorBoundary</code></td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">/client</code></td><td class="p-3 border-b border-border">React error boundary that captures errors</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">trackNavigation()</code></td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">/client</code></td><td class="p-3 border-b border-border">Track route changes as breadcrumbs</td></tr>

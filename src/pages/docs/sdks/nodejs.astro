@@ -16,6 +16,14 @@ const headings = [
   { text: "Scopes & Context", slug: "scopes", depth: 2 },
   { text: "Breadcrumbs", slug: "breadcrumbs", depth: 2 },
   { text: "Distributed Tracing", slug: "tracing", depth: 2 },
+  { text: "Preset: @logtide/opentelemetry", slug: "tracing-preset", depth: 3 },
+  { text: "Server spans", slug: "server-spans", depth: 3 },
+  { text: "Manual spans", slug: "spans", depth: 3 },
+  { text: "Child spans and withSpan", slug: "child-spans", depth: 3 },
+  { text: "Trace propagation", slug: "trace-propagation", depth: 3 },
+  { text: "Sampling", slug: "sampling", depth: 3 },
+  { text: "Upgrading to 0.14.0", slug: "upgrading", depth: 3 },
+  { text: "Known limits", slug: "known-limits", depth: 3 },
   { text: "Integrations", slug: "integrations", depth: 2 },
   { text: "Web Vitals Integration", slug: "web-vitals-integration", depth: 3 },
   { text: "Click & Network Integrations", slug: "click-network-integrations", depth: 3 },
@@ -26,7 +34,7 @@ const headings = [
 
 <DocsLayout
   title="JavaScript SDK"
-  description="Official JavaScript SDK for LogTide with DSN-based config, distributed tracing, breadcrumbs, and framework integrations."
+  description="Official JavaScript SDK 0.14.0 for LogTide with DSN-based config, OpenTelemetry tracing, sampling, breadcrumbs, and framework integrations."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -59,6 +67,8 @@ const headings = [
       The <code class="bg-muted px-1 rounded">@logtide/core</code> package is the foundation
       for all LogTide JavaScript SDKs. It provides DSN-based configuration, automatic batching,
       distributed tracing (W3C Trace Context), breadcrumbs, scopes, and span management.
+      This page documents release 0.14.0, and every <code class="bg-muted px-1 rounded">@logtide/*</code> package
+      is published with that same version.
   </p>
 
   <h2
@@ -77,6 +87,9 @@ npm install @logtide/core
 
 # Browser & Frontend packages
 npm install @logtide/browser
+
+# OpenTelemetry tracing preset (Node.js)
+npm install @logtide/opentelemetry @opentelemetry/api
 
 # CLI Tool (for source maps)
 npm install -g @logtide/cli`}
@@ -185,7 +198,7 @@ hub.init({
   circuitBreakerResetMs: 30000, // Reset timeout in ms (default: 30000)
 
   // Tracing
-  tracesSampleRate: 1.0,       // 0.0 to 1.0, sample rate for traces
+  tracesSampleRate: 1.0,       // 0.0 to 1.0, share of traces kept
 
   // Integrations
   integrations: [
@@ -223,7 +236,7 @@ hub.init({
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">retryDelayMs</code></td><td class="p-3 border-b border-border">number</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1000</code></td><td class="p-3 border-b border-border">Initial retry delay in ms (exponential backoff)</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">circuitBreakerThreshold</code></td><td class="p-3 border-b border-border">number</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">5</code></td><td class="p-3 border-b border-border">Consecutive failures before circuit opens</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">circuitBreakerResetMs</code></td><td class="p-3 border-b border-border">number</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">30000</code></td><td class="p-3 border-b border-border">Timeout before circuit half-opens (ms)</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">tracesSampleRate</code></td><td class="p-3 border-b border-border">number</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Trace sampling rate (0.0-1.0)</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">tracesSampleRate</code></td><td class="p-3 border-b border-border">number</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Share of traces kept (0.0-1.0), decided once per trace at the root</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">maxBreadcrumbs</code></td><td class="p-3 border-b border-border">number</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">100</code></td><td class="p-3 border-b border-border">Max breadcrumbs per scope</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">debug</code></td><td class="p-3 border-b border-border">boolean</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">false</code></td><td class="p-3 border-b border-border">Enable internal debug logging</td></tr>
           </tbody>
@@ -328,7 +341,7 @@ client.captureError(new Error('Card declined'), {}, scope);`}
           />
           <p class="text-muted-foreground mt-3 text-sm">
               Since <strong>v0.9.0</strong>, when you pass a scope the log attaches that scope's
-              breadcrumbs (request/run-local) instead of the app-wide global buffer - so a single
+              breadcrumbs (request/run-local) instead of the app-wide global buffer, so a single
               request's metadata no longer accumulates unrelated console history from the whole process.
           </p>
       </div>
@@ -380,91 +393,311 @@ hub.captureError(new Error('Dashboard failed to load'));
       Distributed Tracing
   </h2>
 
-  <p class="text-muted-foreground mb-4">
-      LogTide supports the <a href="https://www.w3.org/TR/trace-context/" target="_blank" rel="noopener noreferrer">W3C Trace Context</a> standard
-      for distributed tracing across services.
+  <p class="text-sm text-muted-foreground mb-4">
+      Spans are exported to LogTide as OTLP/JSON traces and show up in the trace explorer, linked to the logs written
+      in the same context. Context propagation follows the
+      <a href="https://www.w3.org/TR/trace-context/" target="_blank" rel="noopener noreferrer">W3C Trace Context</a>
+      standard. The span features described here need SDK 0.14.0 or later, and all
+      <code class="bg-muted px-1 rounded">@logtide/*</code> packages are released with the same version number.
+      There are two ways to produce spans: the one-call OpenTelemetry preset, or the span API of
+      <code class="bg-muted px-1 rounded">@logtide/core</code> that the framework packages use on their own.
   </p>
 
   <div class="mb-8 space-y-6">
       <div>
-          <h3 id="spans" class="text-lg font-semibold mb-3 scroll-mt-24">Spans</h3>
+          <h3 id="tracing-preset" class="text-lg font-semibold mb-3 scroll-mt-24">Preset: @logtide/opentelemetry</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">configureTracing</code> builds an OpenTelemetry
+              <code class="bg-muted px-1 rounded">NodeTracerProvider</code> with a batching OTLP/HTTP exporter that posts to
+              <code class="bg-muted px-1 rounded">&#123;api&#125;/v1/otlp/traces</code> with your API key. It puts
+              <code class="bg-muted px-1 rounded">service.name</code>,
+              <code class="bg-muted px-1 rounded">service.version</code> and
+              <code class="bg-muted px-1 rounded">deployment.environment</code> on the resource, registers the provider, the
+              async context manager and the W3C propagator globally, enables the instrumentations you pass, and makes logs
+              captured inside a span carry its <code class="bg-muted px-1 rounded">trace_id</code> and
+              <code class="bg-muted px-1 rounded">span_id</code>. It is Node.js only, and
+              <code class="bg-muted px-1 rounded">@opentelemetry/api</code> is a peer dependency of this package alone, so
+              <code class="bg-muted px-1 rounded">@logtide/core</code> and the framework packages stay free of OpenTelemetry.
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`npm install @logtide/opentelemetry @opentelemetry/api @opentelemetry/instrumentation-http @opentelemetry/instrumentation-express`}
+          />
+          <p class="text-sm text-muted-foreground mt-3 mb-3">
+              Put the setup in its own file and load it before anything that imports <code class="bg-muted px-1 rounded">http</code>
+              or <code class="bg-muted px-1 rounded">express</code>, as with any OpenTelemetry setup.
+          </p>
+          <Code
+              lang="typescript"
+              theme="one-dark-pro"
+              code={`// instrument.ts (run first: node --import ./instrument.js server.js)
+import { configureTracing } from '@logtide/opentelemetry';
+import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
+import { ExpressInstrumentation } from '@opentelemetry/instrumentation-express';
+
+export const provider = configureTracing({
+  dsn: 'https://lp_your_key@api.logtide.dev', // or apiUrl + apiKey
+  service: 'checkout',
+  environment: 'production',
+  release: '1.4.2',
+  tracesSampleRate: 0.25, // omit to keep every trace
+  instrumentations: [new HttpInstrumentation(), new ExpressInstrumentation()],
+});
+
+process.on('SIGTERM', async () => {
+  await provider.shutdown(); // flushes the last batch of spans
+  process.exit(0);
+});
+
+// server.ts
+import express from 'express';
+import { logtide, logtideErrorHandler } from '@logtide/express';
+
+const app = express();
+app.use(logtide({ dsn: 'https://lp_your_key@api.logtide.dev', service: 'checkout' }));
+app.get('/orders/:id', (req, res) => res.json({ id: req.params.id }));
+app.use(logtideErrorHandler());
+app.listen(3000);`}
+          />
+          <p class="text-sm text-muted-foreground mt-3 mb-3">
+              Options of <code class="bg-muted px-1 rounded">configureTracing</code>:
+          </p>
+          <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+              <li><code class="bg-muted px-1 rounded">dsn</code>, or <code class="bg-muted px-1 rounded">apiUrl</code> plus <code class="bg-muted px-1 rounded">apiKey</code>. One of the two is required.</li>
+              <li><code class="bg-muted px-1 rounded">service</code> (required), <code class="bg-muted px-1 rounded">environment</code> and <code class="bg-muted px-1 rounded">release</code> for the resource.</li>
+              <li><code class="bg-muted px-1 rounded">tracesSampleRate</code>, 0 to 1, default 1. A value outside that range throws.</li>
+              <li><code class="bg-muted px-1 rounded">instrumentations</code>, what <code class="bg-muted px-1 rounded">registerInstrumentations()</code> accepts.</li>
+              <li><code class="bg-muted px-1 rounded">setGlobal</code>, default <code class="bg-muted px-1 rounded">true</code>. Set it to <code class="bg-muted px-1 rounded">false</code> to leave the global provider, context manager and propagator alone.</li>
+              <li><code class="bg-muted px-1 rounded">spanProcessors</code> for extra processors such as a console exporter, and <code class="bg-muted px-1 rounded">resourceAttributes</code> for extra resource attributes.</li>
+          </ul>
+          <p class="text-sm text-muted-foreground mt-3">
+              It returns the provider. <code class="bg-muted px-1 rounded">createSampler(rate)</code> and
+              <code class="bg-muted px-1 rounded">TraceIdThresholdSampler</code> are exported if you build the provider yourself, and
+              <code class="bg-muted px-1 rounded">enableLogCorrelation()</code> turns on the log correlation alone. With Next.js,
+              <code class="bg-muted px-1 rounded">registerLogtide(&#123; tracing: true &#125;)</code> calls
+              <code class="bg-muted px-1 rounded">configureTracing</code> for you.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="server-spans" class="text-lg font-semibold mb-3 scroll-mt-24">Server spans</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              The framework middleware (Express, Fastify, Hono, Elysia, SvelteKit, Nuxt, Next.js) starts a server span for
+              every request. When an OpenTelemetry span is already active, because an HTTP instrumentation started it, the
+              middleware uses that span and does not start a second one: it sets the route and status on it, and logs and the
+              <code class="bg-muted px-1 rounded">traceparent</code> response header carry its ids.
+          </p>
+          <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+              <li>
+                  The span is named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, for
+                  example <code class="bg-muted px-1 rounded">GET /api/users/:id</code>, with router mount prefixes included. The
+                  same template goes in <code class="bg-muted px-1 rounded">http.route</code>. When no route matched the name is
+                  just the method. The raw path stays in <code class="bg-muted px-1 rounded">http.target</code> and the query
+                  string in <code class="bg-muted px-1 rounded">http.query_string</code>.
+              </li>
+              <li>
+                  A valid inbound <code class="bg-muted px-1 rounded">traceparent</code> (and
+                  <code class="bg-muted px-1 rounded">tracestate</code>) becomes the parent. Malformed values, all-zero ids,
+                  version <code class="bg-muted px-1 rounded">ff</code> and extra fields on version
+                  <code class="bg-muted px-1 rounded">00</code> are rejected and start a new trace. The
+                  <code class="bg-muted px-1 rounded">@logtide/sdk-node</code> Express and Fastify middleware read
+                  <code class="bg-muted px-1 rounded">traceparent</code> too and fall back to
+                  <code class="bg-muted px-1 rounded">X-Trace-ID</code>.
+              </li>
+              <li>
+                  An error that escapes the request is recorded as an <code class="bg-muted px-1 rounded">exception</code> event
+                  with type, message and stack trace. Express does it through
+                  <code class="bg-muted px-1 rounded">logtideErrorHandler</code>, so register it after your routes.
+              </li>
+              <li>
+                  The final HTTP status decides whether the span is an error. A 5xx is an error, with the error message as
+                  status message. Anything below 500 is not, even when an error was thrown: a Fastify validation error, a 404
+                  from <code class="bg-muted px-1 rounded">http-errors</code> or a Hono
+                  <code class="bg-muted px-1 rounded">HTTPException(403)</code> keep their
+                  <code class="bg-muted px-1 rounded">exception</code> event but do not count in the error rate.
+              </li>
+              <li>
+                  A client that aborts the request is not an error either. The span is finished with
+                  <code class="bg-muted px-1 rounded">http.request.aborted</code> and the real status if headers were already
+                  sent (200 for an event stream), or 499 when no response had started.
+              </li>
+              <li>The response carries a <code class="bg-muted px-1 rounded">traceparent</code> header with the span id and its true sampled flag.</li>
+          </ul>
+      </div>
+
+      <div>
+          <h3 id="spans" class="text-lg font-semibold mb-3 scroll-mt-24">Manual spans</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              With the preset, use any OpenTelemetry tracer and spans started inside a request become children of the server
+              span. Without it, <code class="bg-muted px-1 rounded">@logtide/core</code> has its own span API.
+              <code class="bg-muted px-1 rounded">startSpan</code> takes a <code class="bg-muted px-1 rounded">kind</code>
+              (<code class="bg-muted px-1 rounded">internal</code> by default, or
+              <code class="bg-muted px-1 rounded">server</code>, <code class="bg-muted px-1 rounded">client</code>,
+              <code class="bg-muted px-1 rounded">producer</code>, <code class="bg-muted px-1 rounded">consumer</code>) and
+              <code class="bg-muted px-1 rounded">links</code> to spans in the same or another trace.
+          </p>
           <Code
               lang="typescript"
               theme="one-dark-pro"
               code={`import { hub } from '@logtide/core';
 
-const client = hub.getClient();
+const client = hub.getClient()!;
 
 const span = client.startSpan({
-  name: 'db.query SELECT users',
-  attributes: { 'db.statement': 'SELECT * FROM users WHERE id = $1' },
+  name: 'orders.consume',
+  kind: 'consumer',
+  attributes: { 'messaging.system': 'rabbitmq' },
+  links: [{ traceId: message.traceId, spanId: message.spanId, attributes: { reason: 'retry' } }],
 });
 
+// While the span is open
+client.setSpanAttribute(span.spanId, 'order.id', order.id);
+client.addSpanEvent(span.spanId, 'cache.miss', { key: 'order:' + order.id });
+
 try {
-  const result = await db.query('SELECT * FROM users WHERE id = $1', [userId]);
+  await handle(order);
   client.finishSpan(span.spanId, 'ok');
 } catch (error) {
-  client.finishSpan(span.spanId, 'error');
-  hub.captureError(error);
+  client.recordException(span.spanId, error); // adds an exception event
+  // exception also sets the status to error, with the error message
+  client.finishSpan(span.spanId, 'error', { exception: error });
+  throw error;
 }`}
           />
+          <p class="text-sm text-muted-foreground mt-3">
+              <code class="bg-muted px-1 rounded">finishSpan</code> also accepts
+              <code class="bg-muted px-1 rounded">name</code> (to rename the span once the route is known),
+              <code class="bg-muted px-1 rounded">statusMessage</code>,
+              <code class="bg-muted px-1 rounded">extraAttributes</code> and
+              <code class="bg-muted px-1 rounded">events</code>. A span that is never finished is never exported.
+          </p>
       </div>
 
       <div>
-          <h3 id="child-spans" class="text-lg font-semibold mb-3 scroll-mt-24">Child Spans</h3>
-          <p class="text-muted-foreground mb-3">
-              For a <em>complete</em> trace, nest the work your request does under the request span.
-              <code class="bg-muted px-1 rounded">startChildSpan(name, scope, attributes)</code> parents a new
-              span on the scope's <code class="bg-muted px-1 rounded">traceId</code> and
-              <code class="bg-muted px-1 rounded">spanId</code> - so a DB query, an upstream API call, or a
-              fiscal/payment step all show up as children of the HTTP span instead of disconnected events.
+          <h3 id="child-spans" class="text-lg font-semibold mb-3 scroll-mt-24">Child spans and withSpan</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              For a complete trace, nest the work a request does under the request span.
+              <code class="bg-muted px-1 rounded">withSpan(name, scope, fn, options)</code> runs a function in a child span of
+              the scope, makes it the active span of the scope while it runs (so logs carry its id and nested spans parent
+              under it), and restores the previous one afterwards. An error thrown or a promise rejected by the function is
+              recorded on the span, which is marked as an error, and rethrown. Options are
+              <code class="bg-muted px-1 rounded">attributes</code>, <code class="bg-muted px-1 rounded">kind</code> and
+              <code class="bg-muted px-1 rounded">links</code>.
           </p>
           <Code
               lang="typescript"
               theme="one-dark-pro"
-              code={`import { startChildSpan, finishChildSpan } from '@logtide/core';
+              code={`import { withSpan, startChildSpan, finishChildSpan } from '@logtide/core';
 
-// In a framework handler, the request scope is on the request object
-// (e.g. request.logtideScope for Fastify/Express).
-const span = startChildSpan('fiskaly.auth.token_request', scope, {
-  'fiscal.op': 'token_request',
-});
+// In a framework handler the request scope is on the request (req.logtideScope for Express and Fastify).
+const rows = await withSpan('db.query', scope, async (span) => {
+  return db.query('SELECT * FROM users WHERE id = $1', [userId]);
+}, { kind: 'client', attributes: { 'db.system': 'postgresql' } });
 
+// By hand, for parallel work: the active span of the scope does not change.
+const span = startChildSpan('payment.charge', scope, { 'payment.provider': 'stripe' }, { kind: 'client' });
 try {
-  const token = await fiskaly.auth();
+  await gateway.charge(orderId);
   finishChildSpan(span.spanId, 'ok');
 } catch (error) {
-  finishChildSpan(span.spanId, 'error');
+  finishChildSpan(span.spanId, 'error', { exception: error });
   throw error;
 }`}
           />
           <p class="text-muted-foreground mt-3 text-sm">
-              Need deeper nesting? Clone the scope and set
-              <code class="bg-muted px-1 rounded text-xs">childScope.spanId = span.spanId</code> before passing it
-              to grandchild spans. For background jobs with no HTTP request, create a fresh scope per run with
-              <code class="bg-muted px-1 rounded text-xs">client.createScope()</code> + a root
-              <code class="bg-muted px-1 rounded text-xs">startSpan()</code> so each run is its own trace.
+              For background jobs with no HTTP request, create a fresh scope per run with
+              <code class="bg-muted px-1 rounded text-xs">client.createScope()</code> and a root
+              <code class="bg-muted px-1 rounded text-xs">startSpan()</code>, so each run is its own trace.
+              Without an initialised client, <code class="bg-muted px-1 rounded text-xs">startChildSpan</code> returns a span with a
+              valid id that is never exported, and <code class="bg-muted px-1 rounded text-xs">withSpan</code> just runs the function.
           </p>
       </div>
 
       <div>
-          <h3 id="trace-propagation" class="text-lg font-semibold mb-3 scroll-mt-24">Trace Propagation</h3>
-          <p class="text-muted-foreground mb-3">Framework SDKs automatically extract incoming <code class="bg-muted px-1 rounded">traceparent</code> headers and inject them into responses for end-to-end trace correlation.</p>
+          <h3 id="trace-propagation" class="text-lg font-semibold mb-3 scroll-mt-24">Trace propagation</h3>
+          <p class="text-muted-foreground mb-3 text-sm">
+              Framework SDKs extract the incoming <code class="bg-muted px-1 rounded">traceparent</code> and inject it into
+              the response. For outgoing requests, <code class="bg-muted px-1 rounded">traceHeadersFor(scope)</code> returns
+              the <code class="bg-muted px-1 rounded">traceparent</code> of the active span with its real sampled flag, plus the
+              <code class="bg-muted px-1 rounded">tracestate</code>, and an empty object when there is no valid span id.
+          </p>
           <Code
               lang="typescript"
               theme="one-dark-pro"
-              code={`import { createTraceparent, generateTraceId, generateSpanId } from '@logtide/core';
-
-// Create a traceparent header for outgoing requests
-const traceId = generateTraceId();
-const spanId = generateSpanId();
-const header = createTraceparent(traceId, spanId, true);
-// → "00-<trace-id>-<span-id>-01"
+              code={`import { traceHeadersFor } from '@logtide/core';
 
 await fetch('https://api.example.com/data', {
-  headers: { traceparent: header },
-});`}
+  headers: traceHeadersFor(scope),
+});
+
+// Lower level helpers: parseTraceparent, createTraceparent, generateTraceId, generateSpanId
+// createTraceparent(traceId, spanId, sampled) gives "00-<trace-id>-<span-id>-01" for a sampled span`}
           />
+      </div>
+
+      <div>
+          <h3 id="sampling" class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">tracesSampleRate</code> is the share of new traces to keep, from 0 to 1. Set
+              it on <code class="bg-muted px-1 rounded">hub.init</code> (or the framework middleware options), or on
+              <code class="bg-muted px-1 rounded">configureTracing</code> when the preset provides the spans.
+              When the preset is active, the rate passed to <code class="bg-muted px-1 rounded">configureTracing</code> is the one that
+              applies to request spans.
+          </p>
+          <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+              <li>The decision is made once per trace, at the root, from the trace id: a root is kept when the last 14 hex digits of the trace id, read as an integer, are at least <code class="bg-muted px-1 rounded">ceil((1 - rate) * 2^56)</code>. A kept trace is complete and a dropped one has no spans.</li>
+              <li>Child spans and requests with an inbound <code class="bg-muted px-1 rounded">traceparent</code> follow the parent. A flag of <code class="bg-muted px-1 rounded">00</code> means the spans are not exported while logs still flow, and the response <code class="bg-muted px-1 rounded">traceparent</code> carries flag <code class="bg-muted px-1 rounded">00</code>.</li>
+              <li>An unsampled span still has a real span id, so ids propagate and logs stay correlated.</li>
+              <li>Kept roots carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code> when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the service handled, not of what was stored. A rate of 1 keeps everything and 0 keeps nothing. Errors get no special treatment.</li>
+          </ul>
+          <p class="text-sm text-muted-foreground">
+              The SDK samples first, and the project can also have its own rate in LogTide. Both rates are thresholds on the
+              same randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower
+              of the two rates, not their product. Only the project rate decides whether a span is stored, while the SDK
+              threshold is used to weight counts. See
+              <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>
+              for the details and which numbers are estimated.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="upgrading" class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading to 0.14.0</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              0.12.0 added browser fetch tracing and 0.13.0 the Elysia 2 integration, with no change to what existing spans
+              look like. 0.14.0 changes what is exported, so dashboards and alerts that match span data may need an update.
+          </p>
+          <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 mb-3">
+              <p class="text-sm text-muted-foreground">
+                  HTTP server span names are now <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>
+                  in every framework package. They used to contain the raw path. A dashboard or alert rule that matched the old names
+                  needs the new ones.
+              </p>
+          </div>
+          <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+              <li><strong>Names:</strong> browser fetch spans and the Angular interceptor are named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;host&#125;</code> instead of the path or full URL, and the interceptor starts a trace per request.</li>
+              <li><strong>Kind:</strong> HTTP server spans are <code class="bg-muted px-1 rounded">server</code>, fetch and Angular spans <code class="bg-muted px-1 rounded">client</code>, manual spans <code class="bg-muted px-1 rounded">internal</code>. Everything used to be <code class="bg-muted px-1 rounded">server</code>.</li>
+              <li><strong>Sampling:</strong> the rate is applied once per trace by trace id, no longer per span with <code class="bg-muted px-1 rounded">Math.random()</code>. Children and requests with an inbound <code class="bg-muted px-1 rounded">traceparent</code> follow the parent, and an inbound flag of <code class="bg-muted px-1 rounded">00</code> means no export.</li>
+              <li><strong>Errors:</strong> the final status decides. 5xx is an error and below 500 is not, including thrown errors and client aborts. Elysia <code class="bg-muted px-1 rounded">/next</code> aborts and 4xx mapped by an error hook used to be error spans and no longer are.</li>
+              <li><strong>Traceparent:</strong> an all-zero id never reaches scopes, child spans or headers any more. <code class="bg-muted px-1 rounded">startChildSpan</code> without a client returns a valid id. SvelteKit <code class="bg-muted px-1 rounded">handleFetch</code> sends the real sampled flag and <code class="bg-muted px-1 rounded">tracestate</code>, and nothing when there is no span.</li>
+              <li><strong>Export:</strong> strict OTLP/JSON. The scope reports the real SDK version, integers are <code class="bg-muted px-1 rounded">intValue</code> and other numbers <code class="bg-muted px-1 rounded">doubleValue</code>, and <code class="bg-muted px-1 rounded">parentSpanId</code> is set only when there is a parent.</li>
+              <li><strong>Express:</strong> spans finish on <code class="bg-muted px-1 rounded">close</code> as well as <code class="bg-muted px-1 rounded">finish</code>, so an aborted request no longer leaks a span. Fastify, Elysia 1.4 and Nuxt end the span on a client abort too.</li>
+              <li><strong>Nuxt:</strong> 0.8.0 to 0.13.0 shipped without <code class="bg-muted px-1 rounded">dist/runtime</code> and could not work as published. Upgrade to 0.14.0. <code class="bg-muted px-1 rounded">h3</code> (<code class="bg-muted px-1 rounded">^1.8.0</code>) and <code class="bg-muted px-1 rounded">nitropack</code> (<code class="bg-muted px-1 rounded">^2.0.0</code>) are now peer dependencies.</li>
+              <li><strong>Next.js:</strong> <code class="bg-muted px-1 rounded">registerLogtide</code> never created request spans. Pass <code class="bg-muted px-1 rounded">tracing: true</code> for them (needs <code class="bg-muted px-1 rounded">@logtide/opentelemetry</code>).</li>
+              <li><strong>New:</strong> <code class="bg-muted px-1 rounded">@logtide/opentelemetry</code>, the span API with kinds, links, events and exceptions, and <code class="bg-muted px-1 rounded">withSpan</code>. Existing signatures are unchanged.</li>
+          </ul>
+      </div>
+
+      <div>
+          <h3 id="known-limits" class="text-lg font-semibold mb-3 scroll-mt-24">Known limits</h3>
+          <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+              <li><code class="bg-muted px-1 rounded">@logtide/opentelemetry</code> is Node.js only, and <code class="bg-muted px-1 rounded">@opentelemetry/api</code> must be in the range <code class="bg-muted px-1 rounded">&gt;=1.9.0 &lt;1.10.0</code>.</li>
+              <li>Call <code class="bg-muted px-1 rounded">configureTracing</code> before the instrumented modules are imported, or they are not patched.</li>
+              <li>Express has no route template for a router mounted on a path with params (<code class="bg-muted px-1 rounded">app.use('/orgs/:orgId', router)</code>), so the span shows the matched value. All-digit, UUID, ULID, ObjectId and 16+ hex segments of the mount prefix are masked to <code class="bg-muted px-1 rounded">:id</code>. For other values use a static mount path, or call <code class="bg-muted px-1 rounded">getServerSpan(req.logtideScope)?.setRoute('/orgs/:orgId/items/:id')</code> from the handler.</li>
+              <li>The span API needs an explicit <code class="bg-muted px-1 rounded">finishSpan</code>. At most 10,000 open spans are tracked, and the oldest unfinished one is dropped beyond that.</li>
+              <li>A rate of 0 or 1 writes no <code class="bg-muted px-1 rounded">ot=th</code> threshold,.</li>
+              <li>The LogTide transports run with tracing suppressed, so an HTTP instrumentation does not trace the export of spans and logs.</li>
+          </ul>
       </div>
   </div>
 
@@ -479,7 +712,7 @@ await fetch('https://api.example.com/data', {
       The framework packages (<code class="bg-muted px-1 rounded">@logtide/fastify</code>,
       <code class="bg-muted px-1 rounded">@logtide/express</code>, …) already install
       <code class="bg-muted px-1 rounded">ConsoleIntegration</code> and
-      <code class="bg-muted px-1 rounded">GlobalErrorIntegration</code> for you - only add them
+      <code class="bg-muted px-1 rounded">GlobalErrorIntegration</code> for you, so only add them
       manually if you call <code class="bg-muted px-1 rounded">hub.init</code> directly. Since
       <strong>v0.9.0</strong>, re-adding an integration whose name is already installed is a no-op,
       so a duplicate <code class="bg-muted px-1 rounded">ConsoleIntegration</code> no longer

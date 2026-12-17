@@ -8,6 +8,7 @@ const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Server Hooks", slug: "server-hooks", depth: 2 },
   { text: "Client-Side Init", slug: "client-init", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Source Maps (CLI)", slug: "source-maps", depth: 2 },
   { text: "Core Web Vitals", slug: "web-vitals", depth: 2 },
   { text: "Session Tracking", slug: "session-tracking", depth: 2 },
@@ -49,6 +50,10 @@ const headings = [
   <div class="mb-8">
       <Code lang="bash" theme="one-dark-pro" code={`npm install @logtide/sveltekit`} />
   </div>
+
+  <p class="text-sm text-muted-foreground mb-8">
+      This page covers <code class="bg-muted px-1 rounded">@logtide/sveltekit</code> 0.14.0. It needs SvelteKit 2 or later.
+  </p>
 
   <h2 id="server-hooks" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
       Server Hooks
@@ -123,6 +128,145 @@ initLogtide({
 
 export const handleError = logtideHandleError();`}
       />
+  </div>
+
+  <h2 id="tracing" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+      Tracing
+  </h2>
+
+  <p class="text-sm text-muted-foreground mb-4">
+      <code class="bg-muted px-1 rounded">logtideHandle</code> starts one server span per request and exports it to LogTide, so
+      requests show up in the trace explorer linked to the logs written during them. No extra package is needed.
+  </p>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Preset</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Tracing is on as soon as the hooks are wired. Add <code class="bg-muted px-1 rounded">tracesSampleRate</code> to
+          the options of <code class="bg-muted px-1 rounded">logtideHandle</code> to sample, and
+          <code class="bg-muted px-1 rounded">logtideHandleFetch</code> to continue the trace in your own backend calls.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`// src/hooks.server.ts
+import {
+  logtideHandle,
+  logtideHandleError,
+  logtideHandleFetch,
+} from '@logtide/sveltekit';
+
+export const handle = logtideHandle({
+  dsn: import.meta.env.LOGTIDE_DSN,
+  service: 'sveltekit-app',
+  environment: import.meta.env.MODE,
+  release: '1.0.0',
+  tracesSampleRate: 0.25, // omit to keep every trace
+});
+
+export const handleError = logtideHandleError();
+export const handleFetch = logtideHandleFetch();`}
+      />
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Server spans</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>
+              The span is named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route id&#125;</code>, for example
+              <code class="bg-muted px-1 rounded">GET /blog/[slug]</code>. The route id is the SvelteKit route, not the raw path, and it
+              is also set as <code class="bg-muted px-1 rounded">http.route</code>. When no route matched the name is just the method. The
+              raw path stays in <code class="bg-muted px-1 rounded">http.target</code> and the query string in
+              <code class="bg-muted px-1 rounded">http.query_string</code>.
+          </li>
+          <li>
+              A valid inbound <code class="bg-muted px-1 rounded">traceparent</code> header (and
+              <code class="bg-muted px-1 rounded">tracestate</code>) becomes the parent, so the trace continues across services.
+              An invalid or all-zero header is ignored and a new trace starts. The response carries a
+              <code class="bg-muted px-1 rounded">traceparent</code> header with the span id and the real sampled flag.
+          </li>
+          <li>
+              The final HTTP status decides whether the span is an error. A 5xx response is an error, and the span status message is the
+              error message. A 4xx is not, including the response SvelteKit builds from <code class="bg-muted px-1 rounded">error(404, ...)</code>.
+          </li>
+          <li>
+              An unexpected error that SvelteKit turns into a 500 reaches <code class="bg-muted px-1 rounded">logtideHandleError</code>, which
+              records it on the request span as an <code class="bg-muted px-1 rounded">exception</code> event with type, message and stack
+              trace. An error thrown out of <code class="bg-muted px-1 rounded">resolve</code> is recorded the same way, with status 500, and
+              rethrown. Both are also captured as logs.
+          </li>
+      </ul>
+      <p class="text-sm text-muted-foreground">
+          With <code class="bg-muted px-1 rounded">sequence</code>, put <code class="bg-muted px-1 rounded">logtideHandle</code> first so the
+          span covers your other hooks.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Manual spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Use <code class="bg-muted px-1 rounded">withSpan</code> from <code class="bg-muted px-1 rounded">@logtide/core</code> with the request
+          scope, which <code class="bg-muted px-1 rounded">logtideHandle</code> puts on <code class="bg-muted px-1 rounded">event.locals.__logtideScope</code>.
+          The span is a child of the request span, logs written inside it carry its id, and a thrown or rejected error is recorded on it
+          and rethrown.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`// src/routes/orders/[id]/+page.server.ts
+import { withSpan } from '@logtide/core';
+
+export async function load({ params, locals }) {
+  const order = await withSpan(
+    'load-order',
+    locals.__logtideScope,
+    () => loadOrder(params.id),
+    { attributes: { 'order.id': params.id } },
+  );
+  return { order };
+}`}
+      />
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Sampling</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code> is the share of new traces to keep, from 0 to 1. Leave it unset to
+          keep every trace.
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>The decision is made once per trace, at the root, from the trace id, so a kept trace is complete and a dropped one has no spans at all.</li>
+          <li>A request with an inbound <code class="bg-muted px-1 rounded">traceparent</code> follows the parent. A flag of <code class="bg-muted px-1 rounded">00</code> means no spans are exported, while logs still flow. <code class="bg-muted px-1 rounded">logtideHandleFetch</code> forwards the real sampled flag to downstream services.</li>
+          <li>Kept root spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code> when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the app handled, not of what was stored.</li>
+          <li>Errors get no special treatment: an error trace is dropped like any other.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground">
+          The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same
+          randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two
+          rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to
+          weight counts. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>
+          for the details and which numbers are estimated.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Upgrading to 0.14.0</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Span names are <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route id&#125;</code>, and just <code class="bg-muted px-1 rounded">&#123;METHOD&#125;</code> when no route matched. The raw path used to be in the name and is now in <code class="bg-muted px-1 rounded">http.target</code>. Dashboards or alerts that matched the old names need the new ones.</li>
+          <li>The sample rate is applied once per trace, by trace id, instead of per span. An inbound <code class="bg-muted px-1 rounded">traceparent</code> with all-zero ids or an invalid version starts a new trace.</li>
+          <li>The final HTTP status decides the error status. A 4xx keeps its <code class="bg-muted px-1 rounded">exception</code> event but no longer counts in the error rate.</li>
+          <li><code class="bg-muted px-1 rounded">logtideHandleFetch</code> sends the id of the request span with its true sampled flag, plus <code class="bg-muted px-1 rounded">tracestate</code>, and sends nothing when there is no span. It used to send an all-zero id.</li>
+          <li>Span export is strict OTLP/JSON, and the HTTP server span has kind <code class="bg-muted px-1 rounded">server</code>.</li>
+      </ul>
+  </div>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">Known limits</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Only the incoming request is traced. <code class="bg-muted px-1 rounded">logtideHandleFetch</code> propagates the trace context to the calls made through SvelteKit's <code class="bg-muted px-1 rounded">fetch</code>, but it adds a breadcrumb, not a client span.</li>
+          <li>The server hooks run on the server only. Client-side requests are not part of the server trace unless the browser sends a <code class="bg-muted px-1 rounded">traceparent</code> header.</li>
+          <li>The scope on <code class="bg-muted px-1 rounded">event.locals</code> only exists after <code class="bg-muted px-1 rounded">logtideHandle</code> has run, so hooks placed before it in a <code class="bg-muted px-1 rounded">sequence</code> do not see it.</li>
+      </ul>
   </div>
 
   <h2 id="source-maps" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -265,7 +409,7 @@ export const actions = {
               </tr>
           </thead>
           <tbody class="text-muted-foreground">
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">logtideHandle()</code></td><td class="p-3 border-b border-border">Server handle hook - request logging, scoping, trace extraction</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">logtideHandle()</code></td><td class="p-3 border-b border-border">Server handle hook - request span, scoping, trace extraction</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">logtideHandleError()</code></td><td class="p-3 border-b border-border">Error hook - captures errors with context (server + client)</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">logtideHandleFetch()</code></td><td class="p-3 border-b border-border">Fetch hook - injects traceparent headers on outgoing requests</td></tr>
           </tbody>

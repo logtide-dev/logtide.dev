@@ -29,6 +29,8 @@ faqs:
     answer: "Wrap your component tree with the LogtideErrorBoundary component from @logtide/nextjs/client (for example in a client component rendered from app/layout.tsx). It automatically captures and forwards React rendering errors to LogTide, and accepts an optional fallback to render in place of the crashed subtree."
   - question: "Can I track page navigation as breadcrumbs in a Next.js App Router application?"
     answer: "Yes. Import trackNavigation from @logtide/nextjs/client and call it once inside a useEffect with an empty dependency array (it returns a cleanup function). It listens to history pushState, replaceState, and popstate and records each URL change as a breadcrumb. Place this LogtideNavigationTracker component in your providers or layout to record every client-side route change."
+  - question: "How do I get request traces from Next.js into LogTide?"
+    answer: "Install @logtide/opentelemetry and @opentelemetry/api next to @logtide/nextjs, then pass tracing: true to registerLogtide in instrumentation.ts. Next.js emits one server span per request (named like GET /users/[id]) plus render and fetch spans through its built-in OpenTelemetry instrumentation, and LogTide exports them. It runs on the Node.js runtime only."
 ---
 
 LogTide's Next.js SDK (`@logtide/nextjs`) provides server-side instrumentation, client-side error boundaries, and navigation tracking for Next.js App Router applications.
@@ -85,6 +87,37 @@ const nextConfig = {
 
 export default nextConfig;
 ```
+
+## Tracing
+
+Next.js has built-in OpenTelemetry instrumentation: once a tracer provider is registered, it emits one server span per request plus render and `fetch` spans. `registerLogtide` alone does not start request spans. Pass `tracing: true` to export the ones Next.js produces. It needs `@logtide/nextjs` 0.14.0 or later and two extra packages:
+
+```bash
+npm install @logtide/opentelemetry @opentelemetry/api
+```
+
+```typescript
+// instrumentation.ts
+import { registerLogtide, captureRequestError } from '@logtide/nextjs/server';
+
+export async function register() {
+  await registerLogtide({
+    dsn: process.env.LOGTIDE_DSN!,
+    service: 'nextjs-app',
+    environment: process.env.NODE_ENV,
+    tracesSampleRate: 0.25, // omit to keep every trace
+    tracing: true,
+  });
+}
+
+export const onRequestError = captureRequestError;
+```
+
+The request span is named after the route template, for example `GET /users/[id]`, and a valid inbound `traceparent` becomes its parent. Logs written during a request carry its trace id and span id. Tracing only runs on the Node.js runtime. If the two packages are missing, `registerLogtide` logs a warning and startup continues without spans.
+
+`tracesSampleRate` is the share of new traces to keep. The decision is made once per trace, from the trace id, so a kept trace is complete. The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two rates, not their product. Counts and error rates in LogTide stay estimates of what the app handled. See [Trace Sampling](/docs/trace-sampling/).
+
+See the [Next.js SDK Reference](/docs/sdks/nextjs-sdk/#tracing) for manual spans, upgrading from earlier versions and known limits.
 
 ## Client-Side Setup
 
