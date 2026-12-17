@@ -48,7 +48,7 @@ LogTide integrates with Spring Boot through the native Kotlin SDK, providing str
 
 ## Prerequisites
 
-- Java 17+ or Kotlin 1.9+
+- Java 17+ (Kotlin 1.9+ if you use Kotlin)
 - Spring Boot 3.x
 - Gradle or Maven build system
 - LogTide instance with API key
@@ -60,7 +60,7 @@ LogTide integrates with Spring Boot through the native Kotlin SDK, providing str
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.github.logtide-dev:logtide-core:0.9.8")
+    implementation("io.github.logtide-dev:logtide-core:0.10.0")
 }
 ```
 
@@ -69,7 +69,7 @@ dependencies {
 ```groovy
 // build.gradle
 dependencies {
-    implementation 'io.github.logtide-dev:logtide-core:0.9.8'
+    implementation 'io.github.logtide-dev:logtide-core:0.10.0'
 }
 ```
 
@@ -80,7 +80,7 @@ dependencies {
 <dependency>
     <groupId>io.github.logtide-dev</groupId>
     <artifactId>logtide-core</artifactId>
-    <version>0.9.8</version>
+    <version>0.10.0</version>
 </dependency>
 ```
 
@@ -213,7 +213,7 @@ The MDC examples below use the standard SLF4J `logger`. Those logs only reach Lo
 
 ```kotlin
 // build.gradle.kts
-implementation("io.github.logtide-dev:logtide-logback:0.9.8")
+implementation("io.github.logtide-dev:logtide-logback:0.10.0")
 ```
 
 ```xml
@@ -235,7 +235,7 @@ MDC values become entry metadata, and an MDC key named `trace_id` (or `traceId`)
 
 ## HTTP Request Logging
 
-For automatic request/response logging in Spring MVC, register `LogTideInterceptor` from the `logtide-spring` module (`io.github.logtide-dev:logtide-spring:0.9.8`):
+For automatic request/response logging in Spring MVC, register `LogTideInterceptor` from the `logtide-spring` module (`io.github.logtide-dev:logtide-spring:0.10.0`):
 
 ```kotlin
 // WebConfig.kt
@@ -249,11 +249,34 @@ class WebConfig(private val logtide: LogTideClient) : WebMvcConfigurer {
 }
 ```
 
+## Tracing
+
+Add `logtide-otel` next to `logtide-core` and `logtide-spring`, then configure the preset once before you create the client. With it in place, `LogTideInterceptor` opens a server span for every request, named from the handler pattern (`GET /api/users/{id}`, not the raw path). It continues the inbound W3C `traceparent` header, records exceptions on the span, and puts the span's trace and span ids on the request logs. Services calling yours do not need to send `X-Trace-ID`, only `traceparent`, which OpenTelemetry instrumentation already sends.
+
+```kotlin
+// build.gradle.kts
+implementation("io.github.logtide-dev:logtide-otel:0.10.0")
+```
+
+```kotlin
+import dev.logtide.sdk.otel.LogTideOpenTelemetry
+
+@Bean(destroyMethod = "close")
+fun openTelemetry() = LogTideOpenTelemetry.createSdk(
+    dsn = "https://lp_your_api_key_here@logs.example.com",
+    service = "spring-app",
+    environment = "production",
+    tracesSampleRate = 1.0
+)
+```
+
+The interceptor only covers Spring MVC (servlet). For sampling, outgoing `TraceparentInterceptor` calls, manual spans and the full list of changes in 0.10.0, see the [Kotlin SDK tracing docs](/docs/sdks/kotlin/#tracing).
+
 ## MDC Context Propagation
 
-MDC (Mapped Diagnostic Context) allows you to attach contextual data to all log messages within a request:
+MDC (Mapped Diagnostic Context) allows you to attach contextual data to all log messages within a request. The filter below only fills MDC for SLF4J logs; the `LogTideInterceptor` already tags the SDK's own request logs with the trace id:
 
-### Request Filter for Trace IDs
+### Request Filter for MDC
 
 ```kotlin
 // TraceIdFilter.kt
@@ -263,7 +286,7 @@ import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.MDC
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
-import java.util.UUID
+import dev.logtide.sdk.TraceContext
 
 @Component
 class TraceIdFilter : OncePerRequestFilter() {
@@ -273,8 +296,9 @@ class TraceIdFilter : OncePerRequestFilter() {
         response: HttpServletResponse,
         filterChain: FilterChain
     ) {
-        val traceId = request.getHeader("X-Trace-ID")
-            ?: UUID.randomUUID().toString()
+        // Same id the SDK uses: the trace of the inbound W3C traceparent header
+        val traceId = TraceContext.parseTraceparent(request.getHeader("traceparent"))?.traceId
+            ?: TraceContext.generateTraceId()
 
         try {
             MDC.put("traceId", traceId)
@@ -282,7 +306,6 @@ class TraceIdFilter : OncePerRequestFilter() {
             MDC.put("uri", request.requestURI)
             MDC.put("remoteAddr", request.remoteAddr)
 
-            response.setHeader("X-Trace-ID", traceId)
             filterChain.doFilter(request, response)
         } finally {
             MDC.clear()
@@ -329,7 +352,7 @@ All logs will now include:
 {
   "level": "INFO",
   "message": "User created successfully",
-  "traceId": "abc-123-def",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
   "method": "POST",
   "uri": "/api/users",
   "action": "createUser",
@@ -352,14 +375,14 @@ import org.springframework.web.server.WebFilter
 import org.springframework.web.server.WebFilterChain
 import reactor.core.publisher.Mono
 import reactor.util.context.Context
-import java.util.UUID
+import dev.logtide.sdk.TraceContext
 
 @Component
 class ReactiveTraceFilter : WebFilter {
 
     override fun filter(exchange: ServerWebExchange, chain: WebFilterChain): Mono<Void> {
-        val traceId = exchange.request.headers.getFirst("X-Trace-ID")
-            ?: UUID.randomUUID().toString()
+        val traceId = TraceContext.parseTraceparent(exchange.request.headers.getFirst("traceparent"))?.traceId
+            ?: TraceContext.generateTraceId()
 
         val contextMap = mapOf(
             "traceId" to traceId,
