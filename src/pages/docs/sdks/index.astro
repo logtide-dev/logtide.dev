@@ -561,7 +561,7 @@ const headings = [
                   </tr>
                   <tr>
                       <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/nextjs-sdk/#tracing" class="text-primary-readable underline">Next.js</a></td>
-                      <td class="px-4 py-2 border-b border-border text-xs"><code>registerLogtide({ tracing: true })</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>registerLogtide(&#123; tracing: true &#125;)</code></td>
                       <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground">Spans created by Next.js, exported through the preset</td>
                   </tr>
                   <tr>
@@ -571,12 +571,12 @@ const headings = [
                   </tr>
                   <tr>
                       <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/sveltekit/#tracing" class="text-primary-readable underline">SvelteKit</a></td>
-                      <td class="px-4 py-2 border-b border-border text-xs"><code>logtideHandle({ tracesSampleRate })</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>logtideHandle(&#123; tracesSampleRate &#125;)</code></td>
                       <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>logtideHandle</code> hook</td>
                   </tr>
                   <tr>
                       <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/browser/#tracing" class="text-primary-readable underline">Browser</a></td>
-                      <td class="px-4 py-2 border-b border-border text-xs"><code>initLogtide({ browser: { fetchTracing } })</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>initLogtide(&#123; browser: &#123; fetchTracing &#125; &#125;)</code></td>
                       <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground">None, client spans for <code>fetch</code></td>
                   </tr>
                   <tr>
