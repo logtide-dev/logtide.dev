@@ -13,6 +13,7 @@ const headings = [
   { text: "Session Tracking", slug: "session-tracking", depth: 2 },
   { text: "Error Handler", slug: "error-handler", depth: 2 },
   { text: "HTTP Interceptor", slug: "http-interceptor", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Service Usage", slug: "service-usage", depth: 2 },
   { text: "API Reference", slug: "api-reference", depth: 2 }
 ];
@@ -20,7 +21,7 @@ const headings = [
 
 <DocsLayout
   title="Angular SDK"
-  description="LogTide SDK for Angular - ErrorHandler, HttpInterceptor, Web Vitals, and source maps support."
+  description="LogTide SDK for Angular - ErrorHandler, HttpInterceptor with client spans, Web Vitals, and source maps support."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -63,11 +64,14 @@ const headings = [
           theme="one-dark-pro"
           code={`// main.ts
 import { bootstrapApplication } from '@angular/platform-browser';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { provideLogtide } from '@logtide/angular';
 import { AppComponent } from './app/app.component';
 
 bootstrapApplication(AppComponent, {
   providers: [
+    // required so the class-based LogtideHttpInterceptor is picked up
+    provideHttpClient(withInterceptorsFromDi()),
     provideLogtide({
       dsn: 'https://lp_abc123@api.logtide.dev',
       service: 'angular-app',
@@ -81,7 +85,8 @@ bootstrapApplication(AppComponent, {
 
   <p class="text-muted-foreground mb-4">
       <code class="bg-muted px-1 rounded">provideLogtide()</code> registers the ErrorHandler,
-      HttpInterceptor, and initializes the SDK in a single call.
+      HttpInterceptor, and initializes the SDK in a single call. The standalone setup also needs
+      <code class="bg-muted px-1 rounded">provideHttpClient(withInterceptorsFromDi())</code>, so the class-based interceptor is picked up.
   </p>
 
   <h2 id="ngmodule-setup" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -194,7 +199,8 @@ export class DashboardComponent implements OnInit {
   <p class="text-muted-foreground mb-4">
       The SDK adds an <code class="bg-muted px-1 rounded">HttpInterceptor</code> that injects
       <code class="bg-muted px-1 rounded">traceparent</code> headers into outgoing HTTP requests
-      and logs failed requests:
+      and logs failed requests. The spans it creates are described under
+      <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a>:
   </p>
 
   <div class="mb-8">
@@ -202,7 +208,8 @@ export class DashboardComponent implements OnInit {
           lang="typescript"
           theme="one-dark-pro"
           code={`// Outgoing HttpClient requests automatically include:
-// - traceparent header for distributed tracing
+// - traceparent header for distributed tracing, and a client span
+//   (see Tracing below)
 // - Breadcrumb for each request (url, method, status)
 // - Error capture for failed requests (4xx, 5xx, network errors)
 
@@ -217,6 +224,176 @@ export class UserService {
   }
 }`}
       />
+  </div>
+
+  <h2 id="tracing" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+      Tracing
+  </h2>
+
+  <p class="text-sm text-muted-foreground mb-4">
+      The interceptor creates a client span for every <code class="bg-muted px-1 rounded">HttpClient</code> request and sends
+      the W3C <code class="bg-muted px-1 rounded">traceparent</code> header with it, so the span your backend creates for
+      that request joins the same trace. Spans reach the trace explorer as OTLP traces. Tracing needs SDK 0.14.0 or later
+      for the names, sampling and status rules below.
+  </p>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Preset</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Tracing is on as soon as the interceptor is registered. For a standalone app that means
+          <code class="bg-muted px-1 rounded">provideHttpClient(withInterceptorsFromDi())</code> next to
+          <code class="bg-muted px-1 rounded">provideLogtide()</code>, because the interceptor is a class.
+          The interceptor has no options of its own; the rate is set on <code class="bg-muted px-1 rounded">provideLogtide</code>.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`import { bootstrapApplication } from '@angular/platform-browser';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideLogtide } from '@logtide/angular';
+import { AppComponent } from './app/app.component';
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideHttpClient(withInterceptorsFromDi()),
+    provideLogtide({
+      dsn: 'https://lp_abc123@api.logtide.dev',
+      service: 'angular-app',
+      environment: 'production',
+      release: '1.0.0',
+      tracesSampleRate: 0.2,
+    }),
+  ],
+});`}
+      />
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">What creates spans</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Every request made through <code class="bg-muted px-1 rounded">HttpClient</code>, whether the backend is XHR or <code class="bg-muted px-1 rounded">withFetch()</code>. Calls made with <code class="bg-muted px-1 rounded">fetch</code> or <code class="bg-muted px-1 rounded">XMLHttpRequest</code> directly, route navigations and page loads do not get spans.</li>
+          <li>Each request starts a new trace with the client span as its root. Group a visit with <code class="bg-muted px-1 rounded">session_id</code>.</li>
+          <li>The span is a <code class="bg-muted px-1 rounded">client</code> span named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;host&#125;</code>, for example <code class="bg-muted px-1 rounded">GET api.example.com</code>. A relative URL uses the page host. The path and query are in <code class="bg-muted px-1 rounded">http.url</code> and <code class="bg-muted px-1 rounded">http.target</code>, with <code class="bg-muted px-1 rounded">http.method</code>, <code class="bg-muted px-1 rounded">http.status_code</code> and <code class="bg-muted px-1 rounded">duration_ms</code>.</li>
+          <li>The interceptor also records an HTTP breadcrumb for the request and for its response or error.</li>
+      </ul>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Propagation and CORS</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          The header is added to every request that goes through the interceptor, to any origin. There is no allow list and no
+          deny list. A same-origin API needs nothing. A cross-origin API must answer the preflight with
+          <code class="bg-muted px-1 rounded">Access-Control-Allow-Headers</code> listing
+          <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code>.
+          <code class="bg-muted px-1 rounded">tracestate</code> is sent when <code class="bg-muted px-1 rounded">tracesSampleRate</code>
+          is between 0 and 1 and the trace is kept. A third-party API that rejects the header will fail the call. To send such a
+          request without a span or header, make it with an <code class="bg-muted px-1 rounded">HttpClient</code> built on
+          <code class="bg-muted px-1 rounded">HttpBackend</code>, which skips all interceptors.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Span status</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          A 2xx or 3xx response ends the span ok. <code class="bg-muted px-1 rounded">HttpClient</code> turns every other
+          status into an error, so the interceptor ends the span with an error status and an
+          <code class="bg-muted px-1 rounded">exception</code> event for 4xx as well as 5xx, and for network failures
+          (<code class="bg-muted px-1 rounded">http.status_code</code> 0). A 404 or 401 therefore counts in the error rate of
+          client spans, unlike the server spans of the Node.js packages, where only 5xx is an error. The same errors are also
+          captured as error logs. If the unsubscribe happens before a response (a <code class="bg-muted px-1 rounded">switchMap</code>,
+          <code class="bg-muted px-1 rounded">takeUntil</code> or leaving the page), the span ends with status unset and
+          <code class="bg-muted px-1 rounded">http.request.cancelled</code>.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Manual spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          For your own work, use the client from <code class="bg-muted px-1 rounded">@logtide/core</code>. A span started
+          without a trace id begins a new trace.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`import { Injectable } from '@angular/core';
+import { hub } from '@logtide/core';
+
+@Injectable({ providedIn: 'root' })
+export class ReportService {
+  async build(rows: number[]) {
+    const client = hub.getClient();
+    if (!client) return this.compute(rows);
+
+    const span = client.startSpan({
+      name: 'build report',
+      attributes: { 'report.rows': rows.length },
+    });
+
+    try {
+      const result = await this.compute(rows);
+      client.finishSpan(span.spanId, 'ok');
+      return result;
+    } catch (error) {
+      client.finishSpan(span.spanId, 'error', { exception: error });
+      throw error;
+    }
+  }
+
+  private async compute(rows: number[]) {
+    return rows.reduce((a, b) => a + b, 0);
+  }
+}`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+          Do not use <code class="bg-muted px-1 rounded">withSpan</code> with <code class="bg-muted px-1 rounded">hub.getScope()</code>
+          in the browser: spans on the global scope all share one trace id for the life of the page.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Sampling</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code> on <code class="bg-muted px-1 rounded">provideLogtide</code>
+          is the share of new traces to keep, from 0 to 1, and defaults to 1. Logs and errors are not sampled by it. Each request
+          is the root of its own trace, so the rate is a plain share of requests.
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>The decision is made once per trace, from the trace id, so a kept trace is complete and a dropped one has no spans at all.</li>
+          <li>The header carries the real sampled flag. For a dropped trace it is <code class="bg-muted px-1 rounded">00</code>, so a backend that follows the parent does not export its spans either.</li>
+          <li>Kept spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code> when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the app sent.</li>
+          <li>Errors get no special treatment: an error trace is dropped like any other.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground mb-3">
+          The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same
+          randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two
+          rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to
+          weight counts. See
+          <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>
+          for the details and which numbers are estimated.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Upgrading to 0.14.0</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Spans are named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;host&#125;</code> instead of the path or the full URL with its query. Dashboards or alerts that matched the old names need the new ones.</li>
+          <li>The interceptor starts a trace per request. Before, every request of the page shared one trace.</li>
+          <li>The span kind is <code class="bg-muted px-1 rounded">client</code>.</li>
+          <li><code class="bg-muted px-1 rounded">tracesSampleRate</code> is applied once per trace, by trace id, instead of per span with a random number. The <code class="bg-muted px-1 rounded">traceparent</code> header carries the real span id and sampled flag, and <code class="bg-muted px-1 rounded">tracestate</code> is forwarded.</li>
+          <li>An unsubscribe before the response now ends the span, with <code class="bg-muted px-1 rounded">http.request.cancelled</code>.</li>
+          <li>Failed requests record an <code class="bg-muted px-1 rounded">exception</code> event on the span.</li>
+      </ul>
+  </div>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">Known limits</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>The interceptor cannot be limited to some origins. See Propagation and CORS for the <code class="bg-muted px-1 rounded">HttpBackend</code> workaround.</li>
+          <li>Do not also enable <code class="bg-muted px-1 rounded">browser.fetchTracing</code> when you use <code class="bg-muted px-1 rounded">withFetch()</code>. Both would create a span for the same request.</li>
+          <li>A 4xx response is an error on the client span, as described above.</li>
+          <li>There are no spans for navigations, page loads or change detection, and a trace begins at the HTTP request.</li>
+          <li>The SDK does not read an existing <code class="bg-muted px-1 rounded">traceparent</code> from the page, so a trace started by the server render is not continued.</li>
+      </ul>
   </div>
 
   <h2 id="service-usage" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">

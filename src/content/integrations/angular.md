@@ -26,7 +26,7 @@ faqs:
   - question: "Do I need to manually wrap every component to capture errors?"
     answer: "No. provideLogtide() registers a custom Angular ErrorHandler that automatically captures all uncaught errors across components, services, and templates, tagging each one with whether it happened inside or outside the Angular zone."
   - question: "Does LogTide trace outgoing HTTP requests made with Angular HttpClient?"
-    answer: "Yes. The included HttpInterceptor automatically adds a W3C traceparent header to every outgoing HttpClient request and captures failed requests as errors, with no changes needed to your service code."
+    answer: "Yes. The included HttpInterceptor creates a client span for every outgoing HttpClient request, adds a W3C traceparent header so your backend joins the same trace, and captures failed requests as errors, with no changes needed to your service code. If the API is on another origin, it must allow the traceparent and tracestate headers in its CORS configuration."
   - question: "Can I send manual log events alongside the automatic error capture?"
     answer: "Yes. Import hub from @logtide/core anywhere in your application to call hub.captureLog(), hub.captureError(), or hub.addBreadcrumb() for custom events alongside the automatic error and HTTP tracking."
 ---
@@ -112,7 +112,7 @@ export class DashboardComponent implements OnInit {
 
 ## HTTP Interceptor
 
-Outgoing HttpClient requests automatically include tracing (a `traceparent` header, a span and breadcrumbs per request):
+Every request made through `HttpClient` gets a client span, a `traceparent` header and breadcrumbs:
 
 ```typescript
 @Injectable()
@@ -120,12 +120,21 @@ export class UserService {
   constructor(private http: HttpClient) {}
 
   getUser(id: string) {
-    // traceparent header added automatically
+    // traceparent header added automatically, span named "GET <host>"
     // Failed requests captured as errors
     return this.http.get<User>(`/api/users/${id}`);
   }
 }
 ```
+
+A few things to know:
+
+- Each request starts its own trace, and the span is named `{METHOD} {host}`. The path and query are in the `http.url` span attribute.
+- Set `tracesSampleRate` (0 to 1) in the `provideLogtide` options to keep only a share of traces. The decision is made once per trace.
+- The header goes to every origin the app calls through `HttpClient`. A cross-origin API must allow `traceparent` and `tracestate` in `Access-Control-Allow-Headers`, or the preflight fails.
+- Any non-2xx response, 4xx included, ends the span with an error status, because `HttpClient` raises an error for it.
+
+See [Angular SDK Reference](/docs/sdks/angular/#tracing) for sampling, manual spans and upgrade notes.
 
 ## Manual Logging in Components
 

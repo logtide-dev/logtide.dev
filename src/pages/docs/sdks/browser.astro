@@ -15,6 +15,7 @@ const headings = [
   { text: "Session Tracking", slug: "session-tracking", depth: 2 },
   { text: "Core Web Vitals", slug: "web-vitals", depth: 2 },
   { text: "Breadcrumbs", slug: "breadcrumbs", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Source Maps (CLI)", slug: "source-maps", depth: 2 },
   { text: "Offline Support", slug: "offline-support", depth: 2 },
   { text: "Framework Integrations", slug: "framework-integrations", depth: 2 }
@@ -23,7 +24,7 @@ const headings = [
 
 <DocsLayout
   title="Browser SDK"
-  description="Official Browser SDK for LogTide with session tracking, Core Web Vitals, breadcrumbs, and source maps support."
+  description="Official Browser SDK for LogTide with session tracking, Core Web Vitals, breadcrumbs, fetch tracing, and source maps support."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -130,6 +131,7 @@ initLogtide({
     clickBreadcrumbs: true,   // default: true
     networkBreadcrumbs: true, // default: true
     offlineResilience: true,  // default: true
+    fetchTracing: false,      // opt-in, see Tracing
   },
 
   // Sampling
@@ -199,6 +201,171 @@ initLogtide({
               to record request URLs, methods, status codes, and durations.
           </CardContent>
       </Card>
+  </div>
+
+  <h2
+      id="tracing"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Tracing
+  </h2>
+
+  <p class="text-sm text-muted-foreground mb-4">
+      The Browser SDK can record a client span for each <code class="bg-muted px-1 rounded">fetch</code> call and send the
+      W3C <code class="bg-muted px-1 rounded">traceparent</code> header with it, so the span your backend creates for the
+      request joins the same trace. The spans reach the trace explorer as OTLP traces. This needs SDK 0.14.0 or later
+      for the span names, sampling and status rules described below. Fetch tracing is off until you enable it.
+  </p>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Preset</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Set <code class="bg-muted px-1 rounded">browser.fetchTracing</code> to <code class="bg-muted px-1 rounded">true</code>
+          to trace same-origin requests, or pass an object to choose the APIs that get a span and the header.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`import { initLogtide } from '@logtide/browser';
+
+initLogtide({
+  dsn: 'https://lp_abc123@api.logtide.dev',
+  service: 'frontend-app',
+  environment: 'production',
+  release: '1.2.3',
+  tracesSampleRate: 0.2,
+  browser: {
+    fetchTracing: {
+      // APIs you control. Replaces the same-origin default.
+      propagationTargets: ['https://api.example.com', /^https:\\/\\/.*\\.example\\.com\\//],
+      // Never traced, even when they match a target above.
+      denyUrls: ['https://api.example.com/health'],
+    },
+  },
+});`}
+      />
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">What creates spans</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Only calls to <code class="bg-muted px-1 rounded">fetch</code> get a span. <code class="bg-muted px-1 rounded">XMLHttpRequest</code> calls, page loads and route navigations do not. XHR and fetch still produce network breadcrumbs, which are separate from spans.</li>
+          <li>Each request starts a new trace with the client span as its root. A long-lived page as one trace would put hours of use in a single tree. Group a visit with <code class="bg-muted px-1 rounded">session_id</code> instead.</li>
+          <li>The span is a <code class="bg-muted px-1 rounded">client</code> span named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;host&#125;</code>, for example <code class="bg-muted px-1 rounded">GET api.example.com</code>. The path and query are not in the name; they are in <code class="bg-muted px-1 rounded">http.url</code> and <code class="bg-muted px-1 rounded">http.target</code>. The span also carries <code class="bg-muted px-1 rounded">http.method</code>, <code class="bg-muted px-1 rounded">http.status_code</code>, <code class="bg-muted px-1 rounded">duration_ms</code> and the tags of the global scope.</li>
+          <li>Requests to the LogTide API are never traced.</li>
+          <li>The span ends when the response headers arrive, so reading a slow body is not part of its duration.</li>
+      </ul>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Propagation and CORS</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          A request is traced only when its absolute URL matches. Without <code class="bg-muted px-1 rounded">propagationTargets</code>
+          that means the same origin as the page. With it, a string matches as a URL prefix and a
+          <code class="bg-muted px-1 rounded">RegExp</code> is tested against the full URL, and the same-origin default no longer
+          applies, so list your own origin too if you want it. <code class="bg-muted px-1 rounded">denyUrls</code> takes the same
+          kind of patterns and wins over the targets.
+      </p>
+      <p class="text-sm text-muted-foreground mb-3">
+          For a cross-origin target the header makes the browser send a preflight request, and the API must answer it with
+          <code class="bg-muted px-1 rounded">Access-Control-Allow-Headers</code> listing
+          <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code>.
+          <code class="bg-muted px-1 rounded">tracestate</code> is sent when <code class="bg-muted px-1 rounded">tracesSampleRate</code>
+          is between 0 and 1 and the trace is kept. An API that does not allow the header will fail those calls,
+          which is why tracing is opt-in and limited to origins you list. Never add third-party origins.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Span status</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          A response with status 500 or above ends the span with an error status. Anything below 500, including 404 and 401,
+          is ok, so client errors do not count in the error rate. A network failure, a CORS rejection or an abort ends the
+          span with an error status and an <code class="bg-muted px-1 rounded">exception</code> event, and
+          <code class="bg-muted px-1 rounded">http.status_code</code> is 0. If the server span of the same request is a 4xx, it is
+          not an error there either.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Manual spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Use the client from <code class="bg-muted px-1 rounded">@logtide/core</code> to time your own work. A span started
+          without a trace id begins a new trace. Pass <code class="bg-muted px-1 rounded">parentSpanId</code> to nest it under an
+          open span.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`import { hub } from '@logtide/core';
+
+async function renderReport() {
+  const client = hub.getClient();
+  if (!client) return renderReportNow();
+
+  const span = client.startSpan({
+    name: 'render report',
+    attributes: { 'report.rows': 1200 },
+  });
+
+  try {
+    const result = await renderReportNow();
+    client.finishSpan(span.spanId, 'ok');
+    return result;
+  } catch (error) {
+    client.finishSpan(span.spanId, 'error', { exception: error });
+    throw error;
+  }
+}`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+          Avoid <code class="bg-muted px-1 rounded">withSpan(name, hub.getScope(), fn)</code> in the browser: spans on the
+          global scope all share one trace id for the life of the page.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Sampling</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code> is the share of new traces to keep, from 0 to 1, and
+          defaults to 1. It applies to traces only; logs and errors are not sampled by it. Because every fetch span is the root
+          of its own trace, the rate is a plain share of requests.
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>The decision is made once per trace, from the trace id, so a kept trace is complete and a dropped one has no spans at all.</li>
+          <li>The header carries the real sampled flag. For a dropped trace it is <code class="bg-muted px-1 rounded">00</code>, so a backend that follows the parent does not export its spans either.</li>
+          <li>Kept spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code> when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the page sent.</li>
+          <li>Errors get no special treatment: an error trace is dropped like any other.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground mb-3">
+          The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same
+          randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two
+          rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to
+          weight counts. See
+          <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>
+          for the details and which numbers are estimated.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Upgrading to 0.14.0</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Fetch spans are named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;host&#125;</code> instead of the path or the full URL with its query. Dashboards or alerts that matched the old names need the new ones.</li>
+          <li>The span kind is <code class="bg-muted px-1 rounded">client</code>, and manual spans are <code class="bg-muted px-1 rounded">internal</code>.</li>
+          <li><code class="bg-muted px-1 rounded">tracesSampleRate</code> is applied once per trace, by trace id, instead of per span with a random number. A trace is now complete or absent.</li>
+          <li>The <code class="bg-muted px-1 rounded">traceparent</code> header always carries a real span id and the true sampled flag, never an all-zero id.</li>
+          <li>Span export is strict OTLP/JSON, and a failed fetch records an <code class="bg-muted px-1 rounded">exception</code> event.</li>
+      </ul>
+  </div>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">Known limits</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Only <code class="bg-muted px-1 rounded">fetch</code> is traced. There are no spans for XHR, page loads, navigations or component rendering.</li>
+          <li>Fetch tracing wraps <code class="bg-muted px-1 rounded">globalThis.fetch</code> when the SDK starts. A <code class="bg-muted px-1 rounded">fetch</code> reference captured before <code class="bg-muted px-1 rounded">initLogtide</code> runs is not traced.</li>
+          <li>A trace starts at the browser request. There is no span for what the user did before it.</li>
+          <li>The SDK does not read an existing <code class="bg-muted px-1 rounded">traceparent</code> from the page, so a trace started by the server render is not continued by the browser.</li>
+      </ul>
   </div>
 
   <h2
