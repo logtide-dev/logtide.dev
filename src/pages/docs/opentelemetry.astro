@@ -459,7 +459,7 @@ func main() {
                   <tr>
                       <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/express/#tracing" class="text-primary-readable underline">Express</a></td>
                       <td class="px-4 py-2 border-b border-border text-xs"><code>configureTracing()</code></td>
-                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>logtide()</code> and <code>logtideErrorHandler()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>logtide()</code> middleware</td>
                   </tr>
                   <tr>
                       <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/fastify/#tracing" class="text-primary-readable underline">Fastify</a></td>
@@ -549,7 +549,7 @@ func main() {
                   <tr>
                       <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/ruby/#tracing" class="text-primary-readable underline">Ruby</a></td>
                       <td class="px-4 py-2 border-b border-border text-xs"><code>Logtide::Otel.configure_tracing()</code></td>
-                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>Logtide::Rack::Middleware</code>, with the Rack or Rails OpenTelemetry instrumentation</td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>Logtide::Rack::Middleware</code> (Rack, Sinatra, Rails), or the Rack or Rails OpenTelemetry instrumentation when the preset is used</td>
                   </tr>
               </tbody>
           </table>
