@@ -15,13 +15,14 @@ const headings = [
   { text: "Automatic Hooks", slug: "hooks", depth: 2 },
   { text: "Database Monitoring", slug: "database", depth: 2 },
   { text: "HTTP API Tracking", slug: "http-api", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Best Practices", slug: "best-practices", depth: 2 }
 ];
 ---
 
 <DocsLayout
   title="WordPress SDK"
-  description="LogTide integration for WordPress with automatic error capture, database query monitoring, and HTTP API tracking."
+  description="LogTide integration for WordPress with automatic error capture, a server span per web request, database query spans, and HTTP API tracing."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -52,7 +53,7 @@ const headings = [
 
   <p class="text-lg text-muted-foreground mb-8">
       WordPress integration without a DI container. Registers WordPress action/filter hooks directly
-      for error capture, lifecycle breadcrumbs, database query monitoring, and HTTP API tracking.
+      for error capture, lifecycle breadcrumbs, a span per web request, database query monitoring, and HTTP API tracing.
   </p>
 
   <h2
@@ -65,7 +66,9 @@ const headings = [
   <div class="mb-8">
       <p class="mb-3 text-muted-foreground">
           Requires <a href="https://roots.io/bedrock/" target="_blank" rel="noopener noreferrer" class="text-primary-readable hover:underline">Bedrock</a>
-          or another Composer-based WordPress setup.
+          or another Composer-based WordPress setup, PHP 8.1 or newer. It pulls in
+          <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code>
+          (the current release is 0.9.0).
       </p>
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide-wordpress`} />
   </div>
@@ -130,6 +133,10 @@ LogtideWordPress::init([
 
     // Database monitoring
     'slow_query_threshold_ms' => 100.0,  // Log queries slower than this (default: 100ms)
+    'db_spans' => true,                  // A span per query when SAVEQUERIES is on (default: true)
+
+    // Tracing
+    'trace_requests' => true,            // A server span per web request (default: true)
 
     // All standard LogTide options are supported:
     'batch_size' => 100,
@@ -156,25 +163,25 @@ LogtideWordPress::init([
           <CardContent class="pt-4 text-sm">
               <ul class="space-y-2 list-none pl-0">
                   <li>
-                      <strong>Error Capture</strong>  -  PHP error handler (<code class="bg-muted px-1 rounded">set_error_handler</code>) captures warnings and notices
+                      <strong>Error Capture</strong>: PHP error handler (<code class="bg-muted px-1 rounded">set_error_handler</code>) captures warnings and notices
                   </li>
                   <li>
-                      <strong>wp_die</strong>  -  Captures <code class="bg-muted px-1 rounded">WP_Error</code> messages passed to <code class="bg-muted px-1 rounded">wp_die()</code>
+                      <strong>wp_die</strong>: Captures <code class="bg-muted px-1 rounded">WP_Error</code> messages passed to <code class="bg-muted px-1 rounded">wp_die()</code>
                   </li>
                   <li>
-                      <strong>Lifecycle</strong>  -  Records <code class="bg-muted px-1 rounded">wp_loaded</code> and <code class="bg-muted px-1 rounded">shutdown</code> breadcrumbs
+                      <strong>Lifecycle</strong>: Records a <code class="bg-muted px-1 rounded">wp_loaded</code> breadcrumb and flushes pending logs and spans on <code class="bg-muted px-1 rounded">shutdown</code>
                   </li>
                   <li>
-                      <strong>Redirects</strong>  -  Records redirect URLs as navigation breadcrumbs
+                      <strong>Redirects</strong>: Records redirect URLs as navigation breadcrumbs
                   </li>
                   <li>
-                      <strong>Mail</strong>  -  Records <code class="bg-muted px-1 rounded">wp_mail()</code> calls with recipient and subject
+                      <strong>Mail</strong>: Records <code class="bg-muted px-1 rounded">wp_mail()</code> calls with recipient and subject
                   </li>
                   <li>
-                      <strong>Plugins</strong>  -  Records plugin activation/deactivation events
+                      <strong>Plugins</strong>: Records plugin activation/deactivation events
                   </li>
                   <li>
-                      <strong>Multisite</strong>  -  Records <code class="bg-muted px-1 rounded">switch_blog</code> events with blog IDs
+                      <strong>Multisite</strong>: Records <code class="bg-muted px-1 rounded">switch_blog</code> events with blog IDs
                   </li>
               </ul>
           </CardContent>
@@ -189,8 +196,11 @@ LogtideWordPress::init([
   </h2>
 
   <p class="text-muted-foreground mb-4">
-      Instruments <code class="bg-muted px-1 rounded">$wpdb</code> to record slow database queries as breadcrumbs.
-      Queries exceeding the threshold (default: 100ms) are captured with query text and duration.
+      Reads the queries <code class="bg-muted px-1 rounded">$wpdb</code> collected at the end of the request. This only
+      works when <code class="bg-muted px-1 rounded">SAVEQUERIES</code> is defined and true before
+      <code class="bg-muted px-1 rounded">LogtideWordPress::init()</code> runs. Queries slower than the threshold
+      (default 100 ms) become breadcrumbs with the duration and the calling function. Every query also becomes a
+      CLIENT span, see <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a>.
   </p>
 
   <div class="mb-8">
@@ -199,15 +209,20 @@ LogtideWordPress::init([
           theme="one-dark-pro"
           code={`<?php
 
-// Enable SAVEQUERIES in wp-config.php for detailed query tracking
+// wp-config.php, before WordPress and LogTide load
 define('SAVEQUERIES', true);
 
-// Configure slow query threshold
+// mu-plugins/logtide.php
 LogtideWordPress::init([
     'dsn' => LOGTIDE_DSN,
-    'slow_query_threshold_ms' => 50.0,  // Capture queries slower than 50ms
+    'service' => 'my-wordpress-site',
+    'slow_query_threshold_ms' => 50.0,  // Breadcrumb for queries slower than 50ms
 ]);`}
       />
+      <p class="mt-3 text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">SAVEQUERIES</code> makes WordPress keep every query in memory, so use it
+          deliberately on busy sites.
+      </p>
   </div>
 
   <h2
@@ -220,8 +235,170 @@ LogtideWordPress::init([
   <p class="text-muted-foreground mb-4">
       Hooks into the WordPress HTTP API (<code class="bg-muted px-1 rounded">wp_remote_get</code>,
       <code class="bg-muted px-1 rounded">wp_remote_post</code>, etc.) to record outgoing HTTP requests
-      as breadcrumbs with URL, method, status code, and duration.
+      as breadcrumbs with URL, method, status code, and duration. Each call is also a CLIENT span that sends a
+      <code class="bg-muted px-1 rounded">traceparent</code> header, see <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a>.
   </p>
+
+  <h2
+      id="tracing"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Tracing
+  </h2>
+
+  <p class="text-muted-foreground mb-4">
+      WordPress has no middleware stack. The request span is created by
+      <code class="bg-muted px-1 rounded">LogtideWordPress::init()</code> itself, and the HTTP API and database integrations
+      add child spans. With the OpenTelemetry preset, all of them go through the official OpenTelemetry SDK.
+  </p>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Preset</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          The OpenTelemetry packages are optional. Install them with a PSR-18 client:
+      </p>
+      <Code
+          lang="bash"
+          theme="one-dark-pro"
+          code={`composer require open-telemetry/api open-telemetry/sdk open-telemetry/exporter-otlp guzzlehttp/guzzle`}
+      />
+      <p class="text-sm text-muted-foreground">
+          Call <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code> before
+          <code class="bg-muted px-1 rounded">LogtideWordPress::init()</code>, because the request span starts inside
+          <code class="bg-muted px-1 rounded">init()</code>. It registers the global tracer provider and the W3C propagator, and
+          exports OTLP over HTTP to <code class="bg-muted px-1 rounded">/v1/otlp/traces</code> with your API key.
+      </p>
+      <Code
+          lang="php"
+          theme="one-dark-pro"
+          code={`<?php
+// mu-plugins/logtide.php
+
+use LogTide\\WordPress\\LogtideWordPress;
+
+use function LogTide\\configureOpenTelemetry;
+
+$dsn = defined('LOGTIDE_DSN') ? LOGTIDE_DSN : '';
+
+configureOpenTelemetry([
+    'dsn' => $dsn,
+    'service' => 'my-wordpress-site',
+    'environment' => defined('WP_ENVIRONMENT_TYPE') ? WP_ENVIRONMENT_TYPE : 'production',
+    'traces_sample_rate' => 1.0,
+]);
+
+LogtideWordPress::init([
+    'dsn' => $dsn,
+    'service' => 'my-wordpress-site',
+]);`}
+      />
+      <p class="text-sm text-muted-foreground">
+          The preset takes <code class="bg-muted px-1 rounded">dsn</code> or <code class="bg-muted px-1 rounded">api_url</code>
+          plus <code class="bg-muted px-1 rounded">api_key</code>, a required <code class="bg-muted px-1 rounded">service</code>, and optional
+          <code class="bg-muted px-1 rounded">environment</code>, <code class="bg-muted px-1 rounded">release</code>,
+          <code class="bg-muted px-1 rounded">traces_sample_rate</code>, <code class="bg-muted px-1 rounded">set_global</code> and
+          <code class="bg-muted px-1 rounded">timeout</code>. It throws when the OpenTelemetry packages are missing or the DSN is empty.
+          Log entries carry the trace and span id of the active OpenTelemetry span.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">What Creates Spans</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          Nothing in WordPress core is traced for you. These are the spans the SDK creates:
+      </p>
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; <strong>Request span.</strong> <code class="bg-muted px-1 rounded">init()</code> starts one SERVER span for every web request (<code class="bg-muted px-1 rounded">trace_requests</code>, default on) and ends it on <code class="bg-muted px-1 rounded">shutdown</code> with the response status. It is skipped under WP-CLI and any other CLI run. A fatal error is recorded as the exception of the span.</li>
+          <li>&#x2022; <strong>Name.</strong> The method only, for example <code class="bg-muted px-1 rounded">GET</code>. WordPress has no route template, so there is no route in the name. The path is in <code class="bg-muted px-1 rounded">http.target</code> and the full URL in <code class="bg-muted px-1 rounded">http.url</code>.</li>
+          <li>&#x2022; <strong>Parent.</strong> A valid inbound <code class="bg-muted px-1 rounded">traceparent</code> header is the parent of the request span, and its sampled flag is followed.</li>
+          <li>&#x2022; <strong>Status.</strong> 5xx is an error.</li>
+          <li>&#x2022; <strong>Outgoing HTTP.</strong> Each WordPress HTTP API request is a CLIENT span named <code class="bg-muted px-1 rounded">HTTP &#123;METHOD&#125;</code> with the status code. The request carries <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code>. Failed and non blocking requests end their span too, and equal parallel requests are told apart.</li>
+          <li>&#x2022; <strong>Database.</strong> With <code class="bg-muted px-1 rounded">SAVEQUERIES</code> on, each query is a CLIENT span with <code class="bg-muted px-1 rounded">db.system</code> and <code class="bg-muted px-1 rounded">db.query.text</code>. Strings and numbers in the SQL are replaced with <code class="bg-muted px-1 rounded">?</code> before anything is sent. Turn it off with <code class="bg-muted px-1 rounded">'db_spans' =&gt; false</code>.</li>
+      </ul>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Manual Spans</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          Use the procedural API in your own code. A span started during a request is a child of the request span.
+      </p>
+      <Code
+          lang="php"
+          theme="one-dark-pro"
+          code={`<?php
+
+use LogTide\\Enum\\SpanStatus;
+
+use function LogTide\\finishSpan;
+use function LogTide\\startSpan;
+
+function my_plugin_sync_orders(): void
+{
+    $span = startSpan('orders.sync', ['attributes' => ['sync.source' => 'erp']]);
+
+    try {
+        // ... call the ERP, update posts
+        $span?->setStatus(SpanStatus::OK);
+    } catch (\\Throwable $e) {
+        $span?->recordException($e);
+        $span?->setStatus(SpanStatus::ERROR, $e->getMessage());
+        throw $e;
+    } finally {
+        if ($span !== null) {
+            finishSpan($span);
+        }
+    }
+}`}
+      />
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">traces_sample_rate</code> (0.0 to 1.0) is applied once per trace, to the root span, by trace id.
+          The request span is usually the root. A request with an inbound <code class="bg-muted px-1 rounded">traceparent</code> follows its
+          sampled flag, and children follow their parent: a flag of <code class="bg-muted px-1 rounded">00</code> means the spans are not
+          exported. Logs are still sent. A kept root carries <code class="bg-muted px-1 rounded">ot=th:&lt;threshold&gt;</code> in
+          <code class="bg-muted px-1 rounded">tracestate</code> when the rate is between 0 and 1, so LogTide can scale counts back up and show them as estimates.
+      </p>
+      <p class="text-sm text-muted-foreground">
+          With the preset on, set the rate in <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code>. Without it, set it in
+          <code class="bg-muted px-1 rounded">init()</code>. The project can also keep a share of traces on the server, see
+          <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading</h3>
+
+  <div class="mb-8">
+      <p class="text-sm text-muted-foreground mb-3">
+          Changes you will notice after moving to 0.9.0:
+      </p>
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; Every web request is now a SERVER span. Expect more spans after the upgrade. Set <code class="bg-muted px-1 rounded">'trace_requests' =&gt; false</code> to turn it off, or lower <code class="bg-muted px-1 rounded">traces_sample_rate</code>.</li>
+          <li>&#x2022; Outgoing HTTP API requests now send <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code> headers, also to third-party hosts.</li>
+          <li>&#x2022; With <code class="bg-muted px-1 rounded">SAVEQUERIES</code> on, queries are now spans too (<code class="bg-muted px-1 rounded">db_spans</code>, default on).</li>
+          <li>&#x2022; Outgoing request spans are keyed by a per request id instead of method and URL, so equal parallel requests no longer collide.</li>
+          <li>&#x2022; Sampling is decided once per trace instead of per span, so traces no longer lose random spans.</li>
+          <li>&#x2022; Spans left open when the process ends are finished and sent at shutdown.</li>
+      </ul>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
+
+  <div class="mb-8">
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; <strong>The request span starts at <code class="bg-muted px-1 rounded">init()</code>.</strong> Time spent before it (WordPress core boot, plugins that load earlier) is not in the span, so load LogTide from a must-use plugin.</li>
+          <li>&#x2022; <strong>No route names.</strong> Every page of the site is a span named <code class="bg-muted px-1 rounded">GET</code> or <code class="bg-muted px-1 rounded">POST</code>. Tell them apart with <code class="bg-muted px-1 rounded">http.target</code>.</li>
+          <li>&#x2022; <strong>Query spans need <code class="bg-muted px-1 rounded">SAVEQUERIES</code>,</strong> defined before <code class="bg-muted px-1 rounded">init()</code>. They are built at the end of the request from what WordPress recorded.</li>
+          <li>&#x2022; <strong>Only the HTTP API is traced outbound.</strong> Calls made with cURL or Guzzle directly are not spans and send no <code class="bg-muted px-1 rounded">traceparent</code>.</li>
+          <li>&#x2022; <strong>No hook or template spans.</strong> Add them yourself with <code class="bg-muted px-1 rounded">startSpan()</code>.</li>
+      </ul>
+  </div>
 
   <h2
       id="best-practices"

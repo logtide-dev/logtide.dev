@@ -14,6 +14,7 @@ const headings = [
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Request Subscriber", slug: "request-subscriber", depth: 2 },
   { text: "Console Subscriber", slug: "console-subscriber", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Doctrine Integration", slug: "doctrine", depth: 2 },
   { text: "Using the Hub", slug: "hub", depth: 2 },
   { text: "Best Practices", slug: "best-practices", depth: 2 }
@@ -22,7 +23,7 @@ const headings = [
 
 <DocsLayout
   title="Symfony SDK"
-  description="LogTide Symfony Bundle with semantic configuration, request/console event subscribers, and Doctrine query tracking."
+  description="LogTide Symfony Bundle with semantic configuration, request and console tracing, OpenTelemetry export, and Doctrine query breadcrumbs."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -53,7 +54,7 @@ const headings = [
 
   <p class="text-lg text-muted-foreground mb-8">
       A proper Symfony Bundle for Symfony 6.4 and 7.x with semantic YAML/XML configuration,
-      DI container integration, and event subscribers for automated request/console tracing.
+      DI container integration, and event subscribers for automated request and console tracing.
   </p>
 
   <h2
@@ -66,6 +67,13 @@ const headings = [
   <div class="mb-8">
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide-symfony`} />
   </div>
+
+  <p class="text-muted-foreground mb-4">
+      Requires PHP 8.1 or newer and Symfony 6.4 or 7.x. The bundle pulls in
+      <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code>
+      (the current release is 0.9.0). <code class="bg-muted px-1 rounded">symfony/console</code> is needed for
+      console tracing and <code class="bg-muted px-1 rounded">doctrine/dbal</code> for the Doctrine helper.
+  </p>
 
   <p class="text-muted-foreground mb-4">
       If you're using Symfony Flex, the bundle is registered automatically.
@@ -134,7 +142,7 @@ logtide:
 
     # Batching
     batch_size: 100                   # default: 100
-    flush_interval: 5000              # ms, default: 5000
+    flush_interval: 5000              # ms, default: 5000 (no background timer)
     max_buffer_size: 10000            # default: 10000
     max_retries: 3                    # default: 3
 
@@ -167,8 +175,8 @@ logtide:
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">environment</code></td><td class="p-3 border-b border-border">string</td><td class="p-3 border-b border-border">-</td><td class="p-3 border-b border-border">Deployment environment</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">release</code></td><td class="p-3 border-b border-border">string</td><td class="p-3 border-b border-border">-</td><td class="p-3 border-b border-border">App version</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">batch_size</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">100</code></td><td class="p-3 border-b border-border">Max events per batch (min: 1)</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">flush_interval</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">5000</code></td><td class="p-3 border-b border-border">Flush interval in ms (min: 100)</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">traces_sample_rate</code></td><td class="p-3 border-b border-border">float</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Trace sampling rate (0.0-1.0)</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">flush_interval</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">5000</code></td><td class="p-3 border-b border-border">Flush interval in ms (min: 100). Checked when data is added and between Messenger messages, there is no background timer</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">traces_sample_rate</code></td><td class="p-3 border-b border-border">float</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Share of traces kept (0.0-1.0), decided once per trace. See <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a></td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">send_default_pii</code></td><td class="p-3 border-b border-border">bool</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">false</code></td><td class="p-3 border-b border-border">Send PII (IP, cookies, etc.)</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">debug</code></td><td class="p-3 border-b border-border">bool</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">false</code></td><td class="p-3 border-b border-border">Enable internal debug logging</td></tr>
           </tbody>
@@ -183,18 +191,17 @@ logtide:
   </h2>
 
   <p class="text-muted-foreground mb-4">
-      The <code class="bg-muted px-1 rounded">RequestSubscriber</code> automatically handles scope lifecycle
-      per HTTP request:
+      The <code class="bg-muted px-1 rounded">RequestSubscriber</code> handles scope and span lifecycle
+      per main HTTP request:
   </p>
 
   <div class="mb-8">
       <ul class="list-none pl-0 space-y-2 text-muted-foreground">
           <li>&#x2022; Pushes a new scope on <code class="bg-muted px-1 rounded">kernel.request</code></li>
-          <li>&#x2022; Extracts <code class="bg-muted px-1 rounded">traceparent</code> header for distributed tracing</li>
-          <li>&#x2022; Starts a SERVER span with HTTP method, route, and URL attributes</li>
+          <li>&#x2022; Starts a SERVER span, parented to an incoming <code class="bg-muted px-1 rounded">traceparent</code> header</li>
+          <li>&#x2022; Names the span after the route template once the router has matched (see <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a>)</li>
           <li>&#x2022; Captures exceptions on <code class="bg-muted px-1 rounded">kernel.exception</code></li>
-          <li>&#x2022; Finishes the span and pops the scope on <code class="bg-muted px-1 rounded">kernel.response</code></li>
-          <li>&#x2022; Injects <code class="bg-muted px-1 rounded">traceparent</code> into outgoing response headers</li>
+          <li>&#x2022; Finishes the span and pops the scope on <code class="bg-muted px-1 rounded">kernel.response</code>, with <code class="bg-muted px-1 rounded">kernel.terminate</code> as a safety net</li>
       </ul>
   </div>
 
@@ -206,15 +213,211 @@ logtide:
   </h2>
 
   <p class="text-muted-foreground mb-4">
-      Requires <code class="bg-muted px-1 rounded">symfony/console</code>. Automatically traces Artisan-like
-      console commands:
+      Requires <code class="bg-muted px-1 rounded">symfony/console</code>. Automatically traces console commands:
   </p>
 
   <div class="mb-8">
       <ul class="list-none pl-0 space-y-2 text-muted-foreground">
-          <li>&#x2022; Creates a span for each command on <code class="bg-muted px-1 rounded">console.command</code></li>
-          <li>&#x2022; Captures errors on <code class="bg-muted px-1 rounded">console.error</code></li>
-          <li>&#x2022; Finishes the span on <code class="bg-muted px-1 rounded">console.terminate</code></li>
+          <li>&#x2022; Creates a span named <code class="bg-muted px-1 rounded">console.command &#123;name&#125;</code> on <code class="bg-muted px-1 rounded">console.command</code>, in its own trace</li>
+          <li>&#x2022; Captures errors on <code class="bg-muted px-1 rounded">console.error</code> and records the exception on the span</li>
+          <li>&#x2022; Finishes the span on <code class="bg-muted px-1 rounded">console.terminate</code>; a non-zero exit code is an error</li>
+          <li>&#x2022; Sends what is due by <code class="bg-muted px-1 rounded">flush_interval</code> between messages of a Messenger worker</li>
+      </ul>
+  </div>
+
+  <h2
+      id="tracing"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Tracing
+  </h2>
+
+  <p class="text-muted-foreground mb-4">
+      Without anything else, the bundle creates its own spans and sends them to LogTide. With the
+      OpenTelemetry preset the same spans go through the official OpenTelemetry SDK instead, so they
+      share a trace with spans from OpenTelemetry instrumentation and other services.
+  </p>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Preset</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          The OpenTelemetry packages are optional, install them next to the bundle together with a PSR-18 client:
+      </p>
+      <Code
+          lang="bash"
+          theme="one-dark-pro"
+          code={`composer require open-telemetry/api open-telemetry/sdk open-telemetry/exporter-otlp guzzlehttp/guzzle`}
+      />
+      <p class="text-sm text-muted-foreground">
+          Call <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code> once per process, before the first
+          request is handled. Overriding <code class="bg-muted px-1 rounded">boot()</code> in your kernel does that.
+          It registers the global tracer provider and the W3C propagator, and exports OTLP over HTTP to
+          <code class="bg-muted px-1 rounded">/v1/otlp/traces</code> of your instance with your API key.
+      </p>
+      <Code
+          lang="php"
+          theme="one-dark-pro"
+          code={`<?php
+// src/Kernel.php
+
+namespace App;
+
+use Symfony\\Bundle\\FrameworkBundle\\Kernel\\MicroKernelTrait;
+use Symfony\\Component\\HttpKernel\\Kernel as BaseKernel;
+
+use function LogTide\\configureOpenTelemetry;
+
+class Kernel extends BaseKernel
+{
+    use MicroKernelTrait;
+
+    public function boot(): void
+    {
+        if (!$this->booted) {
+            configureOpenTelemetry([
+                'dsn' => $_SERVER['LOGTIDE_DSN'],
+                'service' => 'my-symfony-app',
+                'environment' => $this->environment,
+                'release' => '1.2.3',
+                'traces_sample_rate' => 1.0,
+            ]);
+        }
+
+        parent::boot();
+    }
+}`}
+      />
+      <p class="text-sm text-muted-foreground">
+          It takes <code class="bg-muted px-1 rounded">dsn</code> or <code class="bg-muted px-1 rounded">api_url</code>
+          plus <code class="bg-muted px-1 rounded">api_key</code>, a required <code class="bg-muted px-1 rounded">service</code>,
+          and optional <code class="bg-muted px-1 rounded">environment</code>, <code class="bg-muted px-1 rounded">release</code>,
+          <code class="bg-muted px-1 rounded">traces_sample_rate</code>, <code class="bg-muted px-1 rounded">set_global</code>
+          and <code class="bg-muted px-1 rounded">timeout</code>. It throws when the OpenTelemetry packages are missing or the
+          DSN is empty. It returns the <code class="bg-muted px-1 rounded">TracerProvider</code>.
+          The bundle configuration in <code class="bg-muted px-1 rounded">logtide.yaml</code> still drives logs and breadcrumbs.
+      </p>
+      <p class="text-sm text-muted-foreground">
+          With the preset on, the bundle no longer opens a second server span. It uses the active OpenTelemetry span, or
+          starts one through OpenTelemetry when none is active. Log entries carry the trace and span id of the active
+          OpenTelemetry span, with or without the preset.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">What the Bundle Does by Itself</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">RequestSubscriber</code> creates one SERVER span per main request.
+          Sub-requests are ignored.
+      </p>
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; <strong>Name:</strong> <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>, with the template also in <code class="bg-muted px-1 rounded">http.route</code>. The template comes from the router, not the route name or the raw path. The raw path stays in <code class="bg-muted px-1 rounded">http.target</code>.</li>
+          <li>&#x2022; <strong>No matched route</strong> (a 404, for example): the name is just the method, <code class="bg-muted px-1 rounded">GET</code>.</li>
+          <li>&#x2022; <strong>Parent:</strong> a valid inbound <code class="bg-muted px-1 rounded">traceparent</code> header becomes the parent, and its sampled flag is followed. An inbound <code class="bg-muted px-1 rounded">tracestate</code> is kept and passed on.</li>
+          <li>&#x2022; <strong>Exceptions:</strong> an exception is always captured as a log entry. A 5xx response marks the span as an error and records the exception on it as an <code class="bg-muted px-1 rounded">exception</code> event. Other statuses leave the span OK.</li>
+          <li>&#x2022; <strong>Console commands</strong> are spans named <code class="bg-muted px-1 rounded">console.command &#123;name&#125;</code>, each in its own trace.</li>
+      </ul>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Manual Spans</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          Start spans from the injected hub. A span started during a request becomes a child of the server span.
+          Finish it through the hub so the previous span becomes active again.
+      </p>
+      <Code
+          lang="php"
+          theme="one-dark-pro"
+          code={`<?php
+
+namespace App\\Service;
+
+use LogTide\\Enum\\SpanStatus;
+use LogTide\\State\\HubInterface;
+
+class InvoiceService
+{
+    public function __construct(
+        private readonly HubInterface $hub,
+    ) {}
+
+    public function generate(int $orderId): void
+    {
+        $span = $this->hub->startSpan('invoice.generate', [
+            'attributes' => ['order.id' => $orderId],
+        ]);
+
+        try {
+            // ... build the PDF
+            $span?->setStatus(SpanStatus::OK);
+        } catch (\\Throwable $e) {
+            $span?->recordException($e);
+            $span?->setStatus(SpanStatus::ERROR, $e->getMessage());
+            throw $e;
+        } finally {
+            if ($span !== null) {
+                $this->hub->finishSpan($span);
+            }
+        }
+    }
+}`}
+      />
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">startSpan()</code> returns <code class="bg-muted px-1 rounded">null</code> when
+          the SDK has no client, so the calls above use <code class="bg-muted px-1 rounded">?-&gt;</code>. Tracing never throws into your code.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">traces_sample_rate</code> is a number from 0.0 to 1.0 and is decided once per
+          trace, when the root span starts, from the trace id. A kept root carries <code class="bg-muted px-1 rounded">ot=th:&lt;threshold&gt;</code>
+          in <code class="bg-muted px-1 rounded">tracestate</code> when the rate is between 0 and 1. Child spans and requests that arrive
+          with a <code class="bg-muted px-1 rounded">traceparent</code> follow the parent: if the sampled flag is <code class="bg-muted px-1 rounded">00</code>,
+          the spans are not exported. Logs are still sent.
+      </p>
+      <p class="text-sm text-muted-foreground">
+          Whole traces are kept or dropped, so a rate of 0.1 leaves about one trace in ten, each one complete. LogTide reads the threshold
+          and scales counts and error rates back up, so they stay estimates of the real traffic. See
+          <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a> for the project-side rate and how estimates are shown.
+          Both sides use the same rule on the trace id, so a trace kept at the stricter rate is kept at the looser one too.
+      </p>
+      <p class="text-sm text-muted-foreground">
+          With the preset on, the rate you pass to <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code> is the one that applies
+          to spans. Set it there, not only in <code class="bg-muted px-1 rounded">logtide.yaml</code>.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading</h3>
+
+  <div class="mb-8">
+      <p class="text-sm text-muted-foreground mb-3">
+          Changes you will notice after moving to 0.9.0:
+      </p>
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; Server spans were named <code class="bg-muted px-1 rounded">http.server</code> and <code class="bg-muted px-1 rounded">http.route</code> held the route name. They are now <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code> and <code class="bg-muted px-1 rounded">http.route</code> holds the template. Dashboards or alerts that match on the old names need updating.</li>
+          <li>&#x2022; An inbound <code class="bg-muted px-1 rounded">traceparent</code> was ignored before. It is now the parent of the server span.</li>
+          <li>&#x2022; Sampling used to be decided for every span when it finished, so traces lost random spans. It is now decided once per trace.</li>
+          <li>&#x2022; Console commands are named <code class="bg-muted px-1 rounded">console.command &#123;name&#125;</code>. Every command, and every request in a long running worker, starts its own trace.</li>
+          <li>&#x2022; Spans left open at the end of the process are finished and sent at shutdown. The request span also ends on <code class="bg-muted px-1 rounded">kernel.terminate</code> when no response event came.</li>
+          <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> was never read before. It is now honoured, so low traffic workers send data sooner.</li>
+          <li>&#x2022; A Symfony HTTP exception with a 4xx status (a 404, a 403) no longer marks the span as an error.</li>
+      </ul>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
+
+  <div class="mb-8">
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; <strong>No database spans.</strong> The Doctrine helper is not wired into DBAL, so queries are not spans (see below).</li>
+          <li>&#x2022; <strong>The route needs the router.</strong> The template is read from the compiled route table of the <code class="bg-muted px-1 rounded">router</code> service. Without it the span name is only the method.</li>
+          <li>&#x2022; <strong>The name is set late.</strong> The router has not run when the span starts, so the span gets its route name when the response is ready.</li>
+          <li>&#x2022; <strong>Messenger messages are not spans.</strong> A worker is one <code class="bg-muted px-1 rounded">console.command messenger:consume</code> span. Between messages the bundle only flushes what is due. A long running command that is not a Messenger worker has no such hook, call <code class="bg-muted px-1 rounded">$hub-&gt;flushIfDue()</code> in its loop.</li>
+          <li>&#x2022; <strong>Outgoing HTTP calls are not spans.</strong> To continue a trace in another service, add the headers from <code class="bg-muted px-1 rounded">\LogTide\getTraceHeaders()</code> to the request yourself.</li>
       </ul>
   </div>
 
@@ -226,8 +429,11 @@ logtide:
   </h2>
 
   <p class="text-muted-foreground mb-4">
-      Requires <code class="bg-muted px-1 rounded">doctrine/dbal</code>. Records SQL queries as breadcrumbs
-      with query text, parameters, and execution time.
+      Requires <code class="bg-muted px-1 rounded">doctrine/dbal</code>. <code class="bg-muted px-1 rounded">DoctrineIntegration</code>
+      is a helper, not a hook: it is not registered in DBAL, so queries are neither breadcrumbs nor spans until you call it.
+      <code class="bg-muted px-1 rounded">addQueryBreadcrumb()</code> records a query as a breadcrumb, and
+      <code class="bg-muted px-1 rounded">captureSlowQuery()</code> logs a warning when a query took longer than a threshold
+      (default 1000 ms).
   </p>
 
   <div class="mb-8">
@@ -235,13 +441,12 @@ logtide:
           lang="php"
           theme="one-dark-pro"
           code={`<?php
-// Doctrine queries are automatically recorded as breadcrumbs:
-// {
-//   type: "query",
-//   category: "db.query",
-//   message: "SELECT u.* FROM users u WHERE u.id = ?",
-//   data: { duration_ms: 2.5, params: [123] }
-// }`}
+
+use LogTide\\Symfony\\Integration\\DoctrineIntegration;
+
+/** @var DoctrineIntegration $doctrine */
+$doctrine->addQueryBreadcrumb('SELECT u.* FROM users u WHERE u.id = ?', [123], 2.5);
+$doctrine->captureSlowQuery($sql, $durationMs, threshold: 500.0);`}
       />
   </div>
 
