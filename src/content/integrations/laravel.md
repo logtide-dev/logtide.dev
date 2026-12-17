@@ -30,7 +30,7 @@ faqs:
   - question: "Does the Laravel integration support structured context on log entries?"
     answer: "Yes. You can pass an associative array as the second argument to any Log:: call (for example Log::info('Order placed', ['order_id' => $order->id])) and those fields are sent to LogTide as structured metadata. You can also use the LogtideFacade to attach tags and breadcrumbs scoped to the current request."
   - question: "Are database queries, cache events, and queue jobs tracked automatically?"
-    answer: "Yes. The service provider automatically registers breadcrumb integrations for database queries (QueryExecuted events with query and duration), cache hits and misses, and queue job processing. Each integration can be individually toggled in config/logtide.php under the breadcrumbs key."
+    answer: "Yes. The service provider automatically registers breadcrumb integrations for database queries (QueryExecuted events with query and duration), cache hits and misses, and queue job processing. Queries and queue jobs are also traced as spans. Breadcrumbs are toggled under the breadcrumbs key in config/logtide.php, and spans under the tracing key."
 ---
 
 The LogTide Laravel package provides a drop-in integration for Laravel 10, 11, and 12 with zero-configuration needed. It auto-registers middleware, a log channel, a Facade, and breadcrumb integrations for database queries, cache events, and queue jobs.
@@ -38,7 +38,7 @@ The LogTide Laravel package provides a drop-in integration for Laravel 10, 11, a
 ## Why use LogTide with Laravel?
 
 - **Zero-config**: Auto-discovery registers the service provider and facade automatically
-- **Automatic middleware**: Request tracing with distributed tracing (W3C traceparent) out of the box
+- **Automatic middleware**: Request, database query and queue job tracing with W3C traceparent propagation out of the box
 - **Log channel**: Use Laravel's standard `Log::info()` to send logs to LogTide
 - **Breadcrumbs**: Automatic breadcrumbs for DB queries, cache events, and queue jobs
 - **Scoped context**: Per-request isolation with the Hub/Scope architecture
@@ -48,6 +48,7 @@ The LogTide Laravel package provides a drop-in integration for Laravel 10, 11, a
 
 - PHP 8.1+
 - Laravel 10.x, 11.x, or 12.x
+- `logtide/logtide-laravel` 0.9 (pulls in `logtide/logtide` ^0.9)
 - Composer
 - LogTide instance with DSN
 
@@ -84,6 +85,8 @@ LOGTIDE_SERVICE=my-laravel-app        # default: APP_NAME
 LOGTIDE_ENVIRONMENT=production         # default: APP_ENV
 LOGTIDE_RELEASE=1.2.3
 LOGTIDE_TRACES_SAMPLE_RATE=1.0
+LOGTIDE_TRACE_DB_QUERIES=true
+LOGTIDE_TRACE_QUEUE_CONTEXT=true
 LOGTIDE_DEBUG=false
 ```
 
@@ -107,6 +110,10 @@ return [
 
     // Tracing
     'traces_sample_rate' => (float) env('LOGTIDE_TRACES_SAMPLE_RATE', 1.0),
+    'tracing' => [
+        'db_queries' => (bool) env('LOGTIDE_TRACE_DB_QUERIES', true),
+        'queue_context' => (bool) env('LOGTIDE_TRACE_QUEUE_CONTEXT', true),
+    ],
 
     // Privacy
     'send_default_pii' => (bool) env('LOGTIDE_SEND_DEFAULT_PII', false),
@@ -216,21 +223,39 @@ Logtide::flush();
 The HTTP middleware is **automatically registered** by the service provider. For each request it:
 
 - Creates an isolated scope (tags and breadcrumbs don't leak between requests)
-- Extracts incoming `traceparent` header for distributed tracing
-- Starts a SERVER span with HTTP attributes (method, URL, user agent)
+- Uses the incoming `traceparent` header as the parent of the request span
+- Starts a SERVER span named after the route (`GET /users/{id}`) with HTTP attributes (method, URL, user agent)
 - Captures 5xx responses as error log events
 - Catches and reports uncaught exceptions
-- Injects `traceparent` into the response for trace correlation
+- Adds a `traceparent` header to the response for trace correlation
 
 Paths listed in `config('logtide.skip_paths')` are skipped (default: `/health`, `/healthz`).
+
+## Tracing
+
+Requests, database queries and queue jobs are traced without setup. The SDK reads the W3C `traceparent` header of an incoming request as the parent of the request span and sends a `traceparent` header back in the response, so you do not need a custom trace ID header. Span names use the route, for example `GET /api/v1/users/{id}`.
+
+If you use the OpenTelemetry SDK, call the preset once in a service provider:
+
+```php
+use function LogTide\configureOpenTelemetry;
+
+configureOpenTelemetry([
+    'dsn' => config('logtide.dsn'),
+    'service' => config('logtide.service'),
+    'traces_sample_rate' => config('logtide.traces_sample_rate'),
+]);
+```
+
+See the [Laravel SDK tracing guide](/docs/sdks/laravel/#tracing) for the OpenTelemetry packages to install, queue and database spans, sampling and the changes in 0.9.
 
 ## Breadcrumb Integrations
 
 The service provider automatically registers breadcrumb integrations:
 
-- **Database Queries**: Records `QueryExecuted` events with query, bindings, and duration
+- **Database Queries**: Records `QueryExecuted` events with query, bindings, and duration (the query spans never include bindings)
 - **Cache Events**: Records cache hits, misses, writes, and deletes
-- **Queue Jobs**: Records job processing events with job class, queue name, and attempt
+- **Queue Jobs**: Records job processing events with job class, queue name, and attempt. This toggle also enables queue job spans
 
 Toggle them in `config/logtide.php` under the `breadcrumbs` key.
 

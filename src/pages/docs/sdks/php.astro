@@ -15,7 +15,7 @@ const headings = [
   { text: "Hub API", slug: "hub-api", depth: 2 },
   { text: "Scopes & Context", slug: "scopes", depth: 2 },
   { text: "Breadcrumbs", slug: "breadcrumbs", depth: 2 },
-  { text: "Distributed Tracing", slug: "tracing", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Monolog Integration", slug: "monolog", depth: 2 },
   { text: "Framework Packages", slug: "framework-packages", depth: 2 },
   { text: "Best Practices", slug: "best-practices", depth: 2 }
@@ -24,7 +24,7 @@ const headings = [
 
 <DocsLayout
   title="PHP SDK"
-  description="Official PHP SDK for LogTide with DSN-based config, Hub/Scope architecture, distributed tracing, breadcrumbs, and framework integrations."
+  description="Official PHP SDK for LogTide with DSN-based config, Hub/Scope architecture, tracing with an OpenTelemetry preset, breadcrumbs, and framework integrations."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -56,7 +56,7 @@ const headings = [
   <p class="text-lg text-muted-foreground mb-8">
       The <code class="bg-muted px-1 rounded">logtide/logtide</code> package is the foundation
       for all LogTide PHP SDKs. It provides DSN-based configuration, automatic batching,
-      distributed tracing (W3C Trace Context), breadcrumbs, scopes, and span management.
+      tracing (W3C Trace Context, OpenTelemetry preset), breadcrumbs, scopes, and span management.
   </p>
 
   <h2
@@ -67,7 +67,7 @@ const headings = [
   </h2>
 
   <div class="mb-8">
-      <p class="mb-3 text-muted-foreground">Requires PHP 8.1 or higher.</p>
+      <p class="mb-3 text-muted-foreground">Requires PHP 8.1 or higher. Current version: 0.9.0.</p>
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide`} />
   </div>
 
@@ -160,7 +160,7 @@ init([
 
     // Batching
     'batch_size' => 100,              // Max logs per batch (default: 100)
-    'flush_interval' => 5000,         // Flush interval in ms (default: 5000)
+    'flush_interval' => 5000,         // Flush when the last attempt is older than this, in ms (default: 5000, 0 = off)
     'max_buffer_size' => 10000,       // Max logs in buffer (default: 10000)
 
     // Reliability
@@ -170,7 +170,8 @@ init([
     'circuit_breaker_reset_ms' => 30000, // Reset timeout in ms (default: 30000)
 
     // Tracing
-    'traces_sample_rate' => 1.0,      // 0.0 to 1.0, sample rate for traces
+    'traces_sample_rate' => 1.0,      // 0.0 to 1.0, applied once per trace (default: 1.0)
+    'sample_rate' => 1.0,             // 0.0 to 1.0, per-entry log sampling (default: 1.0)
     'max_breadcrumbs' => 100,         // Max breadcrumbs per scope (default: 100)
 
     // Advanced
@@ -202,13 +203,14 @@ init([
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">environment</code></td><td class="p-3 border-b border-border">string</td><td class="p-3 border-b border-border">-</td><td class="p-3 border-b border-border">Deployment environment (production, staging, etc.)</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">release</code></td><td class="p-3 border-b border-border">string</td><td class="p-3 border-b border-border">-</td><td class="p-3 border-b border-border">App version for release tracking</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">batch_size</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">100</code></td><td class="p-3 border-b border-border">Max events per batch</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">flush_interval</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">5000</code></td><td class="p-3 border-b border-border">Flush interval in milliseconds</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">flush_interval</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">5000</code></td><td class="p-3 border-b border-border">Flush buffered logs and spans once the last attempt is older than this, checked when something is added (0 turns it off). There is no background timer</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">max_buffer_size</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">10000</code></td><td class="p-3 border-b border-border">Max events in buffer before dropping</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">max_retries</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">3</code></td><td class="p-3 border-b border-border">Max retry attempts for failed sends</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">retry_delay_ms</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1000</code></td><td class="p-3 border-b border-border">Initial retry delay in ms (exponential backoff)</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">circuit_breaker_threshold</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">5</code></td><td class="p-3 border-b border-border">Consecutive failures before circuit opens</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">circuit_breaker_reset_ms</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">30000</code></td><td class="p-3 border-b border-border">Timeout before circuit half-opens (ms)</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">traces_sample_rate</code></td><td class="p-3 border-b border-border">float</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Trace sampling rate (0.0-1.0)</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">traces_sample_rate</code></td><td class="p-3 border-b border-border">float</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Share of traces exported (0.0-1.0), decided once per trace at the root. See <a href="#sampling" class="text-primary-readable hover:underline">Sampling</a></td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">sample_rate</code></td><td class="p-3 border-b border-border">float</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Share of log entries sent (0.0-1.0), applied after <code class="bg-muted px-1 rounded text-xs">before_send</code></td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">max_breadcrumbs</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">100</code></td><td class="p-3 border-b border-border">Max breadcrumbs per scope</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">before_send</code></td><td class="p-3 border-b border-border">Closure</td><td class="p-3 border-b border-border">-</td><td class="p-3 border-b border-border">Callback to modify or discard events before sending</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">debug</code></td><td class="p-3 border-b border-border">bool</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">false</code></td><td class="p-3 border-b border-border">Enable internal debug logging</td></tr>
@@ -380,71 +382,259 @@ captureException(new \\RuntimeException('Dashboard failed to load'));
       id="tracing"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
-      Distributed Tracing
+      Tracing
   </h2>
 
   <p class="text-muted-foreground mb-4">
-      LogTide supports the <a href="https://www.w3.org/TR/trace-context/" target="_blank" rel="noopener noreferrer" class="text-primary-readable hover:underline">W3C Trace Context</a> standard
-      for distributed tracing across services. Spans are exported in OTLP format.
+      The SDK creates spans, propagates the <a href="https://www.w3.org/TR/trace-context/" target="_blank" rel="noopener noreferrer" class="text-primary-readable hover:underline">W3C Trace Context</a>
+      headers (<code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code>)
+      and exports them to LogTide as OTLP. Without further setup it uses its own span implementation.
+      If you already use OpenTelemetry, the preset below makes the SDK use it instead.
   </p>
 
   <div class="mb-8 space-y-6">
       <div>
-          <h3 id="spans" class="text-lg font-semibold mb-3 scroll-mt-24">Spans</h3>
+          <h3 id="opentelemetry-preset" class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Preset</h3>
+          <p class="text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">\LogTide\configureOpenTelemetry()</code> sets up the official
+              OpenTelemetry SDK to export traces to LogTide. The OpenTelemetry packages are optional, so install them first:
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`composer require open-telemetry/api open-telemetry/sdk open-telemetry/exporter-otlp guzzlehttp/guzzle`}
+          />
+          <p class="text-muted-foreground mt-4 mb-3">
+              Call <code class="bg-muted px-1 rounded">init()</code> and the preset once at startup, before the first request is handled:
+          </p>
           <Code
               lang="php"
               theme="one-dark-pro"
               code={`<?php
 
-use function LogTide\\{startSpan, finishSpan, captureException};
+require __DIR__ . '/vendor/autoload.php';
+
+use OpenTelemetry\\API\\Globals;
+use function LogTide\\configureOpenTelemetry;
+use function LogTide\\init;
+
+$config = [
+    'dsn' => getenv('LOGTIDE_DSN'),   // or 'api_url' + 'api_key'
+    'service' => 'checkout',          // required by the preset
+    'environment' => 'production',
+    'release' => '1.4.0',
+    'traces_sample_rate' => 0.25,
+];
+
+// logs, breadcrumbs and the SDK's middleware
+init($config);
+
+// registers the global tracer provider and the W3C propagator,
+// exports OTLP/HTTP to {api_url}/v1/otlp/traces with the X-API-Key header
+$provider = configureOpenTelemetry($config);
+
+// from here on, use the OpenTelemetry API as usual
+$tracer = Globals::tracerProvider()->getTracer('checkout');
+$span = $tracer->spanBuilder('charge card')->startSpan();
+$scope = $span->activate();
+
+try {
+    // ... do work ...
+} finally {
+    $span->end();
+    $scope->detach();
+}`}
+          />
+          <p class="text-sm text-muted-foreground mt-4">
+              The preset takes <code class="bg-muted px-1 rounded">dsn</code> or
+              <code class="bg-muted px-1 rounded">api_url</code> + <code class="bg-muted px-1 rounded">api_key</code>,
+              <code class="bg-muted px-1 rounded">service</code> (required),
+              <code class="bg-muted px-1 rounded">environment</code>, <code class="bg-muted px-1 rounded">release</code>,
+              <code class="bg-muted px-1 rounded">traces_sample_rate</code> (0.0 to 1.0),
+              <code class="bg-muted px-1 rounded">set_global</code> (default <code class="bg-muted px-1 rounded">true</code>)
+              and <code class="bg-muted px-1 rounded">timeout</code> in seconds (default 10). It returns the
+              <code class="bg-muted px-1 rounded">TracerProvider</code>. The same function is available as
+              <code class="bg-muted px-1 rounded">\LogTide\OpenTelemetry\Preset::configureTracing()</code>.
+              With <code class="bg-muted px-1 rounded">set_global</code> on, the provider is shut down automatically at exit.
+          </p>
+          <p class="text-sm text-muted-foreground mt-3">
+              With the preset on, the HTTP middleware and framework integrations do not open a second server span.
+              They add the route, status and exceptions to the active OpenTelemetry span, or start one through
+              OpenTelemetry when none is active. Spans started with <code class="bg-muted px-1 rounded">startSpan()</code>
+              also go through OpenTelemetry. Logs carry the ids of the active OpenTelemetry span, also without the preset.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="http-middleware" class="text-lg font-semibold mb-3 scroll-mt-24">HTTP Middleware</h3>
+          <p class="text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">LogTide\Middleware\Psr15Middleware</code> traces any PSR-15 application.
+              The framework packages ship their own middleware with the same behavior
+              (<a href="/docs/sdks/laravel/" class="text-primary-readable hover:underline">Laravel</a>,
+              <a href="/docs/sdks/symfony/" class="text-primary-readable hover:underline">Symfony</a>,
+              <a href="/docs/sdks/slim/" class="text-primary-readable hover:underline">Slim</a>). For each request it:
+          </p>
+          <ul class="list-none pl-0 space-y-2 text-muted-foreground mb-4">
+              <li>&#x2022; Starts a SERVER span named <code class="bg-muted px-1 rounded">{'{METHOD} {route template}'}</code>, for example <code class="bg-muted px-1 rounded">GET /users/{'{id}'}</code>. The raw path stays in <code class="bg-muted px-1 rounded">http.target</code> and the template in <code class="bg-muted px-1 rounded">http.route</code>.</li>
+              <li>&#x2022; Makes a valid inbound <code class="bg-muted px-1 rounded">traceparent</code> the parent of the span, and keeps an inbound <code class="bg-muted px-1 rounded">tracestate</code>. Without one, the span is a new root.</li>
+              <li>&#x2022; Records an uncaught exception on the span (an <code class="bg-muted px-1 rounded">exception</code> event) and sets the status to error. A 5xx response is an error too.</li>
+              <li>&#x2022; Adds a <code class="bg-muted px-1 rounded">traceparent</code> header to the response, with the span's own id and its real sampled flag.</li>
+              <li>&#x2022; Skips <code class="bg-muted px-1 rounded">/health</code> and <code class="bg-muted px-1 rounded">/healthz</code> by default.</li>
+          </ul>
+          <p class="text-muted-foreground mb-3">
+              A generic PSR-15 middleware cannot know your router, so give it a route resolver that returns the
+              template. Without one the span is named after the method only.
+          </p>
+          <Code
+              lang="php"
+              theme="one-dark-pro"
+              code={`<?php
+
+use LogTide\\Middleware\\Psr15Middleware;
+use Psr\\Http\\Message\\ServerRequestInterface;
+
+$middleware = new Psr15Middleware(
+    skipPaths: ['/health', '/healthz'],
+    routeResolver: function (ServerRequestInterface $request): ?string {
+        // return the matched route template, or null when unknown
+        return $request->getAttribute('route_template');
+    },
+);`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              The resolver is asked again when the request ends, so a router that runs inside the handler can answer.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="spans" class="text-lg font-semibold mb-3 scroll-mt-24">Manual Spans</h3>
+          <p class="text-muted-foreground mb-3">
+              A span started while another one is active becomes its child. Finishing a span makes the previous one active again.
+              <code class="bg-muted px-1 rounded">startSpan()</code> returns <code class="bg-muted px-1 rounded">null</code> until
+              <code class="bg-muted px-1 rounded">init()</code> has run.
+          </p>
+          <Code
+              lang="php"
+              theme="one-dark-pro"
+              code={`<?php
+
+use LogTide\\Enum\\SpanKind;
+use LogTide\\Enum\\SpanStatus;
+use function LogTide\\finishSpan;
+use function LogTide\\startSpan;
 
 $span = startSpan('db.query SELECT users', [
-    'kind' => \\LogTide\\Enum\\SpanKind::CLIENT,
+    'kind' => SpanKind::CLIENT,
+    'attributes' => ['db.system' => 'postgresql'],
 ]);
 
-$span?->setAttributes([
-    'db.system' => 'postgresql',
-    'db.statement' => 'SELECT * FROM users WHERE id = $1',
-]);
+$span?->setAttribute('db.query.text', 'SELECT * FROM users WHERE id = $1');
 
 try {
     $result = $db->query('SELECT * FROM users WHERE id = ?', [$userId]);
-    $span?->setStatus(\\LogTide\\Enum\\SpanStatus::OK);
+    $span?->setStatus(SpanStatus::OK);
 } catch (\\Throwable $e) {
-    $span?->setStatus(\\LogTide\\Enum\\SpanStatus::ERROR, $e->getMessage());
-    captureException($e);
-}
-
-if ($span !== null) {
-    finishSpan($span);
+    $span?->recordException($e);   // adds an "exception" event
+    $span?->setStatus(SpanStatus::ERROR, $e->getMessage());
+    throw $e;
+} finally {
+    if ($span !== null) {
+        finishSpan($span);
+    }
 }`}
           />
+          <p class="text-sm text-muted-foreground mt-3">
+              Spans also have <code class="bg-muted px-1 rounded">addEvent()</code>, <code class="bg-muted px-1 rounded">addLink()</code>,
+              <code class="bg-muted px-1 rounded">updateName()</code> and <code class="bg-muted px-1 rounded">isSampled()</code>.
+              <code class="bg-muted px-1 rounded">startSpan()</code> also accepts <code class="bg-muted px-1 rounded">links</code>
+              and <code class="bg-muted px-1 rounded">attributes</code> as options. A span still open when the process ends
+              (a client abort, a fatal error) is finished and exported at shutdown.
+          </p>
       </div>
 
       <div>
           <h3 id="trace-propagation" class="text-lg font-semibold mb-3 scroll-mt-24">Trace Propagation</h3>
-          <p class="text-muted-foreground mb-3">Framework SDKs automatically extract incoming <code class="bg-muted px-1 rounded">traceparent</code> headers and inject them into responses for end-to-end trace correlation.</p>
+          <p class="text-muted-foreground mb-3">
+              The framework middleware reads the incoming <code class="bg-muted px-1 rounded">traceparent</code> for you.
+              Outside a framework, continue the trace by hand and forward the headers on outgoing requests.
+              <code class="bg-muted px-1 rounded">getTraceHeaders()</code> returns <code class="bg-muted px-1 rounded">traceparent</code>
+              with the real sampled flag, plus <code class="bg-muted px-1 rounded">tracestate</code> when there is one.
+          </p>
           <Code
               lang="php"
               theme="one-dark-pro"
               code={`<?php
 
-use function LogTide\\{getTraceparent, continueTrace};
+use function LogTide\\continueTrace;
+use function LogTide\\getTraceHeaders;
 
 // Continue a trace from an incoming request
 $traceparent = $_SERVER['HTTP_TRACEPARENT'] ?? '';
-if (!empty($traceparent)) {
-    continueTrace($traceparent);
+if ($traceparent !== '') {
+    continueTrace($traceparent, $_SERVER['HTTP_TRACESTATE'] ?? null);
 }
 
-// Get the current traceparent to propagate to outgoing requests
-$outgoingTraceparent = getTraceparent();
-// → "00-<trace-id>-<span-id>-01"
-
+// Headers for an outgoing request
 $response = $httpClient->request('GET', 'https://api.example.com/data', [
-    'headers' => ['traceparent' => $outgoingTraceparent],
+    'headers' => getTraceHeaders(),
 ]);`}
           />
+          <p class="text-sm text-muted-foreground mt-3">
+              A <code class="bg-muted px-1 rounded">traceparent</code> with all-zero ids, non hex ids or extra fields is rejected.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="sampling" class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+          <p class="text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">traces_sample_rate</code> (0.0 to 1.0, default 1.0) is applied once per trace, to the
+              root span, using the trace id. Child spans, and requests that arrive with a
+              <code class="bg-muted px-1 rounded">traceparent</code>, follow the decision of their parent. A trace is therefore
+              kept whole or dropped whole. With a rate of 0.25, about a quarter of the traces are exported and the
+              other three quarters are not exported at all. A parent with flag <code class="bg-muted px-1 rounded">00</code>
+              means its spans are not exported, but logs are still sent.
+          </p>
+          <p class="text-sm text-muted-foreground">
+              A sampled root with a rate between 0 and 1 carries <code class="bg-muted px-1 rounded">ot=th:&lt;hex&gt;</code> in
+              <code class="bg-muted px-1 rounded">tracestate</code>, which LogTide uses to estimate counts, so span counts and error
+              rates in the UI stay close to the real traffic. This is separate from the log option
+              <code class="bg-muted px-1 rounded">sample_rate</code>, which samples log entries. A project can also keep only a share
+              of the traces it receives, on top of the SDK rate. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="upgrading-tracing" class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading to 0.9</h3>
+          <p class="text-muted-foreground mb-3">Version 0.9.0 changes what traces look like. The framework packages now require <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code>.</p>
+          <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+              <li>&#x2022; Server span names are <code class="bg-muted px-1 rounded">{'{METHOD} {route template}'}</code>. They used to be <code class="bg-muted px-1 rounded">HTTP GET /raw/path</code> (Laravel, PSR-15) or <code class="bg-muted px-1 rounded">http.server</code> (Symfony). With no known route the name is just the method. Dashboards or alerts that match the old names need updating.</li>
+              <li>&#x2022; Sampling is decided once per trace. Before, every span was sampled on its own when it finished, so traces lost random spans.</li>
+              <li>&#x2022; An inbound <code class="bg-muted px-1 rounded">traceparent</code> is now the parent of the server span. It used to be ignored.</li>
+              <li>&#x2022; Each request, queue job and console command starts its own trace. Before, a finished span stayed active, so all jobs of a queue worker ended up in one trace.</li>
+              <li>&#x2022; Span events with attributes no longer make LogTide refuse the whole batch. Event attributes used to be sent as a JSON object instead of a list of key and value pairs.</li>
+              <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> is now honored. It was never read before, so in a worker with little traffic spans and logs stayed in memory.</li>
+              <li>&#x2022; A 4xx HTTP exception of Slim or Symfony keeps its <code class="bg-muted px-1 rounded">exception</code> event but no longer marks the span as an error.</li>
+          </ul>
+      </div>
+
+      <div>
+          <h3 id="tracing-limits" class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
+          <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+              <li>&#x2022; Tracing needs <code class="bg-muted px-1 rounded">init()</code>, also with the preset. Without it the middleware creates no spans.</li>
+              <li>&#x2022; The SDK has no background timer. <code class="bg-muted px-1 rounded">flush_interval</code> is checked when something is added. In a long running process that is not a Laravel queue worker or a Symfony Messenger worker, call <code class="bg-muted px-1 rounded">flushIfDue()</code> in your loop:
+<Code
+    lang="php"
+    theme="one-dark-pro"
+    code={`$hub = \\LogTide\\LogtideSdk::getCurrentHub();
+if ($hub instanceof \\LogTide\\State\\Hub) {
+    $hub->flushIfDue();
+}`}
+/>
+              </li>
+              <li>&#x2022; A timed flush makes one attempt without retry backoff. If it fails, the data stays in the buffer and the next attempt happens after another interval.</li>
+              <li>&#x2022; The core package does not instrument outgoing HTTP calls or database drivers by itself. Create those spans by hand, or use the OpenTelemetry instrumentation packages together with the preset. Laravel and WordPress add database spans, Symfony does not.</li>
+              <li>&#x2022; The preset needs <code class="bg-muted px-1 rounded">service</code> and throws if it is missing or if <code class="bg-muted px-1 rounded">traces_sample_rate</code> is outside 0.0 to 1.0.</li>
+          </ul>
       </div>
   </div>
 
@@ -456,7 +646,7 @@ $response = $httpClient->request('GET', 'https://api.example.com/data', [
   </h2>
 
   <p class="text-muted-foreground mb-4">
-      LogTide includes built-in Monolog handlers. No separate package needed  -  just
+      LogTide includes built-in Monolog handlers. No separate package needed, just
       <code class="bg-muted px-1 rounded">composer require monolog/monolog</code> alongside the SDK.
   </p>
 
@@ -589,7 +779,7 @@ $logger->pushHandler(new LogtideHandler(Level::Warning));`}
           </CardHeader>
           <CardContent class="text-sm text-muted-foreground">
               The SDK automatically registers a shutdown function to flush all pending events.
-              No manual cleanup needed  -  just initialize and log.
+              No manual cleanup needed. Just initialize and log.
           </CardContent>
       </Card>
 
