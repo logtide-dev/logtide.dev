@@ -368,7 +368,7 @@ app.Run();`}
               <li>Starts a server span and a <code class="bg-muted px-1 rounded">LogTideScope</code>, so every log written during the request carries the trace id.</li>
               <li>Names the span <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>, and sets <code class="bg-muted px-1 rounded">http.route</code>. The name is set when the request ends, once routing has run. If no route matched, the name is just the method, because the raw path has unbounded cardinality. <code class="bg-muted px-1 rounded">http.method</code> and <code class="bg-muted px-1 rounded">http.target</code> are set too.</li>
               <li>Reads an inbound <code class="bg-muted px-1 rounded">traceparent</code> header: its trace id is used, its span id becomes the parent of the server span, and its sampled flag and <code class="bg-muted px-1 rounded">tracestate</code> are honoured.</li>
-              <li>Records an exception that escapes the request as an <code class="bg-muted px-1 rounded">exception</code> event with <code class="bg-muted px-1 rounded">exception.type</code>, <code class="bg-muted px-1 rounded">exception.message</code> and <code class="bg-muted px-1 rounded">exception.stacktrace</code>, and ends the span as error. A response with status 500 or above also ends as error.</li>
+              <li>Records an exception that escapes the request as an <code class="bg-muted px-1 rounded">exception</code> event with <code class="bg-muted px-1 rounded">exception.type</code>, <code class="bg-muted px-1 rounded">exception.message</code> and <code class="bg-muted px-1 rounded">exception.stacktrace</code>, and sets <code class="bg-muted px-1 rounded">http.status_code</code> 500. The final HTTP status decides whether the span is an error: 5xx ends as error, 4xx does not. An exception that escapes the request counts as 500, with two exceptions that keep the event but are not errors: a request the client aborted (status 499, with <code class="bg-muted px-1 rounded">http.request.aborted</code>) and a <code class="bg-muted px-1 rounded">BadHttpRequestException</code>, which reports its own 4xx status.</li>
               <li>Sends a <code class="bg-muted px-1 rounded">traceparent</code> response header with the server span id and the real sampled flag.</li>
           </ul>
           <p class="text-sm text-muted-foreground mt-3">
@@ -510,11 +510,14 @@ using (var inner = LogTideScope.Create("inner-trace"))
           </p>
           <p class="text-sm text-muted-foreground mb-3">
               Kept roots with a rate between 0 and 1 carry <code class="bg-muted px-1 rounded">tracestate</code>
-              <code class="bg-muted px-1 rounded">ot=th:&lt;T&gt;</code>, which LogTide uses to scale counts: after
+              <code class="bg-muted px-1 rounded">ot=th:&lt;T&gt;</code>, which LogTide uses to weight counts: after
               sampling, stored spans are fewer than the requests you served, and counts, error rates and
               averages shown in LogTide are estimates marked with <code class="bg-muted px-1 rounded">~</code>.
-              Errors are not kept specially, an error trace is dropped like any other. A project can
-              also apply its own rate on top. See <a href="/docs/trace-sampling/">Trace Sampling</a>.
+              Errors are not kept specially, an error trace is dropped like any other. The SDK
+              samples first, and a project can also apply its own rate in LogTide. Both rates are thresholds on the same
+              randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of
+              the two rates, not their product. Only the project rate decides whether a span is stored. See
+              <a href="/docs/trace-sampling/">Trace Sampling</a>.
           </p>
       </div>
 
@@ -525,6 +528,7 @@ using (var inner = LogTideScope.Create("inner-trace"))
               <li>Server span names changed from the raw path to <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, or just the method when no route matched. Dashboards and alerts filtering on the old names need updating.</li>
               <li>The inbound <code class="bg-muted px-1 rounded">traceparent</code> span id is now the parent of the server span. It used to be dropped.</li>
               <li>Spans are sent as strict OTLP/JSON with typed attributes, scope, kind and status message. LogTide now shows the real service name instead of <code class="bg-muted px-1 rounded">unknown</code>, and keeps attributes. Set <code class="bg-muted px-1 rounded">ClientOptions.Environment</code> and <code class="bg-muted px-1 rounded">Release</code> to export <code class="bg-muted px-1 rounded">deployment.environment</code> and <code class="bg-muted px-1 rounded">service.version</code>. Log payloads are unchanged.</li>
+              <li>An exception escaping a request now sets <code class="bg-muted px-1 rounded">http.status_code</code> 500. Aborted requests (499) and <code class="bg-muted px-1 rounded">BadHttpRequestException</code> with a 4xx status are not marked as errors.</li>
               <li>Exception events use <code class="bg-muted px-1 rounded">exception.type</code>, <code class="bg-muted px-1 rounded">exception.message</code> and <code class="bg-muted px-1 rounded">exception.stacktrace</code> instead of <code class="bg-muted px-1 rounded">type</code> and <code class="bg-muted px-1 rounded">message</code>.</li>
               <li>Finishing a span makes the previous span active again, and a span started inside another is its child. Before, the finished span stayed active.</li>
               <li><code class="bg-muted px-1 rounded">LogTideTraceparentHandler</code> sends nothing when there is no active span, instead of inventing a parent id that is never exported.</li>

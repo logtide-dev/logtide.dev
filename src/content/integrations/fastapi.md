@@ -131,7 +131,7 @@ uvicorn main:app --reload
 
 The SDK handles W3C `traceparent` itself. The middleware reads the inbound `traceparent` header and tags every log of the request with its trace ID, so you do not parse or forward headers by hand. The legacy `X-Trace-ID` header is only a fallback and is ignored once tracing is configured.
 
-To export spans to LogTide, add the `otel` extra and call `configure_tracing` before the app starts handling requests. The middleware then opens a server span per request, named from the route template (for example `GET /api/users/{user_id}`), continues the inbound `traceparent` as its parent, and records unhandled exceptions on the span. Request logs carry the span's trace ID and span ID.
+To export spans to LogTide, add the `otel` extra and call `configure_tracing` before the app starts handling requests. The middleware then opens a server span per request, named from the route template (for example `GET /api/users/{user_id}`), continues the inbound `traceparent` as its parent, and records unhandled exceptions on the span. The final HTTP status decides whether the span is an error: 5xx is, 4xx is not, also when the 4xx comes from an exception. The `otel` extra needs OpenTelemetry 1.45.2 or newer. Request logs carry the span's trace ID and span ID.
 
 ```bash
 pip install "logtide-sdk[fastapi,otel]"

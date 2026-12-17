@@ -254,7 +254,7 @@ builder.Services.AddLogTideOpenTelemetry(o =>
 });
 ```
 
-With the preset on, `UseLogTide()` does not create a second server span. See the [C# SDK page](/docs/sdks/csharp/#tracing) for manual spans, sampling and upgrade notes.
+With the preset on, `UseLogTide()` does not create a second server span. The final HTTP status decides whether a server span is an error: 5xx is, 4xx is not. An exception that escapes the request reports status 500, except an aborted request (499) and a `BadHttpRequestException` with a 4xx status, which keep the exception event but are not errors. See the [C# SDK page](/docs/sdks/csharp/#tracing) for manual spans, sampling and upgrade notes.
 
 ## ILogger Provider Integration
 

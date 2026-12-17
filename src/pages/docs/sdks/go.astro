@@ -74,7 +74,7 @@ const headings = [
       />
   </div>
 
-  <p class="text-sm text-muted-foreground mb-8">Requires Go 1.23 or later.</p>
+  <p class="text-sm text-muted-foreground mb-8">Requires Go 1.26 or later.</p>
 
   <h2
       id="quick-start"
@@ -444,7 +444,7 @@ http.ListenAndServe(":8080", lnethttp.Middleware(mux))`}
   <p class="text-sm text-muted-foreground mb-4">
       Spans are created with the OpenTelemetry API and exported to LogTide as real OTLP traces.
       They show up in the trace explorer, linked to the logs written with the same context.
-      Tracing needs SDK 1.1.0 or later.
+      Tracing needs SDK 1.1.0 or later, which requires Go 1.26.
   </p>
 
   <div class="mb-6">
@@ -530,9 +530,11 @@ func main() {
               An invalid header is ignored and a new trace starts.
           </li>
           <li>
-              A 5xx response marks the span as an error. A panic marks it as an error, adds an
+              The final HTTP status decides whether the span is an error. A 5xx response marks it as an error, a 4xx does not.
+              A panic records status 500, marks the span as an error, adds an
               <code class="bg-muted px-1 rounded">exception</code> event with type, message and stack trace, and is then
-              re-thrown. The span always ends.
+              re-thrown. A handler that aborts with <code class="bg-muted px-1 rounded">http.ErrAbortHandler</code> is not
+              an error: the span keeps the status written so far. The span always ends.
           </li>
           <li>
               The span carries <code class="bg-muted px-1 rounded">http.method</code>,
@@ -622,13 +624,16 @@ func chargeCard(ctx context.Context, orderID string) error {
       <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
           <li>The decision is made once per trace, from the trace id, so a kept trace is complete and a dropped one has no spans at all.</li>
           <li>A request with an inbound <code class="bg-muted px-1 rounded">traceparent</code> and every child span follow the parent. A flag of <code class="bg-muted px-1 rounded">00</code> means no spans are exported, while logs still flow.</li>
-          <li>Kept root spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code>. LogTide uses it to scale counts, so counts and error rates are estimates of what the service handled, not of what was stored.</li>
+          <li>Kept root spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code>. LogTide uses it to weight counts, so counts and error rates stay estimates of what the service handled, not of what was stored.</li>
           <li>A rate of 1 keeps everything and 0 keeps nothing. Errors get no special treatment: an error trace is dropped like any other.</li>
       </ul>
       <p class="text-sm text-muted-foreground mb-3">
-          A project can also have its own rate on the server. See
+          The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same
+          randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two
+          rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to
+          weight counts. See
           <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>
-          for how the project rate and the SDK threshold interact and which numbers are estimated. For a provider you build yourself,
+          for the details and which numbers are estimated. For a provider you build yourself,
           <code class="bg-muted px-1 rounded">otelexport.NewSampler(rate)</code> returns the same sampler.
       </p>
   </div>
@@ -680,6 +685,7 @@ tp := sdktrace.NewTracerProvider(
           </p>
       </div>
       <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>The minimum Go version is now 1.26 (it was 1.23). This is a breaking change: the patched OpenTelemetry (v1.47.0) and <code class="bg-muted px-1 rounded">golang.org/x/net</code> (v0.64.0) releases that fix known advisories require Go 1.26, and no fixed release supports an older Go. Update your toolchain before upgrading.</li>
           <li><code class="bg-muted px-1 rounded">otelexport.New()</code>, <code class="bg-muted px-1 rounded">Setup</code> and <code class="bg-muted px-1 rounded">Exporter()</code> are unchanged, so existing code starts sending traces after the upgrade without edits. Logs written in a span context keep their <code class="bg-muted px-1 rounded">trace_id</code> and <code class="bg-muted px-1 rounded">span_id</code>.</li>
           <li>The exporter needs a DSN on the client. With only a custom transport it exports nothing.</li>
           <li>With a tracer provider configured, <code class="bg-muted px-1 rounded">nethttp.Middleware</code> now starts server spans, where it used to only store the trace context on the scope. Routes you had no tracing on start producing spans.</li>

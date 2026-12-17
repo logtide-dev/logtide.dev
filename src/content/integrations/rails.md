@@ -184,6 +184,8 @@ template (`GET /users/:id`, not the raw path), takes its parent from an inbound 
 `traceparent` header, and records exceptions that escape the app. Logs emitted during
 the request carry the active `trace_id` and `span_id`.
 
+The final HTTP status decides whether the span is an error: 5xx is, 4xx is not. A Rails error that maps to a 4xx, such as a routing error (404), keeps its `exception` event but the span is not marked as an error.
+
 The SDK reads and forwards `traceparent` itself, so you do not need a custom header such
 as `X-Trace-ID`. To propagate the trace to a downstream service:
 

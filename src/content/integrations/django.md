@@ -159,7 +159,7 @@ configure_tracing(
 )
 ```
 
-The middleware then opens a server span per request, named from the URL route (for example `GET /api/users/<int:pk>`, not the raw path), continues the inbound `traceparent` as its parent, and records view exceptions on the span. Request logs carry the span's trace ID and span ID. See the [Python SDK tracing section](/docs/sdks/python/#tracing) for the sampling rate, manual spans, outgoing calls and upgrade notes.
+The middleware then opens a server span per request, named from the URL route (for example `GET /api/users/<int:pk>`, not the raw path), continues the inbound `traceparent` as its parent, and records view exceptions on the span. The final HTTP status decides whether the span is an error: 5xx is, 4xx is not, also when the 4xx comes from an exception. The `otel` extra needs OpenTelemetry 1.45.2 or newer. Request logs carry the span's trace ID and span ID. See the [Python SDK tracing section](/docs/sdks/python/#tracing) for the sampling rate, manual spans, outgoing calls and upgrade notes.
 
 ### Trace ID Context
 

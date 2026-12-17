@@ -541,7 +541,7 @@ app.add_middleware(LogTideStarletteMiddleware, client=client, service_name='star
 
   <div class="mb-8 space-y-6">
       <p class="text-sm text-muted-foreground">
-          <code class="bg-muted px-1 rounded">configure_tracing</code> sets up the official OpenTelemetry SDK to export spans to LogTide (<code class="bg-muted px-1 rounded">/v1/otlp/traces</code> with your API key). It needs the <code class="bg-muted px-1 rounded">otel</code> extra, which installs <code class="bg-muted px-1 rounded">opentelemetry-sdk</code> and the OTLP/HTTP exporter (1.20 or newer). See <a href="/docs/opentelemetry/" class="text-primary-readable hover:underline">OpenTelemetry</a> for the endpoint itself.
+          <code class="bg-muted px-1 rounded">configure_tracing</code> sets up the official OpenTelemetry SDK to export spans to LogTide (<code class="bg-muted px-1 rounded">/v1/otlp/traces</code> with your API key). It needs the <code class="bg-muted px-1 rounded">otel</code> extra, which installs <code class="bg-muted px-1 rounded">opentelemetry-sdk</code> and the OTLP/HTTP exporter (1.45.2 or newer). See <a href="/docs/opentelemetry/" class="text-primary-readable hover:underline">OpenTelemetry</a> for the endpoint itself.
       </p>
 
       <div>
@@ -595,8 +595,8 @@ client.close()`}
               <li>The span is named after the route template, for example <code class="bg-muted px-1 rounded">GET /orders/&lt;int:order_id&gt;</code> in Flask or <code class="bg-muted px-1 rounded">GET /orders/&#123;order_id&#125;</code> in FastAPI, never the raw path. When no route matched, the name is just the method.</li>
               <li>It carries <code class="bg-muted px-1 rounded">http.route</code>, <code class="bg-muted px-1 rounded">http.method</code>, <code class="bg-muted px-1 rounded">http.target</code> and <code class="bg-muted px-1 rounded">http.status_code</code>.</li>
               <li>An inbound <code class="bg-muted px-1 rounded">traceparent</code> header (and <code class="bg-muted px-1 rounded">tracestate</code>) is the parent, so the trace continues across services. All-zero ids are ignored.</li>
-              <li>Unhandled exceptions are recorded on the span as an <code class="bg-muted px-1 rounded">exception</code> event with type, message and stack trace, and the status is set to error. A response with status 500 or higher also marks the span as an error. In Flask, 4xx <code class="bg-muted px-1 rounded">HTTPException</code>s are not recorded.</li>
-              <li>The span always ends, also when the client disconnects.</li>
+              <li>Unhandled exceptions are recorded on the span as an <code class="bg-muted px-1 rounded">exception</code> event with type, message and stack trace. The final HTTP status decides whether the span is an error: 5xx is, 4xx is not. This holds also when the 4xx comes from an exception, such as a Django <code class="bg-muted px-1 rounded">Http404</code>, which keeps its event but is not an error. An exception that escapes without any response is an error. In Flask, 4xx <code class="bg-muted px-1 rounded">HTTPException</code>s are not recorded at all.</li>
+              <li>The span always ends. A client that disconnects before the response is not an error.</li>
               <li>Request logs carry the trace id and span id of this span, so a log line links to its trace.</li>
           </ul>
           <p class="text-sm text-muted-foreground mt-3">
@@ -641,7 +641,10 @@ my_client.get(url, headers=headers)`}
               <code class="bg-muted px-1 rounded">traces_sample_rate</code> (0.0 to 1.0, default 1.0) is the share of root traces that are kept. The decision is made once per trace from its trace id, so a kept trace is complete. Children and requests that arrive with a <code class="bg-muted px-1 rounded">traceparent</code> follow their parent: a sampled flag of <code class="bg-muted px-1 rounded">00</code> means the spans are not exported, and the rate does not apply to them.
           </p>
           <p class="text-sm text-muted-foreground">
-              A kept root with a rate below 1.0 carries <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code>, and the header is passed on to downstream services. LogTide reads it to weight each stored span, so counts and error rates in the trace views are estimated from the stored spans and marked as such. Spans that are dropped are never sent and cannot be recovered. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a> for how this combines with the project rate set in LogTide.
+              A kept root with a rate below 1.0 carries <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code>, and the header is passed on to downstream services. LogTide uses it to weight counts, so counts and error rates in the trace views are estimated and marked as such. Spans that are dropped are never sent and cannot be recovered.
+          </p>
+          <p class="text-sm text-muted-foreground">
+              The SDK samples first, and the project can have its own rate in LogTide. Both rates are thresholds on the same randomness, the last 56 bits of the trace id, so the share of traces kept ends up close to the lower of the two rates, not their product. Only the project rate decides whether a span is stored. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a> for the details.
           </p>
       </div>
 
@@ -655,6 +658,7 @@ my_client.get(url, headers=headers)`}
               <li>Request logs carry the trace id and span id of the server span. Before they had a separately generated trace id and no span id, so logs and spans did not match. The legacy <code class="bg-muted px-1 rounded">X-Trace-ID</code> header is ignored when the preset is configured.</li>
               <li><code class="bg-muted px-1 rounded">configure_tracing</code> uses <code class="bg-muted px-1 rounded">LogTideSampler</code> instead of the plain ratio sampler. For the same rate, a different set of traces can be kept than with 0.11.</li>
               <li><code class="bg-muted px-1 rounded">inject_traceparent</code> sends the real sampled flag (it always sent <code class="bg-muted px-1 rounded">01</code>) and forwards <code class="bg-muted px-1 rounded">tracestate</code>.</li>
+              <li>The <code class="bg-muted px-1 rounded">otel</code> extra now requires <code class="bg-muted px-1 rounded">opentelemetry-sdk</code> and <code class="bg-muted px-1 rounded">opentelemetry-exporter-otlp-proto-http</code> 1.45.2 or newer (it was 1.20). Older versions of the OpenTelemetry API had two regular expression denial of service flaws in parsing <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code>, which the middleware passes on from the request. Upgrade the extra if you pinned an older version.</li>
               <li>The preset registers the W3C trace context and baggage propagators globally when <code class="bg-muted px-1 rounded">set_global</code> is true.</li>
           </ul>
       </div>

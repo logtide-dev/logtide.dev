@@ -41,7 +41,7 @@ Send structured logs from any Go application to LogTide using the official SDK. 
 go get github.com/logtide-dev/logtide-sdk-go
 ```
 
-Requires Go 1.23+.
+Requires Go 1.26+.
 
 ## Quick Start
 
@@ -190,6 +190,8 @@ if err != nil {
 defer tp.Shutdown(context.Background())
 ```
 
+The final HTTP status decides whether the server span is an error: 5xx and panics are errors, 4xx responses and handlers that abort with `http.ErrAbortHandler` are not.
+
 Logs written with a context that holds an active span get its `trace_id` and `span_id` automatically.
 
 ## Outbound calls
@@ -203,7 +205,7 @@ req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.upstream.
 resp, err := httpClient.Do(req)
 ```
 
-Create the request with the request-scoped `ctx`, otherwise there is no trace context to propagate. `logtide.WrapTransport` only injects the header, without recording a span. Sampling, manual spans, upgrade notes and limits are in the [Go SDK tracing section](/docs/sdks/go/#tracing). If you upgrade from a version before 1.1.0, note that spans are no longer sent as log entries, so searches and alerts on those logs stop matching.
+Create the request with the request-scoped `ctx`, otherwise there is no trace context to propagate. `logtide.WrapTransport` only injects the header, without recording a span. Sampling, manual spans, upgrade notes and limits are in the [Go SDK tracing section](/docs/sdks/go/#tracing). If you upgrade from a version before 1.1.0, note that 1.1.0 needs Go 1.26 and that spans are no longer sent as log entries, so searches and alerts on those logs stop matching.
 
 ## Graceful Shutdown
 

@@ -361,7 +361,7 @@ end`}
           <li>Starts a <code class="bg-muted px-1 rounded">SERVER</code> span. Logs and manual spans created during the request are its children.</li>
           <li>Names the span <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route&#125;</code> after the app ran, for example <code class="bg-muted px-1 rounded">GET /users/:id</code>, using the route template and never the raw path. When no route is known the name is just <code class="bg-muted px-1 rounded">&#123;METHOD&#125;</code>. The raw path is kept in the <code class="bg-muted px-1 rounded">http.target</code> attribute.</li>
           <li>Reads the inbound <code class="bg-muted px-1 rounded">traceparent</code> (and <code class="bg-muted px-1 rounded">tracestate</code>) header as the parent. Without a valid one it starts a new trace.</li>
-          <li>Records an exception that escapes the app on the span, captures it as an error entry, and re-raises it. A Rails error that maps to a 4xx (a routing error is a 404) keeps the exception event but the span is not marked as an error.</li>
+          <li>Records an exception that escapes the app on the span, captures it as an error entry, and re-raises it. The final HTTP status decides whether the span is an error: 5xx is, 4xx is not. An escaping exception reports the status Rails maps it to, so a routing error (404) keeps the exception event but the span is not marked as an error. Outside Rails an escaping exception counts as a 500.</li>
           <li>Skips <code class="bg-muted px-1 rounded">/health</code> and <code class="bg-muted px-1 rounded">/healthz</code> by default (option <code class="bg-muted px-1 rounded">skip_paths:</code>).</li>
       </ul>
       <p class="text-sm text-muted-foreground mb-3">
@@ -450,9 +450,11 @@ Net::HTTP.post(uri, body, headers)`}
           follows the caller's sampled flag: with flag <code>00</code> no spans are exported, but logs still flow.
       </p>
       <p class="text-sm text-muted-foreground mb-3">
-          Sampled traces at a rate below 1.0 carry <code class="bg-muted px-1 rounded">ot=th:</code> in the tracestate, which lets
-          LogTide scale counts back up, so span counts and error rates in LogTide are estimates at that rate. Dropped
-          spans are never sent and cannot be recovered. A project can also sample on the LogTide side; the two rates multiply.
+          Sampled traces at a rate below 1.0 carry <code class="bg-muted px-1 rounded">ot=th:</code> in the tracestate, which LogTide
+          uses to weight counts, so span counts and error rates in LogTide are estimates at that rate. Dropped
+          spans are never sent and cannot be recovered. The SDK samples first, and a project can also have its own rate on the LogTide side.
+          Both rates are thresholds on the same randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up
+          close to the lower of the two rates, not their product. Only the project rate decides whether a span is stored.
           See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
       </p>
       <p class="text-sm text-muted-foreground">
