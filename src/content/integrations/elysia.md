@@ -29,6 +29,8 @@ faqs:
     answer: "The plugin registers an onError lifecycle hook that captures errors with full request context automatically. You can still add your own onError handler to return a custom response; the error is already recorded by LogTide before your handler runs."
   - question: "Does LogTide flush pending logs when the Elysia server stops?"
     answer: "Buffered events are flushed automatically on the batching interval. For graceful shutdown, call hub.flush() (or hub.close()) before the process exits to ensure no logs are lost. The plugin does not register a shutdown hook itself."
+  - question: "How are Elysia requests named in the LogTide trace explorer?"
+    answer: "Each request span is named after the method and the route template, for example GET /api/users/:id, including group prefixes. The raw path stays in http.target. A 4xx response is not an error span, while a 5xx response is. For Elysia 2.x import the plugin from @logtide/elysia/next."
 ---
 
 LogTide's Elysia SDK provides a Bun-optimized plugin for automatic request logging, scoped context, lifecycle hooks, and W3C trace propagation. This page shows how it maps onto Elysia's request lifecycle, how to add your own hooks next to it, and how to shut down cleanly.
@@ -94,8 +96,8 @@ Elysia runs each request through a fixed sequence of events: `onRequest`, `onPar
 
 | Hook | Behavior |
 |------|----------|
-| `onRequest` | Creates scope, extracts traceparent, starts span |
-| `onAfterHandle` | Finishes the span with status and duration, sets traceparent response header |
+| `onRequest` | Reads traceparent, starts the server span |
+| `onAfterHandle` | Finishes the span with the final status and duration, sets the traceparent response header |
 | `onError` | Captures errors with request context |
 
 Everything else in the sequence is yours. Elysia applies hooks only to routes registered after them, so register `logtide()` first and your routes after it. Elysia's plugin scope is `local` by default, and the LogTide plugin applies `.as('global')`, so its hooks reach every instance that uses it, including parents and descendants.
@@ -193,6 +195,123 @@ process.on('SIGINT', shutdown);
 ```
 
 In containers, `SIGTERM` is what the orchestrator sends first, so this is the path that matters for [Docker](/integrations/docker/) deployments.
+
+## Tracing
+
+The plugin sends every request to LogTide as a span, so it shows up in the trace explorer next to the logs written during the same request. This section describes version 0.14.0 and later. The plugin works on its own, also on Bun. The OpenTelemetry preset is optional, Node.js only, and adds spans from other instrumented libraries to the same trace.
+
+### Preset
+
+`configureTracing` from `@logtide/opentelemetry` sets up the OpenTelemetry Node SDK to export to LogTide. Its HTTP instrumentation hooks `node:http`, so it only sees an Elysia server that runs on Node.js (with the `@elysiajs/node` adapter). On Bun there is no `node:http` server to instrument: use the plugin alone, which exports its own spans. The preset is described in the [JavaScript SDK tracing section](/docs/sdks/nodejs/#tracing).
+
+```bash
+npm install @logtide/opentelemetry @opentelemetry/api @opentelemetry/instrumentation-http @elysiajs/node
+```
+
+```typescript
+// tracing.ts, started first: node --import ./tracing.js server.js
+import { configureTracing } from '@logtide/opentelemetry';
+import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
+
+export const provider = configureTracing({
+  dsn: process.env.LOGTIDE_DSN,
+  service: 'elysia-api',
+  environment: 'production',
+  release: '1.4.0',
+  tracesSampleRate: 0.25,
+  instrumentations: [new HttpInstrumentation()],
+});
+
+// server.ts
+import { Elysia } from 'elysia';
+import { node } from '@elysiajs/node';
+import { logtide } from '@logtide/elysia';
+import { provider } from './tracing.js';
+
+const app = new Elysia({ adapter: node() })
+  .use(logtide({
+    dsn: process.env.LOGTIDE_DSN,
+    service: 'elysia-api',
+    environment: 'production',
+  }))
+  .get('/users/:id', ({ params }) => ({ id: params.id }))
+  .listen(3000);
+
+process.on('SIGTERM', async () => {
+  await app.stop();
+  await provider.shutdown(); // flushes the last batch of spans
+  process.exit(0);
+});
+```
+
+With the preset and the HTTP instrumentation, the instrumentation starts the server span and the plugin reuses it instead of starting a second one. It renames the span, sets `http.route` and the status, and records exceptions on it. Logs and the `traceparent` response header carry its ids. Without an active OpenTelemetry span the plugin traces the request itself.
+
+### What the plugin does
+
+- It starts a server span for every request. The name is `{METHOD} {route template}`, for example `GET /api/users/:id`, with the prefixes of groups. The same template is set as `http.route`. When no route matched the name is just the method. The raw path stays in `http.target` and the query string in `http.query_string`, never in the name.
+- A valid inbound `traceparent` (and `tracestate`) becomes the parent, so the trace continues across services. An invalid header or an all-zero id starts a new trace.
+- The response gets a `traceparent` header with the id of the span and its real sampled flag.
+- An error that Elysia reports to `onError` is recorded as an `exception` event with type, message and stack trace.
+- The final response status decides whether the span is an error. 5xx is an error, with the error message as status message. 4xx is not: a 404, a validation error or a status set by your `onError` hook does not count in the error rate.
+- When the client goes away before the response completes, the span still ends with status 499 and `http.request.aborted`. It is not an error.
+
+The root export `@logtide/elysia` targets Elysia 1.0 to 1.4. For Elysia 2.x import the plugin from `@logtide/elysia/next` instead, and do not mix the two. The 2.x plugin wraps the fetch handler, which keeps spans correct on client aborts, on responses returned early by other plugins and on WebSocket upgrades. It also treats responses Elysia produced on purpose with a 4xx status (`status()`, `NotFound`, validation failures, tagged `HTTPError`s, a raw `Response`) as normal traffic: there is no exception event and no error log for them. The 1.4 plugin records every error that reaches `onError`, 4xx included, as an exception event and an error log, while the span status still follows the final status.
+
+### Manual spans
+
+The Elysia plugins do not put the request scope on the Elysia context, so `withSpan` from `@logtide/core` has no request span to attach to. When you run on Node.js with the preset, create child spans with the OpenTelemetry API. They are children of the server span and exported to LogTide with it.
+
+```typescript
+import { trace, SpanStatusCode } from '@opentelemetry/api';
+
+const tracer = trace.getTracer('orders');
+
+app.get('/orders/:id', ({ params }) =>
+  tracer.startActiveSpan('load-order', async (span) => {
+    try {
+      span.setAttribute('order.id', params.id);
+      return await loadOrder(params.id);
+    } catch (error) {
+      span.recordException(error as Error);
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw error;
+    } finally {
+      span.end();
+    }
+  }),
+);
+```
+
+### Sampling
+
+`tracesSampleRate` on the plugin is the share of new traces to keep, from 0 to 1. The default is 1, which keeps every trace.
+
+- The decision is made once per trace, at the root, from the trace id (its last 14 hex digits). A kept trace is complete and a dropped one has no exported spans. Logs and trace ids still flow for a dropped trace.
+- A request with a valid inbound `traceparent` follows the flag of its caller, and child spans follow their parent. A flag of `00` means no spans are exported and the response `traceparent` carries flag `00`. The rate is not applied a second time.
+- Kept root spans carry `tracestate: ot=th:<threshold>` when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the service handled, not of what was stored.
+- A rate of 1 keeps everything and 0 keeps nothing. Errors get no special treatment: an error trace is dropped like any other.
+- When the preset is used, the `tracesSampleRate` of `configureTracing` decides for requests that the HTTP instrumentation started a span for. The `tracesSampleRate` you pass to the LogTide integration then only applies to requests that have no active OpenTelemetry span.
+
+The SDK samples first, and a project can also have its own rate in LogTide. Both rates are thresholds on the same trace randomness, so the share of traces kept ends up close to the lower of the two rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to weight counts. See [Trace Sampling](/docs/trace-sampling/) for the details and which numbers are estimated.
+
+### Upgrading to 0.14.0
+
+Span names changed. They used to contain the raw path and are now `{METHOD} {route template}`. A dashboard, saved search or alert rule that matched the old names needs the new ones.
+
+- Sampling is applied once per trace, at the root, by trace id. It used to be a random draw per span, so a trace could be partly stored. Requests with an inbound `traceparent` follow the caller.
+- Span kind is `server` for requests and `internal` for manual spans. Before, everything was `server`.
+- Errors follow the final status: 5xx is an error, below 500 it is not, also when an error was thrown. Such 4xx errors no longer count in the error rate.
+- A client abort ends the span (status 499, `http.request.aborted`) and is not an error. On `/next` that used to be an error span. Elysia 1.4 also reported the status of an error span as 200 and now reports the real one.
+- On `/next`, a 4xx that your error hook maps is no longer an error span.
+- The exported spans are strict OTLP/JSON, with the real SDK version in the scope and `intValue` or `doubleValue` attributes.
+- The OpenTelemetry preset needs `@opentelemetry/api` installed. The integration package itself has no OpenTelemetry dependency.
+
+### Known limits
+
+- No request scope is exposed, so manual spans through `@logtide/core` cannot be attached to the request span. Use the OpenTelemetry API with the preset on Node.js.
+- The preset needs a server on `node:http`. On Bun the plugin exports its own spans, and spans you create with the OpenTelemetry API are not connected to them.
+- Register the plugin first. Elysia applies hooks only to routes registered after them.
+- Spans are exported in batches. Flush on shutdown (`hub.close()`, plus `provider.shutdown()` with the preset) or the last spans are lost.
 
 ## Next Steps
 
