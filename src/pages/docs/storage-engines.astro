@@ -340,9 +340,17 @@ STORAGE_ENGINE=mongodb`}
             <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_INSERT_FLUSH_MS</td><td class="p-3 border-b border-border font-mono text-xs">2000</td></tr>
             <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_TRACE_SUMMARY_FLUSH_MS</td><td class="p-3 border-b border-border font-mono text-xs">10000</td></tr>
             <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_DAILY_PARTITIONS</td><td class="p-3 border-b border-border font-mono text-xs">true</td></tr>
+            <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_TRACES_BY_HOUR</td><td class="p-3 border-b border-border font-mono text-xs">true</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="text-sm text-muted-foreground mt-3">
+        <code>CLICKHOUSE_TRACES_BY_HOUR</code> makes the trace list, facets, volume and stats read tables sorted
+        by hour, so that a time range costs what it holds and not the whole history. The tables are filled
+        from the upgrade to 1.9.0 on: ranges that start earlier, or that cover half of the stored history or
+        more, read the <code>traces</code> table as before. They take about 1.4 times the disk of
+        <code>traces</code>. Setting it to <code>false</code> only changes the reads, the tables stay.
+      </p>
     </div>
 
     <div>
@@ -388,7 +396,7 @@ STORAGE_ENGINE=mongodb`}
       </div>
       <p class="text-sm text-muted-foreground mt-3">
         Percentiles of span analytics are exact on TimescaleDB. On ClickHouse they are exact for groups of up to 8,192 spans and
-        approximate above that, and on MongoDB they are approximate. The answer and the Analyze tab say which. See
+        approximate above that, and on MongoDB they are approximate. The answer and the Analyze view say which. See
         <a href="/docs/traces/#analyze-limits" class="text-primary-readable hover:underline">Traces</a>.
       </p>
     </div>

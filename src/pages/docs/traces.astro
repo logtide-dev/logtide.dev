@@ -28,6 +28,7 @@ const headings = [
   { text: "Group By, Measures and Views", slug: "analyze-views", depth: 3 },
   { text: "Duration Heatmap", slug: "analyze-heatmap", depth: 3 },
   { text: "Range Limits and Percentiles", slug: "analyze-limits", depth: 3 },
+  { text: "AI Conversations", slug: "conversations", depth: 2 },
   { text: "Comparing Two Traces", slug: "compare", depth: 2 },
   { text: "Span Alerts", slug: "span-alerts", depth: 2 },
   { text: "Defining a Rule", slug: "span-alert-rule", depth: 3 },
@@ -44,6 +45,7 @@ const keywords = [
   "trace waterfall flame graph",
   "span analytics",
   "span alerts",
+  "LLM conversation monitoring",
   "compare two traces",
   "OpenTelemetry traces self-hosted",
   "critical path trace analysis"
@@ -78,8 +80,8 @@ const th = "py-2 pr-4 font-semibold";
 
   <div class="mb-8 space-y-4">
     <p>
-      Open <strong>Traces</strong> in the sidebar. The page follows the project and the time range
-      at the top and has four tabs:
+      Open <strong>Traces</strong> in the sidebar. It has five views, listed under it, that follow the
+      project and the time range at the top:
     </p>
 
     <div class="grid md:grid-cols-2 gap-4">
@@ -88,7 +90,7 @@ const th = "py-2 pr-4 font-semibold";
           <div class="flex items-start gap-3">
             <Icon name="lucide:list" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
             <div>
-              <h4 class="font-medium mb-1">Traces</h4>
+              <h4 class="font-medium mb-1">Trace list</h4>
               <p class="text-sm text-muted-foreground">One row per trace, with facets, a volume chart, a latency chart and saved views. Click a row to look at it without leaving the list.</p>
             </div>
           </div>
@@ -112,8 +114,8 @@ const th = "py-2 pr-4 font-semibold";
           <div class="flex items-start gap-3">
             <Icon name="lucide:network" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
             <div>
-              <h4 class="font-medium mb-1">Map</h4>
-              <p class="text-sm text-muted-foreground">Services as nodes and the calls between them as edges, with error rate, latency and call counts.</p>
+              <h4 class="font-medium mb-1">Service map</h4>
+              <p class="text-sm text-muted-foreground">The services from left to right, callers first, with their calls, error rate and latency.</p>
             </div>
           </div>
         </CardContent>
@@ -130,11 +132,23 @@ const th = "py-2 pr-4 font-semibold";
           </div>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardContent class="pt-4">
+          <div class="flex items-start gap-3">
+            <Icon name="lucide:messages-square" class="w-5 h-5 text-primary-readable mt-0.5 shrink-0" />
+            <div>
+              <h4 class="font-medium mb-1">Conversations</h4>
+              <p class="text-sm text-muted-foreground">The chats of your AI assistants, turn by turn, with tokens, tools, time and errors.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
 
     <p>
-      The filters, duration filters and time range are shared by the Traces and Analyze tabs, and
-      the page keeps its state in the URL, so a link reopens the same view.
+      The filters, duration filters and time range are shared by the trace list and Analyze, and
+      each view keeps its state in the URL, so a link reopens the same view.
     </p>
   </div>
 
@@ -174,11 +188,16 @@ OTEL_SERVICE_NAME=checkout-api`}
 
   <div class="mb-8 space-y-4">
     <p>
-      The Traces tab shows one 32 pixel row per trace with its start time, root service and root
+      The trace list shows one row per trace with its start time, root service and root
       operation (with an HTTP method badge when the root span has one), duration bar, span count
       and status. The table sorts by start time or duration. The page size is 50, 100 or 200
-      traces and your choice is remembered. Export JSON or Export
-      CSV saves the traces on the current page.
+      traces and your choice is remembered.
+    </p>
+
+    <p>
+      The <strong>More actions</strong> menu next to the saved views copies a link to the list, creates
+      a <a href="#span-alerts">span alert</a> from its filters, and exports the matching traces: choose
+      how many (up to 10,000) and JSON or CSV.
     </p>
 
     <h3 id="list-filters" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Filters and Facets</h3>
@@ -198,7 +217,7 @@ OTEL_SERVICE_NAME=checkout-api`}
       <code>level:</code> are not accepted: use the facets for those. The syntax is the field
       clause syntax of <a href="/docs/query-syntax/#trace-attributes">Query Syntax</a>. A clause
       with a mistake is marked with the position of the problem, and every valid clause becomes a
-      chip you can remove. A key that starts with <code>resource.</code> reads the resource
+      chip you can remove. The help button next to it lists what can be written. A key that starts with <code>resource.</code> reads the resource
       attributes of the span. The box next to it opens a trace by id.
     </p>
 
@@ -225,9 +244,10 @@ OTEL_SERVICE_NAME=checkout-api`}
     </div>
 
     <p>
-      The duration presets next to the charts set a minimum duration in one click:
+      The <strong>Duration</strong> facet, under the status, sets a minimum duration in one click:
       <strong>&gt; p50</strong>, <strong>&gt; p95</strong> and <strong>&gt; p99</strong> (taken from the latency
-      distribution of the page) and <strong>&gt; 1s</strong>.
+      distribution of the page, with their value) and <strong>&gt; 1s</strong>. Two boxes under them take
+      any minimum and maximum.
     </p>
 
     <h3 id="list-peek" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Peek</h3>
@@ -236,14 +256,14 @@ OTEL_SERVICE_NAME=checkout-api`}
       Clicking a row (or pressing <code>Enter</code> on a focused row) opens the trace in a side
       sheet with the full trace view: waterfall, flame graph, stats and the span panel. <code>j</code>
       and <code>k</code> step to the next and previous trace, across page edges too. <code>Esc</code>
-      closes the span panel first and then the sheet. The URL carries <code>?peek=</code>, so a
+      closes the span panel first and then the sheet, and a click outside the sheet closes it too. The URL carries <code>?peek=</code>, so a
       reload or a shared link reopens the same trace. <code>O</code> opens the trace on its own page.
     </p>
 
     <h3 id="list-saved-views" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Saved Views</h3>
 
     <p>
-      The <strong>Saved views</strong> menu saves the filters, sort, tab and time range under a
+      The <strong>Saved views</strong> menu saves the filters, sort, view and time range under a
       name, private to you or shared with the organization. A saved view can be reopened, renamed,
       updated with the current state or deleted. While a view is open, <strong>Edited</strong>
       appears as soon as the page differs from it. A view does not store an Analyze setup. Trace
@@ -265,8 +285,17 @@ OTEL_SERVICE_NAME=checkout-api`}
 
     <p>
       Shortcuts are ignored while you type in a field, and <code>Enter</code> and <code>Space</code>
-      keep their own meaning on a focused button, link, tab or menu item. All of them are listed
-      in the global shortcuts help.
+      keep their own meaning on a focused button, link, tab or menu item. <code>?</code> lists the
+      ones of the page you are on, and the ones without Ctrl or Cmd can be turned off there.
+    </p>
+
+    <p>
+      These keys do the same job on every page of LogTide where the job exists: <code>/</code> searches,
+      <code>r</code> refreshes, <code>c</code> creates, <code>t</code> opens the time range and
+      <code>p</code> the project, <code>j</code> and <code>k</code> move through a list,
+      <code>Enter</code> opens the row, <code>x</code> selects it, <code>1</code> to <code>9</code>
+      switch tabs, <code>u</code> goes up a level and <code>Ctrl</code>+<code>s</code> saves.
+      <code>g</code> and a letter go to a page. The traces pages add:
     </p>
 
     <div class="overflow-x-auto">
@@ -391,7 +420,10 @@ OTEL_SERVICE_NAME=checkout-api`}
 
     <h3 id="span-panel" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Span Panel</h3>
 
-    <p>Selecting a span opens a panel with four tabs:</p>
+    <p>
+      Selecting a span opens a panel on the right or at the bottom. On the right it can be made wider by
+      dragging its edge. Its tabs:
+    </p>
 
     <div class="overflow-x-auto">
       <table class="w-full text-sm border-collapse">
@@ -402,10 +434,12 @@ OTEL_SERVICE_NAME=checkout-api`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Conversation</td><td class="py-2">Only on a model call that records its messages: system instructions, user, assistant, tool calls and tool results as a chat. See <a href="#conversations">AI Conversations</a> for the formats it reads.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Details</td><td class="py-2">The span attributes, the resource attributes, the instrumentation scope (name and version of the library that produced the span), identifiers, and a <strong>Gen AI</strong> section (provider, operation, request and response model, input and output tokens, finish reason) when the span carries <code>gen_ai.*</code> attributes. An exception recorded on the span is shown as a callout. An attribute can be used to filter the list, or pinned as a column (up to three).</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Events</td><td class="py-2">The span events with their attributes.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Links</td><td class="py-2">Linked traces and spans, with a jump to each.</td></tr>
-          <tr><td class="py-2 pr-4">Logs</td><td class="py-2">The logs correlated with the span.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Logs</td><td class="py-2">The logs correlated with the span.</td></tr>
+          <tr><td class="py-2 pr-4">Raw</td><td class="py-2">The whole span as JSON, to copy or download.</td></tr>
         </tbody>
       </table>
     </div>
@@ -441,19 +475,21 @@ OTEL_SERVICE_NAME=checkout-api`}
 
   <div class="mb-8 space-y-4">
     <p>
-      The <strong>Operations</strong> tab is a dense table of every service and operation with
+      <strong>Operations</strong> is a table of every service and operation with
       requests, throughput per minute, error rate and p50, p95 and p99. It counts entry spans
       (server and consumer kinds), so a request is counted once where it arrives. A throughput
       under 0.05 per minute is shown as <code>&lt;0.1/min</code>. Clicking an operation goes to the
-      Traces tab filtered by that operation and sorted by duration, and clears the service filter.
+      trace list filtered by that operation and sorted by duration, and clears the service filter.
       Each row has a <strong>Create alert</strong> action that starts a <a href="#span-alerts">span
       alert</a> on that operation.
     </p>
 
     <p>
-      The <strong>Map</strong> tab draws the services seen in the time range as nodes and the calls
-      between them as edges. Selecting a node shows its error rate, average latency and total calls,
-      and <strong>View operations</strong> opens the Operations tab for that service.
+      The <strong>Service map</strong> draws the services seen in the time range as cards, callers on the
+      left and the services they call to their right, each with its health, calls, error rate and p95.
+      Pointing at a service lights up its calls with their counts. Selecting it lists who it calls and
+      who calls it, and <strong>View operations</strong> opens Operations for that service. The map can be
+      zoomed and exported as a PNG.
     </p>
   </div>
 
@@ -465,9 +501,9 @@ OTEL_SERVICE_NAME=checkout-api`}
     <p>
       The trace list answers questions about single traces. <strong>Analyze</strong> answers
       questions about spans: which operation got slower, which attribute value fails more often,
-      where the long requests cluster. It reads individual spans, so on this tab the
+      where the long requests cluster. It reads individual spans, so in this view the
       <code>service</code> and <code>operation</code> filters mean the span, not the root of a
-      trace. It shares the filters, duration filters and time range of the Traces tab.
+      trace. It shares the filters, duration filters and time range of the trace list.
     </p>
 
     <h3 id="analyze-views" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Group By, Measures and Views</h3>
@@ -489,7 +525,7 @@ OTEL_SERVICE_NAME=checkout-api`}
     </p>
 
     <p>
-      The state of the tab lives in the URL (<code>gb</code>, <code>viz</code>, <code>measure</code>
+      The state of the view lives in the URL (<code>gb</code>, <code>viz</code>, <code>measure</code>
       and <code>spanStatus</code> next to the shared filters). Saved views do not store it.
     </p>
 
@@ -511,6 +547,45 @@ OTEL_SERVICE_NAME=checkout-api`}
       <li>On TimescaleDB percentiles are exact. On ClickHouse they are exact up to 8,192 spans in a group and approximate above that, and on MongoDB they are always approximate. When they are approximate the table headers and the chart say so.</li>
       <li>In a project with <a href="/docs/trace-sampling/">trace sampling</a>, counts and error rates are estimates and are marked with <code>~</code>. Percentiles are computed on the stored spans.</li>
     </ul>
+  </div>
+
+  <h2 id="conversations" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    AI Conversations
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      <strong>Conversations</strong> follows the chats of an AI assistant from the first message to the
+      last, not one model call at a time. Every conversation shows its turns, model calls, tokens, errors
+      and last activity, and opens on its turns: what was asked, which tools ran, what was answered, how
+      long it took and what failed. From a turn you go to its trace, and the trace page says which turn
+      it is, with links to the one before and the one after.
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Attribute</th>
+            <th class="py-2 font-semibold">Used for</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>gen_ai.conversation.id</code></td><td class="py-2">Required. Spans with the same id belong to one conversation, and each trace that has it is one turn.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>gen_ai.operation.name</code></td><td class="py-2"><code>chat</code>, <code>text_completion</code> and <code>generate_content</code> are model calls. <code>execute_tool</code> spans are listed as tools.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>gen_ai.usage.input_tokens</code>, <code>gen_ai.usage.output_tokens</code></td><td class="py-2">Tokens, read from model calls only, because an agent span may repeat the sum of its calls. The older <code>prompt_tokens</code> and <code>completion_tokens</code> work too.</td></tr>
+          <tr><td class="py-2 pr-4"><code>gen_ai.input.messages</code>, <code>gen_ai.output.messages</code></td><td class="py-2">The question and the answer. Messages recorded by OpenLLMetry, OpenInference and the Vercel AI SDK are read as well.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Most SDKs do not record messages unless you ask them to: without them a conversation still has its
+      numbers, with no text. Messages are user content, and the
+      PII masking rules of the project apply to them before they are
+      stored. In a project with <a href="/docs/trace-sampling/">trace sampling</a> some turns are never
+      stored, and the page says so.
+    </p>
   </div>
 
   <h2 id="compare" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -594,7 +669,7 @@ OTEL_SERVICE_NAME=checkout-api`}
 
     <p>
       Email, webhook, Slack, Discord, Teams, PagerDuty and in-app notifications state the measure,
-      the value, the threshold and the group, link to the Analyze tab on the evaluated window, and
+      the value, the threshold and the group, link to Analyze on the evaluated window, and
       mark a value that was estimated from sampled spans. The alert history shows the value and the
       same link. The webhook payload is described in
       <a href="/docs/webhooks/#span-alert-instance">Webhooks</a>.
@@ -623,11 +698,12 @@ OTEL_SERVICE_NAME=checkout-api`}
 
     <h3 id="span-alert-create" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Preview and Where to Create</h3>
 
-    <p>You can start a span alert from four places:</p>
+    <p>You can start a span alert from five places:</p>
 
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li><strong>Analyze tab, Create alert.</strong> The dialog carries the filters, group by and measure of the view. A note says what it could not carry over, for example that the rule watches a sliding window and not the selected time range.</li>
-      <li><strong>A row of the Operations tab.</strong> The rule watches the p95 of the entry spans of that service and operation.</li>
+      <li><strong>Analyze, Create alert.</strong> The dialog carries the filters, group by and measure of the view. A note says what it could not carry over, for example that the rule watches a sliding window and not the selected time range.</li>
+      <li><strong>The trace list, More actions, Create alert.</strong> The rule takes the filters of the list. It counts the matching spans when the list is filtered by errors or by duration, and watches their p95 otherwise.</li>
+      <li><strong>A row of Operations.</strong> The rule watches the p95 of the entry spans of that service and operation.</li>
       <li><strong>The trace header.</strong> The rule watches the p95 of the root operation of the trace over time, not that single trace.</li>
       <li><strong>Alerts, New alert, Span.</strong> An empty dialog.</li>
     </ul>
@@ -759,6 +835,8 @@ curl -G "http://localhost:8080/api/v1/spans/aggregate" \\
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>GET /spans/aggregate</code></td><td class="py-2">Spans grouped by up to two <code>groupBy</code> values (repeat the key): <code>service</code>, <code>operation</code>, <code>kind</code>, <code>status</code> or <code>attr:&lt;key&gt;</code>. Each group has count, errors, error rate, average, p50, p95, p99 and total. <code>orderBy</code> (<code>count</code>, <code>errorCount</code>, <code>errorRate</code>, <code>avgMs</code>, <code>p50Ms</code>, <code>p95Ms</code>, <code>p99Ms</code> or <code>sumMs</code>), <code>limit</code> (1 to 100, default 20), <code>series=true</code> adds a time series per group. The answer has <code>totalGroups</code> (counted up to 10,000), <code>percentiles</code> (<code>exact</code> or <code>approximate</code>) and <code>estimated</code>. A group by an attribute allows at most 7 days.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>GET /spans/heatmap</code></td><td class="py-2">Span counts and error counts per time bucket and duration bucket, with the bounds of the buckets.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>GET /spans/attribute-keys</code></td><td class="py-2">The attribute keys seen in the range, as <code>&#123; keys &#125;</code>. <code>service</code>, <code>limit</code> (1 to 200).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>GET /spans/conversations</code></td><td class="py-2">The AI conversations of the range with turns, model calls, tokens, errors, first and last activity and the start of the first user message. <code>service</code>, <code>q</code> (part of the id), <code>sortBy</code> (<code>lastAt</code>, <code>turns</code>, <code>tokens</code> or <code>errors</code>), <code>sortOrder</code>, <code>limit</code> (1 to 100, default 50), <code>offset</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>GET /spans/conversations/turns</code></td><td class="py-2">One conversation: a summary, the trace ids of its turns in order (the last 1,000) and the turns with question, answer, models, tools, tokens and errors. <code>id</code> is required, <code>limit</code> is 0 to 50 (default 20, 0 gives no turns), <code>offset</code>.</td></tr>
           <tr><td class="py-2 pr-4"><code>GET /spans/rank</code></td><td class="py-2">How many spans of a service and operation were faster than, and as fast as, a duration. <code>service</code>, <code>operation</code> and <code>durationMs</code> are required. This is what the <a href="#span-percentile">percentile of a span</a> uses.</td></tr>
         </tbody>
       </table>
@@ -800,7 +878,7 @@ curl -G "http://localhost:8080/api/v1/spans/aggregate" \\
         <tbody class="text-muted-foreground">
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Spans loaded for one trace page</td><td class="py-2">10,000. A larger trace shows "Showing the first N of M spans". The critical path, self time, service strip and stats then cover the loaded spans only.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Time range of span queries</td><td class="py-2">31 days, and 7 days for a group by an attribute.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4">Query time</td><td class="py-2">30 seconds by default (<code>ANALYTICS_TIMEOUT_MS</code>). Past it, the trace list, facets, volume, stats, operations and span queries answer <code>504</code>, and the Analyze tab shows a retry button. MCP tools return a tool error. See <a href="/docs/storage-engines/#analytics-limits">Storage Engines</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Query time</td><td class="py-2">30 seconds by default (<code>ANALYTICS_TIMEOUT_MS</code>). Past it, the trace list, facets, volume, stats, operations and span queries answer <code>504</code>, and Analyze shows a retry button. MCP tools return a tool error. See <a href="/docs/storage-engines/#analytics-limits">Storage Engines</a>.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Trace list page</td><td class="py-2">200 traces.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Span list</td><td class="py-2">50 per page in the app, 200 per request, and up to offset 10,000.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Group by</td><td class="py-2">2 fields. Groups are counted up to 10,000.</td></tr>

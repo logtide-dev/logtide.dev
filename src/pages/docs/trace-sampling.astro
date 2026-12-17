@@ -155,7 +155,7 @@ const keywords = [
     <p>Estimated numbers are marked where they are shown:</p>
 
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li>In the Analyze and Operations tabs of the traces page, counts and error rates carry a <code>~</code>, and a hint explains that they are estimated. A group with few stored spans says so.</li>
+      <li>In the Analyze and Operations views of traces, counts and error rates carry a <code>~</code>, and a hint explains that they are estimated. A group with few stored spans says so.</li>
       <li>The span duration heatmap and the latency histogram show the same hint.</li>
       <li>The API says it in the response: <code>estimated</code> on <code>GET /api/v1/spans/aggregate</code>, <code>/spans/heatmap</code>, <code>/traces/operations</code>, <code>/traces/latency-histogram</code>, and on the nodes and edges of <code>/traces/service-map</code>. Dashboard trace panels, metrics sources, the digest and the <a href="/docs/mcp/#tools-traces">MCP trace tools</a> say it too.</li>
       <li>Span alert rules use estimated counts and rates, but a group needs enough stored spans (<code>minSpans</code>) before a percentile, average or error rate rule has a value. See <a href="/docs/webhooks/#span-alert-instance">span alert payloads</a>.</li>
