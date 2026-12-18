@@ -9,6 +9,8 @@ const headings = [
   { text: "Overview", slug: "overview", depth: 2 },
   { text: "Phases", slug: "phases", depth: 2 },
   { text: "Context Contract", slug: "context-contract", depth: 2 },
+  { text: "After Phases", slug: "after-phases", depth: 2 },
+  { text: "Execution Guarantees", slug: "execution", depth: 2 },
   { text: "Rejecting an Operation", slug: "rejecting", depth: 2 },
   { text: "Registering Hooks", slug: "registering", depth: 2 },
   { text: "Conventions & Limits", slug: "conventions", depth: 2 }
@@ -20,6 +22,7 @@ const keywords = [
   "webhook dispatch hook",
   "backend extension points",
   "HOOKS_MODULES",
+  "HookRejectionError",
   "self-hosted log platform extensibility"
 ];
 ---
@@ -41,7 +44,8 @@ const keywords = [
     Lifecycle hooks are a small, intentional set of named extension points inside the backend.
     Each phase is a specific moment in a specific code path where a registered handler may
     <strong>observe</strong> an operation, and on <em>before</em> phases also <strong>mutate</strong>
-    or <strong>reject</strong> it - without forking LogTide.
+    or <strong>reject</strong> it, without forking LogTide. This page is the contract reference for
+    operators and downstream distributions.
   </p>
 
   <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -52,7 +56,8 @@ const keywords = [
     <p>
       Hooks are <strong>not</strong> a general event bus, an async emitter, or a plugin system.
       They are a fixed contract aimed at operators and downstream distributions that need to
-      enforce policy or emit telemetry on the hot path.
+      enforce policy or emit telemetry on the hot path. For packaging hook code with other
+      extension points, see <a href="/docs/extensions/">Extensions</a>.
     </p>
 
     <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
@@ -61,9 +66,9 @@ const keywords = [
         <div>
           <h4 class="font-medium mb-1">Zero overhead by default</h4>
           <p class="text-sm text-muted-foreground">
-            Nothing is registered by default. In an OSS deployment with no external modules,
-            a <code>hasHandlers</code> guard short-circuits every phase, and the hook path is
-            skipped entirely.
+            Nothing is registered by default. In an OSS deployment with no external modules and no
+            downstream bootstrap code, <code>hasHandlers</code> returns false for every phase, and
+            the hook path is skipped entirely. There is no overhead.
           </p>
         </div>
       </div>
@@ -77,7 +82,7 @@ const keywords = [
   <div class="mb-8 space-y-4">
     <p>
       <strong>Before</strong> phases can observe, mutate, and reject. <strong>After</strong> phases
-      are fire-and-forget observers - they cannot mutate or reject, and any error they throw is
+      are fire-and-forget observers: they cannot mutate or reject, and any error they throw is
       caught, logged, and discarded.
     </p>
 
@@ -86,17 +91,18 @@ const keywords = [
         <thead>
           <tr class="border-b border-border text-left">
             <th class="py-2 pr-4 font-semibold">Phase</th>
-            <th class="py-2 font-semibold">When it runs</th>
+            <th class="py-2 pr-4 font-semibold">When it runs</th>
+            <th class="py-2 font-semibold">Code path</th>
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeIngest</code></td><td class="py-2">After auth, PII masking and quota checks, immediately before the reservoir write. Covers both HTTP (<code>POST /api/v1/ingest</code>) and OTLP log ingestion.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeQuery</code></td><td class="py-2">At the top of the main log query path, before the cache key is built. (Stats, histogram, trace and context endpoints are not covered in v1.)</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeAlertEvaluation</code></td><td class="py-2">Once per rule, inside the alert evaluation loop, before the rule is checked.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeWebhookDispatch</code></td><td class="py-2">Immediately before the outbound request, after headers and payload are assembled. Covers both the notification-channel and legacy alert-rule <code>webhook_url</code> paths.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>afterIngest</code></td><td class="py-2">After the batch finishes, including paths where nothing was written. Carries counts only - no log content.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>afterAlertTriggered</code></td><td class="py-2">After an alert trigger is persisted to history, before notification jobs are enqueued.</td></tr>
-          <tr><td class="py-2 pr-4"><code>afterWebhookDispatch</code></td><td class="py-2">After each webhook delivery attempt completes, on both the queued and synchronous paths.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeIngest</code></td><td class="py-2 pr-4">After auth, PII masking and quota checks, and after records are converted to the storage format, immediately before the reservoir write.</td><td class="py-2">The ingestion service. Covers both HTTP ingestion (<code>POST /api/v1/ingest</code>) and OTLP log ingestion, since both go through it.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeQuery</code></td><td class="py-2 pr-4">At the top of the log query service, after request parsing and access checks in the route, before the cache key is built.</td><td class="py-2">Every log read path goes through it: search, count, histogram, facets and field discovery, and the SSE live tail, which polls search. Trace and log-context endpoints are not covered (see <a href="#conventions">Conventions &amp; Limits</a>).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeAlertEvaluation</code></td><td class="py-2 pr-4">Once per rule, inside the alert evaluation loop, before the rule is checked.</td><td class="py-2">The alerts service.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeWebhookDispatch</code></td><td class="py-2 pr-4">Immediately before the outbound request, after headers and payload are fully assembled.</td><td class="py-2">The webhook provider of notification channels, and the legacy alert-rule <code>webhook_url</code> path. Both paths are covered.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>afterIngest</code></td><td class="py-2 pr-4">After the batch finishes processing, including paths where nothing was written (all records rejected or filtered by a hook).</td><td class="py-2">The ingestion service. Covers both HTTP and OTLP ingestion.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>afterAlertTriggered</code></td><td class="py-2 pr-4">Once per notification, not per evaluation: when a rule transitions to firing, and on each re-notification of a rule that keeps firing. Fires after the alert history row is persisted, before notification jobs are enqueued. Steady firing without a re-notification, snoozed transitions and resolves do not fire it.</td><td class="py-2">The alerts service and the metric alert evaluator.</td></tr>
+          <tr><td class="py-2 pr-4"><code>afterWebhookDispatch</code></td><td class="py-2 pr-4">After each webhook delivery attempt completes, on both the queued and synchronous dispatch paths.</td><td class="py-2">The webhook dispatcher. Covers every delivery: queued deliveries from the delivery job (alert, error, monitor, incident events and replays) and synchronous deliveries from the notification-channel provider, channel tests included.</td></tr>
         </tbody>
       </table>
     </div>
@@ -108,8 +114,9 @@ const keywords = [
 
   <div class="mb-8 space-y-4">
     <p>
-      Each phase receives a typed context object. Fields marked <code>readonly</code> must not be
-      mutated; the remaining fields are the intended mutation surface.
+      Each phase receives a typed context object. These interfaces are the source of truth. Fields
+      marked <code>readonly</code> must not be mutated; the remaining fields are the intended
+      mutation surface.
     </p>
 
     <h3 id="before-ingest-context" class="text-lg font-semibold mb-3 scroll-mt-24">
@@ -129,11 +136,33 @@ const keywords = [
   records: IngestLogRecord[];
 }`}
     />
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Status</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organizationId</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Null when the organization of the project cannot be resolved.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>projectId</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Always set.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>eventCount</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Snapshot taken before hooks run; not recomputed if <code>records</code> is mutated.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>byteSize</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Byte length of <code>JSON.stringify(records)</code>, computed only when handlers exist. Not recomputed after mutation.</td></tr>
+          <tr><td class="py-2 pr-4"><code>records</code></td><td class="py-2 pr-4">Mutable</td><td class="py-2">May be filtered, redacted, reordered, or replaced with a new array. If the array is emptied, ingestion returns 0 and no downstream processing happens. If records are filtered or replaced, downstream consumers (Sigma detection, exception parsing, pipeline processing, metering, correlation) are realigned with the new array so they never see phantom entries. Records with no original counterpart are synthesized as minimal <code>LogInput</code> entries for downstream.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <p class="text-sm text-muted-foreground">
-      Filtering or replacing <code>records</code> automatically realigns every downstream consumer
-      (Sigma detection, exception parsing, pipeline processing, metering, correlation) so they never
-      see phantom entries. Mutate fields in place or filter the array - do <strong>not</strong> clone
-      records you want to keep, since downstream realignment is keyed by object identity.
+      <strong class="text-foreground">Mutate in place, do not clone.</strong> The downstream
+      realignment is keyed by object identity: a record is "original" if it is the same object
+      reference as one in the pre-hook snapshot. A handler that clones records
+      (<code>ctx.records = ctx.records.map(r =&gt; (&#123; ...r &#125;))</code>) produces new objects with
+      no match in the snapshot. All cloned records are then treated as hook-created, and the
+      synthesized view loses span and session ids. Mutate fields in place or filter the array; do
+      not clone records you want to keep.
     </p>
 
     <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
@@ -142,13 +171,80 @@ const keywords = [
         <div>
           <h4 class="font-medium mb-1">Tenancy is enforced</h4>
           <p class="text-sm text-muted-foreground">
-            Every record's <code>projectId</code> must still match the original project after hooks
-            run. Changing it is treated as a cross-tenant write and fails closed with HTTP 500.
-            Hooks cannot move data across tenant boundaries, even intentionally.
+            The ingestion service checks that every record's <code>projectId</code> still matches
+            the original project after hooks run. Changing it is treated as a cross-tenant write
+            attempt and fails closed with HTTP 500 (a <code>HookExecutionError</code> whose cause is
+            "beforeIngest hook changed record projectId"). Hooks cannot move data across tenant
+            boundaries, even if the operator intends it.
           </p>
         </div>
       </div>
     </div>
+
+    <h3 id="before-query-context" class="text-lg font-semibold mb-3 scroll-mt-24">
+      <code>BeforeQueryContext</code>
+    </h3>
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`export interface BeforeQueryContext {
+  /** From the request context; null on session-auth routes (org not bound). */
+  readonly organizationId: string | null;
+  /** Informational snapshot of params.projectId taken before hooks ran. */
+  readonly projectIds: string[];
+  /** MUTABLE: narrow the time range, force filters, cap limit, etc. */
+  params: LogQueryParams;
+}`}
+    />
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Status</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organizationId</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Null on session-auth query routes, where the organization is not bound to the request context.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>projectIds</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Informational snapshot of <code>params.projectId</code> at hook entry.</td></tr>
+          <tr><td class="py-2 pr-4"><code>params</code></td><td class="py-2 pr-4">Mutable</td><td class="py-2">Mutations drive both the cache key and the storage read. Mutating <code>params</code> before the cache key is built is the intended way to force time-range caps, inject mandatory filters, or reduce the limit.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="before-alert-evaluation-context" class="text-lg font-semibold mb-3 scroll-mt-24">
+      <code>BeforeAlertEvaluationContext</code>
+    </h3>
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`export interface BeforeAlertEvaluationContext {
+  readonly organizationId: string;
+  readonly ruleId: string;
+  readonly ruleType: 'threshold' | 'rate_of_change' | 'metric' | 'span';
+}`}
+    />
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Status</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organizationId</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Always set (alert rules are organization-scoped).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>ruleId</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">UUID of the rule about to be evaluated.</td></tr>
+          <tr><td class="py-2 pr-4"><code>ruleType</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Rule kind.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">
+      All fields are read-only. This context is informational only: there is no mutable surface.
+      Rejecting it skips the rule for this evaluation cycle.
+    </p>
 
     <h3 id="before-webhook-dispatch-context" class="text-lg font-semibold mb-3 scroll-mt-24">
       <code>BeforeWebhookDispatchContext</code>
@@ -158,9 +254,11 @@ const keywords = [
       theme="one-dark-pro"
       code={`export interface BeforeWebhookDispatchContext {
   readonly organizationId: string | null;
+  /** Set on the notification-channel path. */
   readonly channelId?: string;
+  /** Set on the legacy alert-rule webhook path. */
   readonly ruleId?: string;
-  /** READONLY: mutating the target would sidestep validated, SSRF-checked config. */
+  /** READONLY: mutating the target would sidestep validated channel config. */
   readonly url: string;
   readonly targetHost: string;
   /** MUTABLE: e.g. inject signing/compliance headers. */
@@ -169,13 +267,188 @@ const keywords = [
   body: Record<string, unknown>;
 }`}
     />
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Status</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organizationId</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Null when the channel has no organization context.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>channelId</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Present on the notification-channel path. Also set on the legacy alert-rule <code>webhook_url</code> path when the webhook comes from a notification channel (the job resolves the channel id and passes it through).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>ruleId</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Present on the legacy alert-rule <code>webhook_url</code> path, absent on the channel path. On the legacy path both <code>ruleId</code> and <code>channelId</code> are available.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>url</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">The validated webhook URL. Read-only by design: changing the target would bypass the SSRF-validated channel configuration. The outbound call still validates the URL against the SSRF guard whatever a hook does to other fields.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>targetHost</code></td><td class="py-2 pr-4">Read-only</td><td class="py-2">Hostname extracted from <code>url</code>, so handlers do not need to parse it again.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>headers</code></td><td class="py-2 pr-4">Mutable</td><td class="py-2">Add, remove or replace outbound headers (for example HMAC signatures or compliance headers).</td></tr>
+          <tr><td class="py-2 pr-4"><code>body</code></td><td class="py-2 pr-4">Mutable</td><td class="py-2">Redact or enrich the JSON payload before it is sent.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="after-phases" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    After Phases
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      After-phase handlers are fire-and-forget observers. They cannot mutate or reject: all context
+      fields are <code>readonly</code>. Throwing from an after-phase handler is caught by the
+      registry, logged with <code>console.warn</code>, and discarded. The operation that triggered
+      the hook has already completed, so the error does not affect its outcome.
+    </p>
     <p class="text-sm text-muted-foreground">
-      The other before contexts follow the same shape: <code>BeforeQueryContext</code> exposes a
-      mutable <code>params</code> (mutations drive both the cache key and the read), and
-      <code>BeforeAlertEvaluationContext</code> is informational only (<code>organizationId</code>,
-      <code>ruleId</code>, <code>ruleType</code>) - rejecting it skips that rule for the cycle.
-      After-phase contexts are entirely <code>readonly</code>: counts, ids, and per-attempt delivery
-      results for telemetry and audit logging.
+      The <code>hasHandlers</code> guard applies to after phases the same way as to before phases.
+      After-phase handlers are registered exactly like before-phase handlers, with
+      <code>hooks.register()</code> in code or <code>HOOKS_MODULES</code> for container
+      deployments, and one module can register both.
+    </p>
+
+    <h3 id="after-ingest-context" class="text-lg font-semibold mb-3 scroll-mt-24">
+      <code>AfterIngestContext</code>
+    </h3>
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`export interface AfterIngestContext {
+  readonly organizationId: string | null;
+  readonly projectId: string;
+  readonly acceptedCount: number;
+  readonly rejectedCount: number;
+  readonly rejectionReasons: readonly string[];
+}`}
+    />
+    <p class="text-sm text-muted-foreground">
+      Fires when the batch finishes processing, including paths where nothing was written (all
+      records rejected by ingestion-side checks or filtered by a <code>beforeIngest</code> handler).
+      Covers both HTTP and OTLP ingestion. Carries counts only: log content is not available at
+      this point.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organizationId</code></td><td class="py-2">Null when the organization of the project cannot be resolved (same as <code>BeforeIngestContext</code>).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>projectId</code></td><td class="py-2">Always set.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>acceptedCount</code></td><td class="py-2">Number of records written to storage.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>rejectedCount</code></td><td class="py-2">Number of records dropped by ingestion-side checks (currently PII masking failures). Records filtered by <code>beforeIngest</code> handlers are not counted here; you control those handlers and can count inside them.</td></tr>
+          <tr><td class="py-2 pr-4"><code>rejectionReasons</code></td><td class="py-2">Read-only array of reason strings for ingestion-side rejections. May be empty. Records filtered by <code>beforeIngest</code> handlers do not contribute to it.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="after-alert-triggered-context" class="text-lg font-semibold mb-3 scroll-mt-24">
+      <code>AfterAlertTriggeredContext</code>
+    </h3>
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`export interface AfterAlertTriggeredContext {
+  readonly organizationId: string;
+  readonly projectId: string | null;
+  readonly ruleId: string;
+  readonly ruleName: string;
+  readonly historyId: string;
+  readonly logCount: number;
+  readonly baselineMetadata: Readonly<Record<string, unknown>> | null;
+}`}
+    />
+    <p class="text-sm text-muted-foreground">
+      Fires after an alert trigger is persisted to alert history, before notification jobs are
+      enqueued. A good place to emit metrics or audit events for alert activity.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organizationId</code></td><td class="py-2">Always set (alert rules are organization-scoped).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>projectId</code></td><td class="py-2">Null for organization-wide rules without a project filter.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>ruleId</code></td><td class="py-2">UUID of the alert rule that fired.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>ruleName</code></td><td class="py-2">Display name of the rule.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>historyId</code></td><td class="py-2">UUID of the new alert history record.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>logCount</code></td><td class="py-2">Number of matching log events that triggered the rule.</td></tr>
+          <tr><td class="py-2 pr-4"><code>baselineMetadata</code></td><td class="py-2">Non-null for anomaly and rate-of-change rules, with baseline and deviation stats. Null for plain threshold rules.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="after-webhook-dispatch-context" class="text-lg font-semibold mb-3 scroll-mt-24">
+      <code>AfterWebhookDispatchContext</code>
+    </h3>
+    <Code
+      lang="typescript"
+      theme="one-dark-pro"
+      code={`export interface AfterWebhookDispatchContext {
+  readonly organizationId: string | null;
+  readonly channelId?: string;
+  readonly ruleId?: string;
+  readonly eventType: string;
+  readonly url: string;
+  readonly success: boolean;
+  readonly statusCode: number | null;
+  readonly durationMs: number;
+  readonly error: string | null;
+  readonly retryable: boolean;
+}`}
+    />
+    <p class="text-sm text-muted-foreground">
+      Fires after each webhook delivery attempt completes. Useful for delivery metrics and audit
+      logging. See <a href="/docs/webhooks/">Webhooks</a> for the delivery contract.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organizationId</code></td><td class="py-2">Null when the channel has no organization context.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>channelId</code></td><td class="py-2">Present on the notification-channel path.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>ruleId</code></td><td class="py-2">Present on the legacy alert-rule path.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>eventType</code></td><td class="py-2">The webhook event type string, for example <code>alert.triggered</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>url</code></td><td class="py-2">The validated webhook URL that was called.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>success</code></td><td class="py-2"><code>true</code> if the attempt received a 2xx response.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>statusCode</code></td><td class="py-2">HTTP response status code, or <code>null</code> if the request never completed (timeout, network error).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>durationMs</code></td><td class="py-2">Round-trip time of this attempt in milliseconds.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>error</code></td><td class="py-2">Error message if <code>success</code> is <code>false</code>, otherwise <code>null</code>.</td></tr>
+          <tr><td class="py-2 pr-4"><code>retryable</code></td><td class="py-2"><code>true</code> if the failure is eligible for a retry attempt (5xx, 429, timeout).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="execution" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Execution Guarantees
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Handlers registered for a phase run sequentially, in registration order. The phase is not
+      parallelized. Each handler awaits the previous one before the next starts, so a later handler
+      sees any mutations made by an earlier one.
+    </p>
+    <p>
+      The first handler to throw short-circuits the phase: later handlers do not run.
+    </p>
+    <p>
+      <code>eventCount</code> and <code>byteSize</code> on <code>BeforeIngestContext</code> are
+      snapshots taken before any handler runs. They are not recomputed after a handler mutates
+      <code>records</code>; use <code>ctx.records.length</code> for the post-mutation count.
     </p>
   </div>
 
@@ -186,19 +459,35 @@ const keywords = [
   <div class="mb-8 space-y-4">
     <p>
       A before-phase handler aborts the operation by throwing <code>HookRejectionError(code,
-      message, statusCode)</code>. The registry propagates it as-is, and the global error handler
-      surfaces a machine-readable error body - the same path as capability and quota errors.
+      message, statusCode)</code>. The registry detects it with <code>instanceof</code> and
+      propagates it as-is, without wrapping. The global error handler surfaces a machine-readable
+      error body, the same path as capability and quota errors.
     </p>
 
     <Code
       lang="typescript"
       theme="one-dark-pro"
-      code={`hooks.register('beforeIngest', async (ctx) => {
+      code={`export class HookRejectionError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly statusCode: number = 403
+  ) { ... }
+}
+
+hooks.register('beforeIngest', async (ctx) => {
   if (ctx.byteSize > 5 * 1024 * 1024) {
     throw new HookRejectionError('policy.batch_too_large', 'Batch exceeds 5MB', 429);
   }
 });`}
     />
+
+    <p class="text-sm text-muted-foreground">
+      Rejection applies to before phases only. After phases are fire-and-forget: any error thrown
+      there, <code>HookRejectionError</code> included, is caught, logged with
+      <code>console.warn</code>, and discarded, because the operation has already completed and
+      cannot be cancelled.
+    </p>
 
     <div class="overflow-x-auto">
       <table class="w-full text-sm border-collapse">
@@ -209,9 +498,11 @@ const keywords = [
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeIngest</code> / <code>beforeQuery</code></td><td class="py-2">The operation aborts; the client receives the <code>statusCode</code>, <code>code</code> and <code>message</code>.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeAlertEvaluation</code></td><td class="py-2">That rule is skipped for this cycle; the rest of the batch continues.</td></tr>
-          <tr><td class="py-2 pr-4"><code>beforeWebhookDispatch</code></td><td class="py-2">The delivery is recorded as failed; no retry.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeIngest</code></td><td class="py-2">Ingestion aborts. The client receives the <code>statusCode</code>, <code>code</code> and <code>message</code> in a machine-readable error body.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeQuery</code></td><td class="py-2">The query aborts, with the same HTTP error surface.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeAlertEvaluation</code></td><td class="py-2">That rule is skipped for this evaluation cycle. The rejection is logged (<code>[Alerts] Rule &lt;id&gt; skipped by hook: &lt;code&gt;</code>). The rest of the batch continues.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>beforeWebhookDispatch</code> (channel path)</td><td class="py-2">The delivery is recorded as failed. The provider returns <code>&#123; success: false, error: 'Webhook dispatch rejected: &lt;message&gt;' &#125;</code>. No retry.</td></tr>
+          <tr><td class="py-2 pr-4"><code>beforeWebhookDispatch</code> (legacy path)</td><td class="py-2">The rejection propagates out of the sender, and the job records the raw <code>HookRejectionError</code> message as the delivery failure in alert history (without the <code>Webhook dispatch rejected:</code> prefix of the channel path). No retry.</td></tr>
         </tbody>
       </table>
     </div>
@@ -222,15 +513,32 @@ const keywords = [
         <div>
           <h4 class="font-medium mb-1">Unexpected errors fail closed</h4>
           <p class="text-sm text-muted-foreground">
-            Any thrown error that is <em>not</em> a <code>HookRejectionError</code> is wrapped in a
-            500. The operation is blocked, the original cause is chained into server logs only, and
-            the client receives a bare <code>Internal Server Error</code> with no detail. After-phase
-            handlers are the exception - their errors are logged and discarded, since the operation
-            has already completed.
+            Any thrown error that is <em>not</em> a <code>HookRejectionError</code> is caught by the
+            registry, logged server-side with the original error, and wrapped in a
+            <code>HookExecutionError</code> (code <code>hook.execution_failed</code>, status 500).
+            The operation is blocked, the original cause is chained as <code>Error.cause</code>
+            and appears in server logs only, and the client receives a bare
+            <code>&#123; statusCode: 500, error: 'Internal Server Error' &#125;</code> with no <code>code</code>
+            field and no detail. After-phase handlers are the exception: their errors are logged
+            and discarded, since the operation has already completed.
           </p>
         </div>
       </div>
     </div>
+
+    <p class="text-sm text-muted-foreground">
+      <strong class="text-foreground">OTLP.</strong> On <code>POST /v1/otlp/logs</code>, a
+      <code>HookExecutionError</code> is caught by the route and translated to HTTP 503 with
+      <code>&#123; partialSuccess: &#123; rejectedLogRecords: -1, errorMessage: 'temporary ingestion failure' &#125; &#125;</code>.
+      The 503 marks a retryable server-side failure, so OTLP exporters retry instead of dropping
+      the batch.
+    </p>
+    <p class="text-sm text-muted-foreground">
+      <strong class="text-foreground">Alert evaluation.</strong> An unexpected hook error in the
+      evaluation loop is caught at the call site. The rule is skipped and the error is logged
+      (<code>[Alerts] Rule &lt;id&gt; skipped, hook failed: &lt;err&gt;</code>), but the
+      <code>HookExecutionError</code> is not rethrown, so the batch survives.
+    </p>
   </div>
 
   <h2 id="registering" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -244,9 +552,12 @@ const keywords = [
       </h3>
       <p class="text-sm text-muted-foreground mb-3">
         Set <code>HOOKS_MODULES</code> to a comma-separated list of absolute paths to <code>.js</code>
-        or <code>.mjs</code> files. Each must default-export a register function, called at boot on
-        both the server and worker. A load failure is fatal - the process exits rather than run
-        without the intended policy.
+        or <code>.mjs</code> files. Each file must default-export a function with the signature
+        <code>(hooks: HookRegistry, helpers: HookModuleHelpers) =&gt; void | Promise&lt;void&gt;</code>;
+        the second argument is optional for modules that only observe or mutate. The loader calls it
+        at boot on both the server and the worker process. A load failure (missing file, bad export,
+        any error from the register function) is fatal: the process exits rather than run without
+        the intended policy.
       </p>
       <Code
         lang="bash"
@@ -254,8 +565,10 @@ const keywords = [
         code={`HOOKS_MODULES=/etc/logtide/hooks/policy.mjs,/etc/logtide/hooks/audit.mjs`}
       />
       <p class="text-sm text-muted-foreground my-3">
-        External modules receive <code>HookRejectionError</code> via the second argument, so they can
-        produce clean 4xx rejections without importing backend internals:
+        The <code>helpers</code> argument carries the <code>HookRejectionError</code> class, so
+        external modules can produce clean 4xx rejections without importing backend internals. The
+        registry's <code>instanceof</code> check uses the same class reference passed through
+        <code>helpers</code>, so the identity matches. Example module:
       </p>
       <Code
         lang="javascript"
@@ -263,14 +576,25 @@ const keywords = [
         code={`// /etc/logtide/hooks/policy.mjs
 export default function register(hooks, { HookRejectionError }) {
   hooks.register('beforeIngest', async (ctx) => {
-    // Reject batches over the policy limit with a clean 429
+    // Reject: block batches that exceed the policy limit with a clean 429
     if (ctx.byteSize > 5 * 1024 * 1024) {
       throw new HookRejectionError('policy.batch_too_large', 'Batch exceeds 5MB policy', 429);
     }
-    // Mutate: strip a sensitive field before the reservoir write
-    for (const record of ctx.records) {
-      if (record.metadata) delete record.metadata.internal_token;
+    // Observe only: log large batches without rejecting
+    if (ctx.eventCount > 10000) {
+      console.warn(\`[Policy] Large batch from project \${ctx.projectId}: \${ctx.eventCount} events\`);
     }
+    // Mutate: strip a sensitive field from all records before the storage write
+    for (const record of ctx.records) {
+      if (record.metadata) {
+        delete record.metadata.internal_token;
+      }
+    }
+  });
+
+  hooks.register('beforeWebhookDispatch', async (ctx) => {
+    // Inject a signing header
+    ctx.headers['X-LogTide-Sig'] = computeHmac(ctx.body, process.env.WEBHOOK_SECRET);
   });
 
   hooks.register('afterWebhookDispatch', async (ctx) => {
@@ -279,6 +603,13 @@ export default function register(hooks, { HookRejectionError }) {
   });
 }`}
       />
+      <p class="text-sm text-muted-foreground mt-3">
+        Throwing <code>HookRejectionError</code> from an external module surfaces a clean 4xx with a
+        machine-readable code to the client. Any other error fails closed as HTTP 500: the operation
+        is still blocked, but the client only sees the generic 500 body, because the global error
+        handler strips all internal detail from 5xx responses. Observe and mutate use cases never
+        need to throw.
+      </p>
     </div>
 
     <div>
@@ -287,7 +618,9 @@ export default function register(hooks, { HookRejectionError }) {
       </h3>
       <p class="text-sm text-muted-foreground mb-3">
         A distribution that builds from source can import and call <code>hooks.register()</code> in
-        its bootstrap, before the server starts accepting requests:
+        its bootstrap, before the server starts accepting requests. It can import
+        <code>HookRejectionError</code> directly, so the <code>instanceof</code> check in the
+        registry matches and the error surfaces as a clean 429 to the client:
       </p>
       <Code
         lang="typescript"
@@ -311,9 +644,10 @@ hooks.register('beforeIngest', async (ctx) => {
     <Card>
       <CardContent class="pt-4 text-sm text-muted-foreground">
         <strong class="text-foreground">No unbounded I/O.</strong> Hooks run on the hot path and
-        there is no enforced timeout in v1. Handlers must not perform unbounded network calls or
-        uncached database reads. Keep them fast and add your own timeout wrapper if you call an
-        external service.
+        there is no enforced timeout in v1. Handlers must not perform unbounded network calls,
+        uncached database reads, or any operation whose latency is uncontrolled. Keep them fast and
+        add your own timeout wrapper if you call an external service. A timeout may come later as an
+        opt-in per-handler budget.
       </CardContent>
     </Card>
     <Card>
@@ -328,23 +662,50 @@ hooks.register('beforeIngest', async (ctx) => {
         <strong class="text-foreground">Request context.</strong> Handlers can read the current
         request context via <code>context.currentOrNull()</code> from <code>@logtide/shared/context</code>
         for <code>organizationId</code>, <code>requestId</code>, <code>ip</code>, <code>userAgent</code>
-        and the authenticated actor.
+        and the authenticated actor. <code>organizationId</code> is null on session-auth query paths
+        (the organization is not bound to the request context there), which is why
+        <code>BeforeQueryContext.organizationId</code> may be null too.
       </CardContent>
     </Card>
     <Card>
       <CardContent class="pt-4 text-sm text-muted-foreground">
-        <strong class="text-foreground">v1 scope.</strong> <code>beforeQuery</code> covers only the
-        main log query path (and fires once per live-tail poll tick - keep it cheap). There is no
-        hook for OTLP trace or metric ingestion, and no <code>afterQuery</code> phase.
-        <code>eventCount</code> and <code>byteSize</code> are pre-hook snapshots; use
-        <code>ctx.records.length</code> for the post-mutation count.
+        <strong class="text-foreground">Error cause.</strong> When you log unexpected hook failures,
+        the original error is available as <code>err.cause</code> on the <code>HookExecutionError</code>.
+      </CardContent>
+    </Card>
+    <Card>
+      <CardContent class="pt-4 text-sm text-muted-foreground">
+        <strong class="text-foreground">beforeQuery scope.</strong> <code>beforeQuery</code> runs once
+        per log read request (search, count, histogram, facets, field discovery), so a hook that
+        forces a filter narrows all of them alike. It does not intercept the trace correlation or
+        log-context endpoints.
+      </CardContent>
+    </Card>
+    <Card>
+      <CardContent class="pt-4 text-sm text-muted-foreground">
+        <strong class="text-foreground">Live tail.</strong> <code>beforeQuery</code> also fires inside
+        the SSE live-tail polling loop (<code>GET /api/v1/logs/stream</code>), which queries about
+        once per second for each connected client, so it runs once per poll tick. A rejection or an
+        unexpected hook error inside the loop terminates the stream and gives the client no visible
+        error reason (the error is only logged on the server). Keep <code>beforeQuery</code> handlers
+        cheap and idempotent so they do not degrade live tail for every connected viewer.
+      </CardContent>
+    </Card>
+    <Card>
+      <CardContent class="pt-4 text-sm text-muted-foreground">
+        <strong class="text-foreground">Other v1 limits.</strong> There is no hook for OTLP trace or
+        metric ingestion and no <code>afterQuery</code> phase. After-phase errors are never surfaced
+        to the caller, so an after-phase handler that does I/O (metrics, audit writes) owns its own
+        error handling and timeouts. <code>eventCount</code> and <code>byteSize</code> are pre-hook
+        snapshots; use <code>ctx.records.length</code> for the post-mutation count.
       </CardContent>
     </Card>
 
     <p class="text-sm text-muted-foreground">
       The <code>beforeWebhookDispatch</code> and <code>afterWebhookDispatch</code> phases hook
-      directly into the outbound dispatcher - see the <a href="/docs/webhooks/">Webhooks</a> guide
-      for the delivery contract and event envelope.
+      directly into the outbound dispatcher: see the <a href="/docs/webhooks/">Webhooks</a> guide
+      for the delivery contract and event envelope. To bundle hooks with routes and other backend
+      additions, see <a href="/docs/extensions/">Extensions</a>.
     </p>
   </div>
 </DocsLayout>

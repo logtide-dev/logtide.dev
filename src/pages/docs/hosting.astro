@@ -1,0 +1,407 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Environment variables", slug: "environment-variables", depth: 2 },
+  { text: "CAPABILITY_DEFAULTS_JSON", slug: "capability-defaults-json", depth: 3 },
+  { text: "LOGTIDE_ADMIN_SERVICE_TOKEN", slug: "logtide-admin-service-token", depth: 3 },
+  { text: "Upgrade handoff", slug: "upgrade-handoff", depth: 3 },
+  { text: "Removed: in-app billing", slug: "removed-in-app-billing", depth: 3 },
+  { text: "DEFAULT_ORG_RETENTION_DAYS", slug: "default-org-retention-days", depth: 3 },
+  { text: "MAX_ORGANIZATIONS_PER_USER", slug: "max-organizations-per-user", depth: 3 },
+  { text: "MAX_ORGANIZATION_CREATIONS_PER_USER_PER_MONTH", slug: "max-organization-creations-per-user-per-month", depth: 3 },
+  { text: "RESERVED_ORGANIZATION_SLUGS", slug: "reserved-organization-slugs", depth: 3 },
+  { text: "Per-user organization limits", slug: "per-user-organization-limits", depth: 3 },
+  { text: "REQUIRE_EMAIL_VERIFICATION", slug: "require-email-verification", depth: 3 },
+  { text: "REGISTRATION_RATE_LIMIT_PER_HOUR", slug: "registration-rate-limit-per-hour", depth: 3 },
+  { text: "Terms acceptance", slug: "terms-acceptance", depth: 3 },
+  { text: "Capabilities added for hosting", slug: "capabilities-added-for-hosting", depth: 2 },
+  { text: "Combined telemetry quota", slug: "combined-telemetry-quota", depth: 3 },
+  { text: "Quota behavior", slug: "quota-behavior", depth: 2 },
+  { text: "The internal logging organization", slug: "the-internal-logging-organization", depth: 2 },
+  { text: "Operator notes", slug: "operator-notes", depth: 2 }
+];
+
+const keywords = [
+  "LogTide hosting",
+  "managed LogTide",
+  "multi-customer deployment",
+  "CAPABILITY_DEFAULTS_JSON",
+  "LOGTIDE_ADMIN_SERVICE_TOKEN",
+  "organization limits",
+  "usage quotas",
+  "billing handoff"
+];
+---
+
+<DocsLayout
+  title="Hosting LogTide for Others"
+  description="Run LogTide for other people: environment variables to cap usage, gate sign-ups, accept terms, require email verification, set quotas, and connect an external billing portal."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:building-2" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Hosting LogTide for Others</h1>
+  </div>
+
+<p class="text-lg text-muted-foreground mb-8">LogTide is self-hosted by default: with none of the variables below set, nothing changes. Every limit is unlimited, nobody has to verify an email, no upgrade buttons are shown, no service token is accepted and none of the optional routes exist.</p>
+
+<p class="text-lg text-muted-foreground mb-8">This page is for operators who run LogTide on behalf of other people (a managed or multi-customer deployment) and need to cap usage, gate sign-ups and connect an external billing portal. Everything is driven by environment variables; an invalid value aborts startup with a clear message instead of being ignored.</p>
+
+<h2 id="environment-variables" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  Environment variables
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm border-collapse">
+    <thead>
+      <tr class="border-b border-border text-left">
+        <th class="py-2 pr-4 font-semibold">Variable</th>
+        <th class="py-2 pr-4 font-semibold">Default</th>
+        <th class="py-2 font-semibold">Purpose</th>
+      </tr>
+    </thead>
+    <tbody class="text-muted-foreground">
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>CAPABILITY_DEFAULTS_JSON</code></td><td class="py-2 pr-4">unset</td><td class="py-2">Override the default value of any capability for all organizations</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>LOGTIDE_ADMIN_SERVICE_TOKEN</code></td><td class="py-2 pr-4">unset</td><td class="py-2">Static bearer for a billing service on the entitlements and retention admin routes</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>LOGTIDE_UPGRADE_URL</code></td><td class="py-2 pr-4">unset</td><td class="py-2">External billing portal the Upgrade / Manage billing buttons redirect to</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>LOGTIDE_UPGRADE_SIGNING_SECRET</code></td><td class="py-2 pr-4">unset</td><td class="py-2">HMAC secret used to sign the handoff token</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>DEFAULT_ORG_RETENTION_DAYS</code></td><td class="py-2 pr-4">unset (90)</td><td class="py-2">Retention new organizations start with, in days</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>MAX_ORGANIZATIONS_PER_USER</code></td><td class="py-2 pr-4">unset (unlimited)</td><td class="py-2">Maximum organizations one user may own</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>MAX_ORGANIZATION_CREATIONS_PER_USER_PER_MONTH</code></td><td class="py-2 pr-4">unset (unlimited)</td><td class="py-2">Maximum organizations one user may create per UTC calendar month</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>REQUIRE_EMAIL_VERIFICATION</code></td><td class="py-2 pr-4"><code>false</code></td><td class="py-2">Require new local users to confirm their email</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>REGISTRATION_RATE_LIMIT_PER_HOUR</code></td><td class="py-2 pr-4">unset (off)</td><td class="py-2">Extra per-IP cap on registrations over one hour</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>LOGTIDE_TERMS_URL</code></td><td class="py-2 pr-4">unset</td><td class="py-2">Terms of Service page users must accept</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>LOGTIDE_PRIVACY_URL</code></td><td class="py-2 pr-4">unset</td><td class="py-2">Privacy Policy page users must accept</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>LOGTIDE_TERMS_VERSION</code></td><td class="py-2 pr-4">unset</td><td class="py-2">Current terms version; changing it asks every user to accept again</td></tr>
+      <tr><td class="py-2 pr-4"><code>RESERVED_ORGANIZATION_SLUGS</code></td><td class="py-2 pr-4">unset</td><td class="py-2">Comma separated slugs organizations may not use</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p>An empty string is treated the same as unset for all of them. The bundled <code>docker/docker-compose*.yml</code> files pass all thirteen through to both the <code>backend</code> and the <code>worker</code> containers (as empty strings when unset), so setting them in your <code>.env</code> is enough.</p>
+
+<h3 id="capability-defaults-json" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">CAPABILITY_DEFAULTS_JSON</h3>
+
+<p>A JSON object mapping capability names to values:</p>
+
+<Code
+  lang="text"
+  theme="one-dark-pro"
+  code={`CAPABILITY_DEFAULTS_JSON={"projects.max": 3, "ingestion.max_bytes_monthly": 1073741824, "quota.grace_percent": 10}`}
+/>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li>Boolean capabilities take <code>true</code> or <code>false</code>.</li>
+  <li>Limit and quota capabilities take an integer <code>&gt;= 0</code>, or <code>null</code> for unlimited.</li>
+  <li>Unknown capability names, wrong types or malformed JSON abort startup. The whole document is validated before anything is applied.</li>
+  <li>Resolution order is unchanged: a per-organization entitlement row always wins over the default. The defaults apply to every organization that has no row for that capability.</li>
+  <li>Quota evaluation: if any quota default is finite, the quota evaluator checks every organization (not only organizations that have entitlement rows), so a default quota actually blocks ingestion.</li>
+</ul>
+
+<h3 id="logtide-admin-service-token" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">LOGTIDE_ADMIN_SERVICE_TOKEN</h3>
+
+<p>A static secret (at least 32 characters; shorter aborts startup) that lets an external service call a small set of admin endpoints without a user session:</p>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>GET /api/v1/admin/organizations/:id/entitlements</code></li>
+  <li><code>PUT /api/v1/admin/organizations/:id/entitlements</code></li>
+  <li><code>GET /api/v1/admin/organizations/:id/retention</code></li>
+  <li><code>PUT /api/v1/admin/organizations/:id/retention</code></li>
+</ul>
+
+<p>Send it as <code>Authorization: Bearer &lt;token&gt;</code>. Details:</p>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li>The token is compared in constant time and is honored only on the four routes above. On every other route it is treated like any invalid session token. Other admin routes, such as <code>POST /api/v1/admin/retention/execute</code>, still require a real admin user.</li>
+  <li>Writes through the token are audited with <code>actor: service:admin-service</code> in the entry metadata.</li>
+  <li>Unset means the feature is inert.</li>
+</ul>
+
+<p>Entitlement body for <code>PUT</code>:</p>
+
+<Code
+  lang="json"
+  theme="one-dark-pro"
+  code={`{ "entitlements": [ { "capability": "projects.max", "limitValue": 5 } ] }`}
+/>
+
+<p><code>limitValue</code> is an integer <code>&gt;= 0</code> or <code>null</code>; boolean capabilities use <code>enabled</code>. Unknown capabilities are rejected with <code>400</code>. Limits are stored as <code>BIGINT</code>, so byte quotas of 2 GiB and more work; the API accepts values up to <code>Number.MAX_SAFE_INTEGER</code> (2^53 - 1, about 8 PiB) so they always read back exactly.</p>
+
+<h3 id="upgrade-handoff" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Upgrade handoff (LOGTIDE_UPGRADE_URL and LOGTIDE_UPGRADE_SIGNING_SECRET)</h3>
+
+<p>These two enable a signed redirect to an external billing portal. They must be set together:</p>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li>Only one set aborts startup.</li>
+  <li><code>LOGTIDE_UPGRADE_URL</code> must be an absolute <code>https</code> URL (<code>http</code> is accepted only for <code>localhost</code> and <code>127.0.0.1</code>).</li>
+  <li><code>LOGTIDE_UPGRADE_SIGNING_SECRET</code> must be at least 32 characters.</li>
+</ul>
+
+<p>When active:</p>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>POST /api/v1/organizations/:id/upgrade-handoff</code> exists (it is not registered at all otherwise). Body: <code>&#123; "intent": "upgrade" | "manage" &#125;</code>. Only owners and admins of the organization may call it (<code>403</code> otherwise). It returns <code>&#123; "url": "..." &#125;</code>, which is <code>LOGTIDE_UPGRADE_URL</code> with the token in the <code>t</code> query parameter (an existing query string is preserved).</li>
+  <li><code>GET /api/v1/auth/config</code> includes <code>upgradeEnabled: true</code>, and the Usage page shows Upgrade / Manage billing buttons to owners and admins.</li>
+  <li>Capability (<code>403</code>) and quota (<code>429</code>) denials include <code>upgrade_available: true</code> in the body. This covers the OTLP endpoints too: the <code>429</code> bodies of <code>POST /v1/otlp/logs</code>, <code>/v1/otlp/traces</code> and <code>/v1/otlp/metrics</code> carry <code>upgrade_available: true</code> next to <code>partialSuccess</code>.</li>
+</ul>
+
+<p>The token never carries any LogTide session credential. It proves who the user is, their role and the organization.</p>
+
+<h4 id="token-format" class="font-semibold mb-2 scroll-mt-24">Token format</h4>
+
+<Code
+  lang="text"
+  theme="one-dark-pro"
+  code={`token = base64url(JSON payload) + "." + base64url(HMAC-SHA256(secret, base64url(JSON payload)))`}
+/>
+
+<p>The HMAC is computed over the base64url string of the payload (the part before the dot), using the signing secret as the key. base64url has no padding.</p>
+
+<p>Payload fields:</p>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm border-collapse">
+    <thead>
+      <tr class="border-b border-border text-left">
+        <th class="py-2 pr-4 font-semibold">Field</th>
+        <th class="py-2 pr-4 font-semibold">Type</th>
+        <th class="py-2 font-semibold">Meaning</th>
+      </tr>
+    </thead>
+    <tbody class="text-muted-foreground">
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>v</code></td><td class="py-2 pr-4"><code>1</code></td><td class="py-2">Token version</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>org</code></td><td class="py-2 pr-4">string</td><td class="py-2">Organization id (UUID)</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>user</code></td><td class="py-2 pr-4">string</td><td class="py-2">User id (UUID)</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>email</code></td><td class="py-2 pr-4">string</td><td class="py-2">User email</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>role</code></td><td class="py-2 pr-4">string</td><td class="py-2">The user's role in the organization (<code>owner</code> or <code>admin</code>)</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>intent</code></td><td class="py-2 pr-4"><code>"upgrade"</code> or <code>"manage"</code></td><td class="py-2">Which button was clicked</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>exp</code></td><td class="py-2 pr-4">number</td><td class="py-2">Expiry, unix seconds. Tokens live 10 minutes</td></tr>
+      <tr><td class="py-2 pr-4"><code>nonce</code></td><td class="py-2 pr-4">string</td><td class="py-2">Random value, unique per token</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p>A verifier must: split on the single <code>.</code>, recompute the HMAC and compare in constant time, parse the payload, check <code>v === 1</code>, check all fields, and reject if <code>exp</code> is not in the future. The portal should also remember used <code>nonce</code> values until <code>exp</code> if it wants single-use semantics. The token is passed in a URL, so treat it as short-lived and do not log it.</p>
+
+<p>A complete reference verifier using only Node's <code>crypto</code> is in <a href="https://github.com/logtide-dev/logtide/blob/main/docs/examples/verify-handoff.ts"><code>docs/examples/verify-handoff.ts</code></a>. Type-check it with <code>npx tsc -p docs/examples/tsconfig.json</code>.</p>
+
+<h3 id="removed-in-app-billing" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Removed: in-app billing (LOGTIDE_BILLING_API_URL and LOGTIDE_BILLING_API_TOKEN)</h3>
+
+<p>These two variables and the in-app billing proxy were removed in 1.6.0. They are ignored (startup logs a warning if either is set), and <code>/api/v1/auth/config</code> no longer carries <code>billingEnabled</code>. Hosting providers can build features like this with the extension system, see <a href="/docs/extensions/">Extensions</a>.</p>
+
+<h3 id="default-org-retention-days" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">DEFAULT_ORG_RETENTION_DAYS</h3>
+
+<p>Integer from 1 to 365; unset = the column default of 90 days; anything else aborts startup. It applies only when an organization is created: existing organizations keep their value, and retention can still be changed per organization afterwards. A host whose free plan keeps data for less than 90 days should set this to that plan's retention, because lowering retention later deletes data.</p>
+
+<h3 id="max-organizations-per-user" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">MAX_ORGANIZATIONS_PER_USER</h3>
+
+<p>Positive integer; unset = unlimited; anything else aborts startup. It counts organizations where the user is <code>owner</code>; being a member or admin of someone else's organization never counts. At the cap, <code>POST /api/v1/organizations</code> answers <code>403 &#123; "error": "organization_limit_reached", "message": ... &#125;</code>. Creating an organization and receiving one through <code>POST /api/v1/organizations/:id/transfer-ownership</code> are the only paths that make a user an owner (registration, invitations and SSO login do not); a transfer to a user already at the cap answers the same <code>403 organization_limit_reached</code>. Operator scripts such as seeding are not capped.</p>
+
+<h3 id="max-organization-creations-per-user-per-month" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">MAX_ORGANIZATION_CREATIONS_PER_USER_PER_MONTH</h3>
+
+<p>Positive integer; unset = unlimited; anything else aborts startup. Monthly quotas are per organization and <code>MAX_ORGANIZATIONS_PER_USER</code> only counts organizations the user owns right now, so without this cap a user at the limit could delete an organization (a hard delete) and create a fresh one with zero month-to-date usage, resetting the free quota as often as they like. This cap counts creations instead of ownership: every <code>POST /api/v1/organizations</code> appends a row to <code>organization_creation_log</code> (always, even when the variable is unset, so turning the cap on later already has history), and the row survives the organization being deleted. When the number of rows for the user since the start of the current UTC calendar month (the same boundary the monthly quotas use) reaches the limit, the endpoint answers <code>403 &#123; "error": "organization_creation_limit_reached", "message": ... &#125;</code>. <code>MAX_ORGANIZATIONS_PER_USER</code> is checked first. The count and the insert run under a per-user lock, so parallel requests cannot overshoot either cap. There is no backfill: only creations made after migration 060 count.</p>
+
+<h3 id="reserved-organization-slugs" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">RESERVED_ORGANIZATION_SLUGS</h3>
+
+<p>Comma separated list of slugs that organizations may not use, for example names an operator routes elsewhere. Matching ignores case and surrounding spaces. It adds to the built-in reserved slugs. A generated slug that collides with the list gets a numeric suffix, as for a slug already taken, and renaming an organization to a listed slug fails validation with <code>"&lt;slug&gt;" is a reserved slug</code>. Existing organizations keep their slug.</p>
+
+<h3 id="per-user-organization-limits" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Per-user organization limits</h3>
+
+<p>Both limits above apply to every user. An instance administrator can replace either one for a single user from <strong>Admin &gt; Users &gt; (user) &gt; Organization limits</strong>, or with <code>PATCH /api/v1/admin/users/:id/organization-limits</code> and a body such as <code>&#123; "maxOwned": 10, "maxCreationsPerMonth": "unlimited" &#125;</code>. Each field is optional and takes <code>"default"</code> (the instance setting), <code>"unlimited"</code> or a whole number from 0 to 100000; <code>0</code> means the user cannot own or create organizations. The override also applies on an instance that sets no limit, and to ownership transfers. Lowering a limit removes nothing, it only blocks new organizations. Every change is recorded in the audit log as <code>user.organization_limits_changed</code> (migration 080).</p>
+
+<p>Users see where they stand before they try: <code>GET /api/v1/organizations/limits</code> returns <code>&#123; "limits": &#123; "owned", "maxOwned", "createdThisMonth", "maxCreationsPerMonth", "canCreate", "blockedBy" &#125; &#125;</code> for the signed-in user (<code>null</code> = unlimited), and the "Create organization" dialog shows it. The two <code>403</code> denials carry the same object in <code>limits</code>.</p>
+
+<h3 id="require-email-verification" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">REQUIRE_EMAIL_VERIFICATION</h3>
+
+<p><code>true</code> or <code>false</code> (default <code>false</code>); any other value aborts startup. <strong><code>true</code> requires <code>SMTP_HOST</code></strong>, otherwise startup fails, because no verification email could be sent.</p>
+
+<p>When <code>true</code>:</p>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li>Newly registered local users are still signed in immediately and receive an email with a link to <code>/verify-email?token=...</code>. The token is 32 random bytes, stored only as a SHA-256 hash, single use, valid 24 hours.</li>
+  <li>Until verified, <code>POST /api/v1/projects</code>, <code>POST /api/v1/projects/:id/api-keys</code> and <code>POST /api/v1/projects/:id/receivers</code> (an inbound receiver mints an ingest credential too) answer <code>403 &#123; "error": "email_not_verified" &#125;</code>. This check runs before the <code>projects.max</code> limit check.</li>
+  <li>New routes: <code>POST /api/v1/auth/verify-email</code> (<code>400 invalid_or_expired_token</code> for unknown, reused, expired or someone else's token) and <code>POST /api/v1/auth/resend-verification</code> (always <code>202</code>, so it does not reveal whether an address exists; limited to 5 per hour per IP and a 60 second per-user cooldown).</li>
+  <li><code>GET /api/v1/auth/config</code> includes <code>emailVerificationRequired: true</code>; <code>GET /api/v1/auth/me</code> includes <code>user.emailVerified</code>. The app shows a "Verify your email" banner.</li>
+  <li>OIDC users count as verified when the identity provider asserts <code>email_verified: true</code> for the current address. Admin-created, LDAP and bootstrap users are verified. Changing the email address requires verifying again.</li>
+  <li>Existing users are backfilled as verified, so enabling the flag never locks anyone out.</li>
+</ul>
+
+<p>When <code>false</code>, the verification routes are not registered and every user counts as verified.</p>
+
+<h3 id="registration-rate-limit-per-hour" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">REGISTRATION_RATE_LIMIT_PER_HOUR</h3>
+
+<p>Positive integer; unset = off; anything else aborts startup. Caps <code>POST /api/v1/auth/register</code> per client IP over a one-hour window, on top of <code>AUTH_RATE_LIMIT_REGISTER</code>. It is keyed by IP only, so a forged <code>Authorization</code> header cannot rotate the counter. Over the cap the route answers <code>429</code> with a <code>Retry-After</code> header. It needs the rate-limit plugin; if that is not registered a warning is logged and the cap is not applied. Behind a reverse proxy set <code>TRUST_PROXY</code> to the number of proxies in front of LogTide (or their IPs/CIDRs) so client IPs are resolved correctly, otherwise every request shares one IP (see Operator notes).</p>
+
+<h3 id="terms-acceptance" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Terms acceptance (LOGTIDE_TERMS_URL, LOGTIDE_PRIVACY_URL and LOGTIDE_TERMS_VERSION)</h3>
+
+<p>Active only when all three are set. Setting one or two aborts startup with a message naming the missing ones; so does a URL that is not an absolute https URL (plain http is allowed only for <code>localhost</code> and <code>127.0.0.1</code>) or a version that is empty, only spaces or longer than 64 characters. A date such as <code>2026-10-19</code> works well as the version. Unset or empty: the feature is fully inert (no checkbox, no modal, no new route, no extra keys, columns stay NULL).</p>
+
+<p>When active:</p>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>GET /api/v1/auth/config</code> includes <code>termsUrl</code>, <code>privacyUrl</code> and <code>termsVersion</code>. The registration form then shows a required "I agree to the Terms of Service and the Privacy Policy" checkbox (both links open in a new tab) and the submit button stays disabled until it is checked.</li>
+  <li><code>POST /api/v1/auth/register</code> must carry <code>acceptTerms: true</code>, otherwise it answers <code>400 &#123; "error": "terms_not_accepted" &#125;</code> and no user is created. The accepted version and time are stored with the new user (<code>users.terms_version</code>, <code>users.terms_accepted_at</code>, migration 061).</li>
+  <li>A user whose stored version differs from <code>LOGTIDE_TERMS_VERSION</code> (NULL included) is "terms pending". This covers users created before the feature was turned on (there is no backfill), OIDC/LDAP users who never saw the checkbox, and everyone after a version bump. <code>GET /api/v1/auth/me</code> then includes <code>user.termsAcceptanceRequired: true</code> and the app shows a blocking modal on the dashboard and onboarding pages with both links, an Accept button and a Log out option.</li>
+  <li><code>POST /api/v1/auth/accept-terms</code> (session required, rate limited like login) with body <code>&#123; "version": "&lt;current version&gt;" &#125;</code> records the acceptance. Any other version answers <code>409 &#123; "error": "terms_version_mismatch" &#125;</code>, so a tab left open across a version bump cannot accept terms the user did not see. Each acceptance is audited as <code>user.terms_accepted</code>.</li>
+  <li>While pending, <code>POST /api/v1/organizations</code>, <code>POST /api/v1/projects</code>, <code>POST /api/v1/projects/:id/api-keys</code> and <code>POST /api/v1/projects/:id/receivers</code> answer <code>403 &#123; "error": "terms_not_accepted" &#125;</code> (checked before the organization caps and the <code>projects.max</code> limit). Everything else keeps working: <strong>ingestion with existing API keys is never blocked</strong>, so bumping the version never breaks a running pipeline.</li>
+</ul>
+
+<p>To publish new terms, update the pages and change <code>LOGTIDE_TERMS_VERSION</code>, then restart the backend: every user is asked again on their next visit. A page left open shows the modal as soon as one of its requests is refused with <code>terms_not_accepted</code>, without a reload.</p>
+
+<p><strong>Not compatible with auth-free mode.</strong> In auth-free mode the default user has no session and could never accept, so the backend refuses to start when the terms are configured and the stored auth mode is <code>none</code>, and the admin settings API refuses to switch <code>auth.mode</code> to <code>none</code> while they are configured (<code>400 &#123; "error": "terms_incompatible_with_auth_free_mode" &#125;</code>).</p>
+
+</div>
+
+
+<h2 id="capabilities-added-for-hosting" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  Capabilities added for hosting
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p>All of them default to unlimited and can be set per organization through entitlements, through the admin API, or globally through <code>CAPABILITY_DEFAULTS_JSON</code>.</p>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm border-collapse">
+    <thead>
+      <tr class="border-b border-border text-left">
+        <th class="py-2 pr-4 font-semibold">Capability</th>
+        <th class="py-2 pr-4 font-semibold">Kind</th>
+        <th class="py-2 font-semibold">Meaning</th>
+      </tr>
+    </thead>
+    <tbody class="text-muted-foreground">
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>projects.max</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Maximum number of active projects (soft-deleted ones do not count). Enforced on <code>POST /api/v1/projects</code> and on restoring a soft-deleted project (<code>POST /api/v1/projects/:id/restore</code>); both answer <code>403</code> at the limit</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>quota.grace_percent</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Overage allowed above every quota of the organization before hard-blocking. <code>null</code> or <code>0</code> means no grace</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>metrics.max_datapoints_monthly</code></td><td class="py-2 pr-4">quota</td><td class="py-2">Month-to-date ingested OTLP metric datapoints. Over the limit <code>POST /v1/otlp/metrics</code> answers <code>429</code> while logs and spans keep flowing</td></tr>
+      <tr><td class="py-2 pr-4"><code>telemetry.max_bytes_monthly</code></td><td class="py-2 pr-4">quota</td><td class="py-2">Month-to-date ingested bytes across logs, traces and metrics combined. Over the limit log ingestion (<code>POST /api/v1/ingest</code> and every other log path, including <code>POST /v1/otlp/logs</code>), <code>POST /v1/otlp/traces</code> and <code>POST /v1/otlp/metrics</code> all answer <code>429</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p>Per-organization limits and switches (all default to unlimited or enabled, so an instance with no entitlements changes nothing). An organization already over a limit keeps what it has and cannot add more. Count limits show current against limit on the Usage page:</p>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm border-collapse">
+    <thead>
+      <tr class="border-b border-border text-left">
+        <th class="py-2 pr-4 font-semibold">Capability</th>
+        <th class="py-2 pr-4 font-semibold">Kind</th>
+        <th class="py-2 font-semibold">Meaning</th>
+      </tr>
+    </thead>
+    <tbody class="text-muted-foreground">
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>monitors.max</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Maximum number of uptime monitors, disabled ones included. <code>POST /api/v1/monitors</code> answers <code>403 capability.monitors.max.limit_reached</code> at the limit</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>monitors.min_interval_seconds</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Lowest allowed check interval in seconds. Creating or updating a monitor with a lower <code>intervalSeconds</code> answers <code>403 capability.monitors.min_interval_seconds.below_minimum</code>. When a create body omits the interval the default is the larger of 60 and the floor. The scheduler also waits at least the floor between checks of existing monitors, without rewriting the stored interval</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>status_pages.max</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Maximum number of active projects whose status page visibility is not <code>disabled</code>. Checked when a page is turned on and when a deleted project with its page on is restored; both answer <code>403</code> at the limit</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>members.max</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Maximum number of members plus pending invitations. Checked when inviting, when accepting an invitation and in the extension API <code>addMember</code>; each answers <code>403</code> at the limit</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>sourcemaps.max</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Maximum number of stored source map files. Uploading the same project, release and file name again does not count. Over the limit the upload answers <code>403</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>pipelines.max</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Maximum number of log pipelines. A YAML import that replaces the pipeline of the same scope does not count. Over the limit the request answers <code>403</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>pii.max_custom_rules</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Maximum number of <code>custom</code> and <code>field_name</code> PII rules. Settings for the built-in rules are not counted. Over the limit the request answers <code>403</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>correlation.max_custom_patterns</code></td><td class="py-2 pr-4">limit</td><td class="py-2">Maximum number of custom correlation identifier patterns. The default patterns are not counted. Over the limit the request answers <code>403</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>errors.enabled</code></td><td class="py-2 pr-4">boolean</td><td class="py-2">Switch for the error tracking area. When off, every REST route of the area answers <code>403 capability.errors.enabled.denied</code>, every MCP tool of the area fails with a "not enabled" tool error and returns no data (no HTTP 403 or code on MCP), the frontend shows a locked panel, and new-error notifications and the digest's new-error-groups section are not sent. Ingestion and storage continue, so the history is there when the switch goes back on</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>sessions.enabled</code></td><td class="py-2 pr-4">boolean</td><td class="py-2">Same behavior for session lists and session events; denied REST requests answer <code>403 capability.sessions.enabled.denied</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>web_vitals.enabled</code></td><td class="py-2 pr-4">boolean</td><td class="py-2">Same behavior for web vitals; denied REST requests answer <code>403 capability.web_vitals.enabled.denied</code></td></tr>
+      <tr><td class="py-2 pr-4"><code>organization.active</code></td><td class="py-2 pr-4">boolean</td><td class="py-2">Pause switch. When off, every ingestion path (REST batch and single, OTLP logs, traces and metrics, inbound receivers, monitor heartbeat pings) answers <code>403 capability.organization.active.denied</code> and stores nothing (OTLP keeps its <code>partialSuccess</code> body and adds <code>code</code>), the uptime scheduler skips the organization's monitors, and the app shows a banner. Reading data, sign-in, settings and billing keep working. Lookups use the capability cache, so a hosted extension that flips it should call <code>capabilities.invalidate(orgId)</code> (the entitlements API does). That invalidation is per process: the worker process, which runs the uptime scheduler, keeps its cached value until the capability cache TTL (5 minutes) expires, so uptime checks of a just-resumed organization can resume up to 5 minutes later than ingestion. The banner re-checks the capability a few times (after 2, 5 and 15 seconds, and when the tab becomes visible) so it disappears soon after a sign-in resumed the organization</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p>Outbound webhooks have no key of their own: they are notification channels, capped by the existing <code>notifications.max_channels</code>.</p>
+
+<p>Metric datapoints are now metered as the <code>metrics.ingested.datapoints</code> usage type (only datapoints that were actually stored). Like spans, this follows <code>METERING_ENABLED</code>.</p>
+
+<h3 id="combined-telemetry-quota" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Combined telemetry quota (recommended for hosted plans)</h3>
+
+<p><code>telemetry.max_bytes_monthly</code> is the recommended single quota for a hosted plan ("N GB per month of logs, traces and metrics"). Its usage is the sum of three metering types, all measured the same way, as <code>Buffer.byteLength(JSON.stringify(records))</code> of the accepted records, counting customer-provided data only:</p>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm border-collapse">
+    <thead>
+      <tr class="border-b border-border text-left">
+        <th class="py-2 pr-4 font-semibold">Signal</th>
+        <th class="py-2 pr-4 font-semibold">Metering type</th>
+        <th class="py-2 font-semibold">Records measured</th>
+      </tr>
+    </thead>
+    <tbody class="text-muted-foreground">
+      <tr class="border-b border-border/50"><td class="py-2 pr-4">Logs</td><td class="py-2 pr-4"><code>logs.ingested.bytes</code></td><td class="py-2">The log batch of the request, after PII-masking rejections (unchanged, also used by <code>ingestion.max_bytes_monthly</code>)</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4">Traces</td><td class="py-2 pr-4"><code>spans.ingested.bytes</code></td><td class="py-2">The spans handed to storage, after PII masking dropped the spans it could not mask, without the server-injected <code>organizationId</code>, <code>projectId</code> and <code>time</code> (a copy of <code>startTime</code>) fields</td></tr>
+      <tr><td class="py-2 pr-4">Metrics</td><td class="py-2 pr-4"><code>metrics.ingested.bytes</code></td><td class="py-2">The datapoints handed to storage, without the server-injected <code>organizationId</code> and <code>projectId</code> fields</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p>The excluded fields are left out of a measured copy only; what is stored is unchanged. Nothing is counted when storage accepted no record; if a store reports only part of a batch as stored, the batch size is prorated by the accepted count. Measurement happens before storage and does not depend on the storage engine (TimescaleDB, ClickHouse and MongoDB measure identically). These are billed types (no <code>ingestion.</code> prefix): they show in usage data and follow <code>METERING_ENABLED</code>.</p>
+
+<p>The per-signal quotas keep working and can be combined with it; an organization is blocked by whichever applies first. A typical hosted setup sets <code>telemetry.max_bytes_monthly</code> per plan and keeps <code>metrics.max_datapoints_monthly</code> as a high safety cap against cardinality abuse. When <code>telemetry.max_bytes_monthly</code> has a limit, the Usage page hides the quotas left unlimited, so only the plan's meters show; otherwise (including a self-hosted instance that caps some other quota) every row shows as before. The "Log bytes ingested" summary card on that page counts log bytes only.</p>
+
+</div>
+
+
+<h2 id="quota-behavior" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  Quota behavior
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p>Quotas (<code>ingestion.max_bytes_monthly</code>, spans, metric datapoints and so on) are consumption caps that reset on the first day of each calendar month, UTC.</p>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li>A background evaluator (<code>QUOTA_EVALUATOR_INTERVAL_MS</code>, default 60 seconds, disable with <code>QUOTA_EVALUATOR_ENABLED=false</code>) recomputes usage and decides the state, so blocking can lag by up to one interval.</li>
+  <li>A quota is <code>ok</code> below its limit, in <code>grace</code> from the limit up to <code>limit * (1 + grace_percent / 100)</code>, and <code>blocked</code> from that ceiling on. With no grace the first state past the limit is <code>blocked</code>. Ingestion is rejected only when <code>blocked</code>; blocked requests answer <code>429</code>.</li>
+  <li>The first time a quota enters <code>grace</code> or becomes <code>blocked</code> within a UTC month, organization owners and admins get an in-app notification and an email (the email needs SMTP; a failed email never breaks the evaluator). Each organization, capability, state and limit value is notified at most once per month: raising the limit mid-month (an upgrade) re-arms the notice at the new ceiling. With several backend replicas the check is atomic (a Postgres advisory lock), so one notice and one email go out, not one per replica.</li>
+  <li>The Usage page shows "In grace" and "Blocked" badges. The capability usage API returns a <code>state</code> for quota rows.</li>
+</ul>
+
+</div>
+
+
+<h2 id="the-internal-logging-organization" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  The internal logging organization
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p>Unless <code>INTERNAL_LOGGING_ENABLED=false</code> (or an <code>INTERNAL_API_KEY</code> is supplied), LogTide creates a <code>logtide-internal</code> organization (with a project and an API key) for its own self-monitoring logs. It is an ordinary organization: every finite default from <code>CAPABILITY_DEFAULTS_JSON</code> applies to it, so a small default quota can block LogTide's own logs and a <code>projects.max</code> default counts its project. Give it explicit unlimited (<code>null</code>) entitlement rows for every capability your defaults restrict, for example with <code>PUT /api/v1/admin/organizations/&lt;internal org id&gt;/entitlements</code>:</p>
+
+<Code
+  lang="json"
+  theme="one-dark-pro"
+  code={`{ "entitlements": [
+  { "capability": "ingestion.max_bytes_monthly", "limitValue": null },
+  { "capability": "ingestion.max_events_monthly", "limitValue": null },
+  { "capability": "storage.max_bytes", "limitValue": null }
+] }`}
+/>
+
+</div>
+
+
+<h2 id="operator-notes" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  Operator notes
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><strong>Reverse proxy</strong>: <code>REGISTRATION_RATE_LIMIT_PER_HOUR</code> (like every IP-keyed limit) needs <code>TRUST_PROXY</code> when LogTide runs behind a proxy or load balancer: the number of proxies in front (<code>1</code> for one reverse proxy, <code>2</code> with Cloudflare in front of it) or their IPs/CIDRs. Without it every request appears to come from the proxy and all visitors share one counter. Avoid <code>true</code> here: it trusts the left-most <code>X-Forwarded-For</code> entry, which a client can set to rotate the counter.</li>
+  <li><strong>Service token rate limit</strong>: the four service-token routes keep the admin rate limit of 100 requests per minute. The limiter key is derived from the credential (a hash, never the raw value), so every call made with the service token shares one counter; send several entitlement changes in one <code>PUT</code> instead of one request per capability.</li>
+  <li><strong>Metering</strong>: quotas are evaluated against metered usage. With <code>METERING_ENABLED=false</code> nothing is metered, so quotas see no usage and never block. Static limits such as <code>projects.max</code> still apply.</li>
+  <li><strong>Capability names are part of the contract</strong>: <code>CAPABILITY_DEFAULTS_JSON</code> rejects unknown names at startup. If a future release renames a capability, a JSON value that still uses the old name aborts startup; check the release notes before upgrading.</li>
+  <li><strong>Evaluation lag</strong>: quota state is recomputed every <code>QUOTA_EVALUATOR_INTERVAL_MS</code> (default 60 seconds), so ingestion can run past a quota for up to one interval before it is blocked, and a raised limit unblocks it within one interval.</li>
+</ul>
+
+</div>
+<p class="text-sm text-muted-foreground">
+  Related: <a href="/docs/extensions/">Extensions</a> for building billing and account features on top of the core, <a href="/docs/usage-metering/">Usage &amp; Metering</a> for capabilities and quotas, <a href="/docs/authentication/">Authentication</a> for sign-in and sign-up settings, and <a href="/docs/deployment/">Deployment</a> for the compose files.
+</p>
+</DocsLayout>

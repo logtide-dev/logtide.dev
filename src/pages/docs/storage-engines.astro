@@ -14,6 +14,8 @@ const headings = [
   { text: "ClickHouse", slug: "clickhouse", depth: 2 },
   { text: "MongoDB", slug: "mongodb", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
+  { text: "Analytics Limits", slug: "analytics-limits", depth: 3 },
+  { text: "Hourly Totals", slug: "hourly-totals", depth: 3 },
   { text: "Docker Compose Setup", slug: "docker-setup", depth: 2 },
   { text: "Switching Engines", slug: "switching-engines", depth: 2 },
   { text: "Data Migration", slug: "data-migration", depth: 3 },
@@ -339,9 +341,20 @@ STORAGE_ENGINE=mongodb`}
             <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_INSERT_FLUSH_MS</td><td class="p-3 border-b border-border font-mono text-xs">2000</td></tr>
             <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_TRACE_SUMMARY_FLUSH_MS</td><td class="p-3 border-b border-border font-mono text-xs">10000</td></tr>
             <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_DAILY_PARTITIONS</td><td class="p-3 border-b border-border font-mono text-xs">true</td></tr>
+            <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_TRACES_BY_HOUR</td><td class="p-3 border-b border-border font-mono text-xs">true</td></tr>
+            <tr><td class="p-3 border-b border-border font-mono text-xs">CLICKHOUSE_SPAN_TOTALS</td><td class="p-3 border-b border-border font-mono text-xs">false</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="text-sm text-muted-foreground mt-3">
+        <code>CLICKHOUSE_TRACES_BY_HOUR</code> makes the trace list, facets, volume and stats read tables sorted
+        by hour, so that a time range costs what it holds and not the whole history. The tables are filled
+        from the upgrade to 1.9.0 on: ranges that start earlier, or that cover half of the stored history or
+        more, read the <code>traces</code> table as before. They take about 1.4 times the disk of
+        <code>traces</code>. Setting it to <code>false</code> only changes the reads, the tables stay; it also turns
+        off the hourly trace totals described in <a href="#hourly-totals" class="text-primary-readable hover:underline">Hourly Totals</a>.
+        <code>CLICKHOUSE_SPAN_TOTALS</code> is explained there too.
+      </p>
     </div>
 
     <div>
@@ -363,6 +376,81 @@ STORAGE_ENGINE=mongodb`}
           </tbody>
         </table>
       </div>
+    </div>
+
+    <div>
+      <h3 id="analytics-limits" class="text-lg font-semibold mb-3 scroll-mt-24">Analytics Limits</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+        Both settings apply on every engine and are passed to the backend and the worker by the bundled compose files.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border border-border rounded-lg">
+          <thead class="bg-muted">
+            <tr>
+              <th class="text-left p-3 border-b border-border">Variable</th>
+              <th class="text-left p-3 border-b border-border">Default</th>
+              <th class="text-left p-3 border-b border-border">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="p-3 border-b border-border font-mono text-xs">ANALYTICS_TIMEOUT_MS</td><td class="p-3 border-b border-border font-mono text-xs">30000</td><td class="p-3 border-b border-border">Time limit in milliseconds for analytics reads. It covers the trace list, facets, volume, stats and operations, span search and analytics, and, on ClickHouse and MongoDB, log count, histogram and facets. On TimescaleDB it is a <code class="bg-muted px-1 rounded">statement_timeout</code> on span analytics, which use one connection per request. A query past the limit answers <code class="bg-muted px-1 rounded">504</code> on the trace and span routes. <code class="bg-muted px-1 rounded">0</code> turns the limit off.</td></tr>
+            <tr><td class="p-3 border-b border-border font-mono text-xs">SPAN_ALERT_CONCURRENCY</td><td class="p-3 border-b border-border font-mono text-xs">3</td><td class="p-3 border-b border-border">How many <a href="/docs/traces/#span-alerts" class="text-primary-readable hover:underline">span alert</a> rules the worker evaluates at the same time, from 1 to 16. Never more than a quarter of the worker's database pool, whatever the value.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-sm text-muted-foreground mt-3">
+        Percentiles of span analytics are exact on TimescaleDB. On ClickHouse they are exact for groups of up to 8,192 spans and
+        approximate above that, and on MongoDB they are approximate. Reads that use the
+        <a href="#hourly-totals" class="text-primary-readable hover:underline">hourly totals</a> give percentiles within 1.6 percent.
+        The answer and the Analyze view say which. See
+        <a href="/docs/traces/#analyze-limits" class="text-primary-readable hover:underline">Traces</a>.
+      </p>
+    </div>
+
+    <div>
+      <h3 id="hourly-totals" class="text-lg font-semibold mb-3 scroll-mt-24">Hourly Totals</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+        Over long ranges, trace and span analytics would read every trace and span of the range. LogTide keeps
+        totals per project and hour instead, and reads over more than 6 hours add them up for the hours they
+        cover, reading the traces and spans only for the edges and for hours that are not built yet. Late data
+        and deletes are taken into account; an hour that is not known to be complete is read from the data
+        itself. After the upgrade to 1.9.0 the totals of existing data are built in the background by the
+        worker, newest hour first.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border border-border rounded-lg">
+          <thead class="bg-muted">
+            <tr>
+              <th class="text-left p-3 border-b border-border">What</th>
+              <th class="text-left p-3 border-b border-border">TimescaleDB</th>
+              <th class="text-left p-3 border-b border-border">ClickHouse</th>
+              <th class="text-left p-3 border-b border-border">MongoDB</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="p-3 border-b border-border">Trace list total, facets, volume, stats</td><td class="p-3 border-b border-border">on</td><td class="p-3 border-b border-border">on (with <code class="bg-muted px-1 rounded">CLICKHOUSE_TRACES_BY_HOUR</code>)</td><td class="p-3 border-b border-border">on</td></tr>
+            <tr><td class="p-3 border-b border-border">Span analytics (Operations, Analyze, heatmap, histogram, service health)</td><td class="p-3 border-b border-border">on</td><td class="p-3 border-b border-border">off, opt-in with <code class="bg-muted px-1 rounded">CLICKHOUSE_SPAN_TOTALS=true</code></td><td class="p-3 border-b border-border">on</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="text-sm text-muted-foreground mt-3 space-y-2 list-disc pl-5">
+        <li>Counts, errors, sums and averages are exact. Span percentiles from the totals are within 1.6 percent of the exact value.</li>
+        <li>Totals are used only where they save work: a range needs about 100,000 spans (or traces) before they are read, so small installs read the data as before.</li>
+        <li><code class="bg-muted px-1 rounded">SPAN_TOTALS=false</code> on every process turns the totals off on every engine: long ranges read the data and nothing is built. Turned on again, the totals are built from the start.</li>
+        <li>Stop all LogTide 1.8 processes before starting 1.9. Data that an older process writes next to 1.9 can take from minutes (recent hours) to a day (older hours) to appear in ranges over 6 hours.</li>
+        <li>Disk: on TimescaleDB the span totals take about 10 percent of the span storage on a large install, but can reach 70 percent on a small one, where little repeats.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground mt-3">
+        <strong>ClickHouse span totals</strong> are a projection of the <code>spans</code> table, kept by ClickHouse
+        itself. For projects with about 10 million spans a day or more a week reads 2 to 5 times faster; below that
+        they gain nothing, which is why they are off by default. They cost more server CPU on inserts and merges,
+        6 to 7 percent more disk, and deleting part of a day's spans takes several times longer and up to about
+        400 MB of memory per part. While they exist, delete spans with <code>ALTER TABLE spans DELETE WHERE ...</code>
+        (<code>DELETE FROM spans</code> is refused), and ClickHouse refuses to drop, rename or modify the columns
+        they use (<code>CLEAR COLUMN</code> of one of them leaves the totals wrong). To remove them, unset
+        <code>CLICKHOUSE_SPAN_TOTALS</code> on every process and run
+        <code>ALTER TABLE spans DROP PROJECTION proj_span_totals</code>.
+      </p>
     </div>
   </div>
 

@@ -284,6 +284,13 @@ const keywords = [
       time.
     </p>
 
+    <p class="text-sm text-muted-foreground">
+      <a href="/docs/metrics/#alerts">Metric alerts</a> and <a href="/docs/traces/#span-alerts">span
+      alerts</a> follow the same lifecycle for every group of the rule: each group fires, re-notifies
+      and resolves on its own, and the rule has one incident that lists the firing groups. They use
+      the destinations of the rule and the organization defaults like any other rule.
+    </p>
+
     <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
       <div class="flex items-start gap-3">
         <Icon name="lucide:alert-circle" class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />

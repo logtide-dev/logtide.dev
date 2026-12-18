@@ -1,0 +1,470 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Loading extensions", slug: "loading-extensions", depth: 2 },
+  { text: "Module shape", slug: "module-shape", depth: 2 },
+  { text: "API version and compatibility", slug: "api-version-and-compatibility", depth: 2 },
+  { text: "No internal backend imports", slug: "no-internal-backend-imports", depth: 2 },
+  { text: "The ExtensionApi object", slug: "the-extensionapi-object", depth: 2 },
+  { text: "Prefixes at a glance", slug: "prefixes-at-a-glance", depth: 3 },
+  { text: "routes(plugin)", slug: "routes-plugin", depth: 3 },
+  { text: "auth", slug: "auth", depth: 3 },
+  { text: "publicConfig(fn)", slug: "publicconfig-fn", depth: 3 },
+  { text: "database and migrate(dir)", slug: "database-and-migrate-dir", depth: 3 },
+  { text: "entitlements", slug: "entitlements", depth: 3 },
+  { text: "retention", slug: "retention", depth: 3 },
+  { text: "orgs", slug: "orgs", depth: 3 },
+  { text: "users", slug: "users", depth: 3 },
+  { text: "sessions", slug: "sessions", depth: 3 },
+  { text: "queue", slug: "queue", depth: 3 },
+  { text: "mail", slug: "mail", depth: 3 },
+  { text: "admin", slug: "admin", depth: 3 },
+  { text: "Frontend extensions", slug: "frontend-extensions", depth: 2 },
+  { text: "Related", slug: "related", depth: 2 }
+];
+
+const keywords = [
+  "LogTide extensions",
+  "LOGTIDE_EXTENSIONS",
+  "ExtensionApi",
+  "extension API version",
+  "custom routes migrations jobs",
+  "hosting LogTide extension",
+  "self-hosted log platform extensibility"
+];
+---
+
+<DocsLayout
+  title="Extensions"
+  description="Add routes, database tables, background jobs and settings pages to LogTide without changing its source: the extension module shape, the ExtensionApi, migrations, jobs and frontend extensions."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:puzzle" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Extensions</h1>
+  </div>
+
+<p class="text-lg text-muted-foreground mb-8">An extension is an ES module that adds routes, database tables, background jobs and settings pages to a LogTide instance without changing the LogTide source. Operators who host LogTide for other people use extensions to add features of their own on top of the core.</p>
+
+<div class="mb-8 space-y-4">
+<p>Without <code>LOGTIDE_EXTENSIONS</code> set, nothing is loaded and LogTide behaves exactly as before.</p>
+
+<p>A complete working example is in <a href="https://github.com/logtide-dev/logtide/blob/main/docs/examples/extension-example.mjs"><code>docs/examples/extension-example.mjs</code></a>.</p>
+</div>
+
+<h2 id="loading-extensions" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  Loading extensions
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p>Set <code>LOGTIDE_EXTENSIONS</code> to a comma-separated list of module paths. Set it for both the <code>backend</code> and the <code>worker</code> process: the server mounts routes and public config, the worker runs jobs and crons, and both apply migrations at boot.</p>
+
+<Code
+  lang="text"
+  theme="one-dark-pro"
+  code={`LOGTIDE_EXTENSIONS=/opt/logtide/ext/first.mjs,/opt/logtide/ext/second.mjs`}
+/>
+
+<p>Any failure (missing file, bad shape, wrong or reserved name, wrong <code>apiVersion</code>, duplicate name, an error thrown from <code>register()</code> or from a migration) aborts startup with a message starting with <code>[Extensions]</code>. This is the same policy as <code>HOOKS_MODULES</code>.</p>
+
+</div>
+
+
+<h2 id="module-shape" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  Module shape
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p>The module default-exports an object:</p>
+
+<Code
+  lang="javascript"
+  theme="one-dark-pro"
+  code={`export default {
+  name: 'example',   // must match ^[a-z][a-z0-9_]{1,30}$
+  apiVersion: 1,     // must equal EXTENSION_API_VERSION
+  register(api) {},  // may be async
+};`}
+/>
+
+<p><code>name</code> is used as the Postgres schema name, the route prefix and the prefix of queue names, so it must be unique across loaded extensions. The names <code>public</code>, <code>information_schema</code> and <code>graphile_worker</code>, and every name starting with <code>pg_</code>, are reserved because they collide with Postgres or core schemas; an extension using one is rejected at boot.</p>
+
+</div>
+
+
+<h2 id="api-version-and-compatibility" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  API version and compatibility
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p><code>EXTENSION_API_VERSION</code> is currently <code>1</code>. An extension whose <code>apiVersion</code> differs from the running core's value is rejected at boot. The version is bumped only on breaking changes to the contract below (a removed or changed member). New members may be added without a bump, so an extension should only rely on members documented here.</p>
+
+</div>
+
+
+<h2 id="no-internal-backend-imports" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  No internal backend imports
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p>An extension must not import anything from the backend source tree (<code>packages/backend/src/...</code>), which has no stability guarantee. Everything it needs is on the <code>api</code> object passed to <code>register()</code>. TypeScript authors can use the types in <code>packages/backend/src/extensions/types.ts</code> as type-only imports, or copy those declarations into their own project: an extension does not need the backend source to build or run. The module can import its own dependencies (for example a database driver) like any other Node module.</p>
+
+</div>
+
+
+<h2 id="the-extensionapi-object" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  The <code>ExtensionApi</code> object
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p><code>register(api)</code> receives the following members. The registration methods (<code>routes</code>, <code>publicConfig</code>, <code>migrate</code>, <code>queue.registerJob</code>, <code>queue.schedule</code>) throw once registration has finished, that is after the <code>register()</code> of every loaded extension has returned (one shared flag for all extensions, not one per extension), and <code>migrate()</code> and <code>publicConfig()</code> may be called only once per extension. The other members can be used at any time.</p>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm border-collapse">
+    <thead>
+      <tr class="border-b border-border text-left">
+        <th class="py-2 pr-4 font-semibold">Member</th>
+        <th class="py-2 pr-4 font-semibold">Signature</th>
+        <th class="py-2 font-semibold">Notes</th>
+      </tr>
+    </thead>
+    <tbody class="text-muted-foreground">
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>name</code></td><td class="py-2 pr-4"><code>readonly string</code></td><td class="py-2">The extension name</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>logger</code></td><td class="py-2 pr-4"><code>&#123; debug, info, warn, error &#125;(...args)</code></td><td class="py-2">Prefixed with <code>[ext:&lt;name&gt;]</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hooks</code></td><td class="py-2 pr-4"><code>HookRegistry</code></td><td class="py-2">The core lifecycle hook registry</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>appUrl</code></td><td class="py-2 pr-4"><code>readonly string | null</code></td><td class="py-2">Public frontend URL without trailing slash, <code>null</code> when <code>FRONTEND_URL</code> is unset</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>auth</code></td><td class="py-2 pr-4"><code>ExtensionAuth</code></td><td class="py-2">Route-level auth helpers, see below</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>routes</code></td><td class="py-2 pr-4"><code>routes(plugin: FastifyPluginAsync): void</code></td><td class="py-2">Mount a Fastify plugin under <code>/api/v1/ext/&lt;name&gt;</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>publicConfig</code></td><td class="py-2 pr-4"><code>publicConfig(fn: () =&gt; Record&lt;string, unknown&gt; | Promise&lt;Record&lt;string, unknown&gt;&gt;): void</code></td><td class="py-2">Values exposed under <code>extensions.&lt;name&gt;</code> in <code>GET /api/v1/auth/config</code> (the <code>extensions</code> key is omitted when no extension contributes)</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>database</code></td><td class="py-2 pr-4"><code>readonly &#123; url: string; schema: string &#125;</code></td><td class="py-2">Core connection string and the extension's own schema (equal to <code>name</code>)</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>migrate</code></td><td class="py-2 pr-4"><code>migrate(dir: string): void</code></td><td class="py-2">Register a folder of <code>.sql</code> migrations</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>entitlements</code></td><td class="py-2 pr-4"><code>&#123; get, set, reset &#125;</code></td><td class="py-2">Organization entitlements</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>retention</code></td><td class="py-2 pr-4"><code>&#123; get, set &#125;</code></td><td class="py-2">Organization retention policy</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>orgs</code></td><td class="py-2 pr-4"><code>&#123; get, getMany, listOwnersAndAdmins, listInactive, listForUser, getBySlug, listMembers, addMember, setMemberRole, removeMember &#125;</code></td><td class="py-2">Organization lookups and membership</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>queue</code></td><td class="py-2 pr-4"><code>&#123; registerJob, enqueue, schedule &#125;</code></td><td class="py-2">Background jobs and crons</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>mail</code></td><td class="py-2 pr-4"><code>&#123; send &#125;</code></td><td class="py-2">Outbound mail</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>admin</code></td><td class="py-2 pr-4"><code>&#123; audit &#125;</code></td><td class="py-2">Audit log entries for instance admin actions</td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>users</code></td><td class="py-2 pr-4"><code>&#123; getByEmail, getMany, create, clearPassword &#125;</code></td><td class="py-2">User lookups and provisioning</td></tr>
+      <tr><td class="py-2 pr-4"><code>sessions</code></td><td class="py-2 pr-4"><code>&#123; create, revoke, revokeAll &#125;</code></td><td class="py-2">Login sessions</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3 id="prefixes-at-a-glance" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Prefixes at a glance</h3>
+
+<div class="overflow-x-auto">
+  <table class="w-full text-sm border-collapse">
+    <thead>
+      <tr class="border-b border-border text-left">
+        <th class="py-2 pr-4 font-semibold">What</th>
+        <th class="py-2 font-semibold">Value</th>
+      </tr>
+    </thead>
+    <tbody class="text-muted-foreground">
+      <tr class="border-b border-border/50"><td class="py-2 pr-4">Route prefix</td><td class="py-2"><code>/api/v1/ext/&lt;name&gt;</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4">Postgres schema</td><td class="py-2"><code>&lt;name&gt;</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4">Queue and cron name</td><td class="py-2"><code>ext:&lt;name&gt;:&lt;job&gt;</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4">Audit actor</td><td class="py-2"><code>ext:&lt;name&gt;</code></td></tr>
+      <tr class="border-b border-border/50"><td class="py-2 pr-4">Audit action of <code>admin.audit</code></td><td class="py-2"><code>ext.admin_action</code> (<code>metadata.extension</code>, <code>metadata.action</code>)</td></tr>
+      <tr><td class="py-2 pr-4">Log prefix</td><td class="py-2"><code>[ext:&lt;name&gt;]</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p>BullMQ does not allow <code>:</code> in queue names, so the Redis backend stores <code>ext:&lt;name&gt;:&lt;job&gt;</code> with each <code>:</code> mapped to <code>__</code>. You always use the <code>ext:</code> form in code and logs.</p>
+
+<h3 id="routes-plugin" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>routes(plugin)</code></h3>
+
+<p>The plugin is a regular Fastify plugin, registered encapsulated: content type parsers, hooks and decorators you add inside it never affect core routes (for example you can register a raw-body JSON parser for a webhook). Everything is mounted under <code>/api/v1/ext/&lt;name&gt;</code>.</p>
+
+<p>Extension routes skip the global API key and session plugin. A route with no auth of its own is therefore public. Each route must use <code>api.auth.*</code> below or verify the request itself (for example a webhook signature).</p>
+
+<h3 id="auth" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>auth</code></h3>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`interface ExtensionAuth {
+  requireSession: preHandlerHookHandler;
+  requireOrgRole(roles: OrgRole[]): preHandlerHookHandler[];
+  requireInstanceAdmin: preHandlerHookHandler[];
+  onLogin(guard: LoginGuard): void;
+  onLoginSucceeded(listener: (event: { userId: string; flow: 'login' | 'register' | 'provider' | 'extension' }) => void | Promise<void>): void;
+}`}
+/>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>requireSession</code>: session auth, same as the core. <code>401</code> without a valid session.</li>
+  <li><code>requireOrgRole(roles)</code>: use as <code>preHandler</code>. Authenticates the session, then checks membership on the <code>:orgId</code> route parameter. A malformed UUID or a user who is not a member answers <code>404 &#123; "error": "not_found" &#125;</code>; a member whose role is not in <code>roles</code> answers <code>403 &#123; "error": "forbidden" &#125;</code>. On success <code>request.extOrg</code> is <code>&#123; id, role &#125;</code>.</li>
+  <li><code>requireInstanceAdmin</code>: use as <code>preHandler</code> on routes for instance administrators (the users who see the admin section of the app). Authenticates the session, then reads <code>users.is_admin</code> and <code>users.disabled</code> on every request, so an administrator who loses the flag or is disabled is refused on their next request. <code>401</code> without a valid session, <code>403 &#123; "error": "forbidden" &#125;</code> for anyone else. On success <code>request.extAdmin</code> is <code>&#123; userId, email &#125;</code>.</li>
+  <li><code>onLogin(guard)</code>: register a login guard, inside <code>register()</code> only and at most once per extension (otherwise it throws with an <code>[Extensions]</code> prefix). The guard receives <code>&#123; email, flow &#125;</code> and returns (or resolves to) <code>&#123; allow: true &#125;</code> or <code>&#123; allow: false, redirectUrl? &#125;</code>. The <code>email</code> is trimmed and lowercased. <code>flow</code> says which core flow asked:
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>'login'</code>: <code>POST /auth/login</code> only, checked before the password is verified.</li>
+  <li><code>'register'</code>: <code>POST /auth/register</code>, checked before the account is created.</li>
+  <li><code>'password_reset'</code>: reset requests (a denied email gets the usual <code>202</code> and no email) and reset confirmations (the token is not consumed).</li>
+  <li><code>'provider'</code>: instance OIDC and LDAP sign-ins. It runs after the provider has authenticated the user and before any user is created or linked. Both the email the provider asserts and the email of an already linked account are checked.</li>
+</ul>
+<p class="mt-2">A denial answers <code>401 &#123; "error": "Sign in with single sign-on to continue", "code": "sso_required", "redirectUrl"? &#125;</code> and creates no session; the OIDC callback redirects to <code>redirectUrl</code> instead. A denied <code>POST /auth/login</code> writes an <code>auth.login_failed</code> audit row with <code>metadata.reason = "sso_required"</code>. Guards run in registration order and the first denial wins. A guard that throws, returns anything else, or does not answer within 3000 ms counts as <code>&#123; allow: true &#125;</code> and is logged with an <code>[ext:&lt;name&gt;]</code> prefix. Several guards that hang add up, 3 seconds each. A <code>redirectUrl</code> that is not an absolute <code>http:</code> or <code>https:</code> URL is dropped. Guards also apply to instance administrators, so a guard that denies every email also blocks administrator sign-in; the only way out is disabling the extension.</p>
+<p class="mt-2">The guard runs before the password check, so its answer is observable by anyone who knows an email address. Decide on policy (for example the email domain) and do not reveal whether an account exists.</p></li>
+  <li><code>onLoginSucceeded(listener)</code>: observe successful sign-ins, inside <code>register()</code> only (otherwise it throws with an <code>[Extensions]</code> prefix). Unlike <code>onLogin</code> it can be called several times, and it cannot veto anything. The listener receives <code>&#123; userId, flow &#125;</code> once per session the core creates for a user, after the session exists and after <code>users.last_login</code> was updated. <code>flow</code> is <code>'login'</code> (password login), <code>'register'</code> (the auto-login after registration), <code>'provider'</code> (instance OIDC and LDAP sign-ins) or <code>'extension'</code> (<code>sessions.create</code>). It is not called for a wrong password, a denied guard, a session refresh or the validation of an existing session, and a password reset confirmation does not sign anyone in, so it does not fire either. The event fires as the last step of the sign-in, so a sign-in that ends in an error never reports. The listener is detached from the request and runs outside the request context, as the system (no user, no organization, no request id of the sign-in): the response never waits for it, a slow or never-resolving listener changes nothing, and a listener that throws or rejects is logged with an <code>[ext:&lt;name&gt;]</code> prefix and ignored. Delivery is in-process and best effort: an event is lost if the process stops right after the sign-in, so do not rely on it as the only trigger of something that must happen.</li>
+</ul>
+
+<p><code>OrgRole</code> is <code>'owner' | 'admin' | 'member'</code>.</p>
+
+<h3 id="publicconfig-fn" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>publicConfig(fn)</code></h3>
+
+<p><code>fn</code> is called on every <code>GET /api/v1/auth/config</code> and its result appears under <code>extensions.&lt;name&gt;</code>. The endpoint is unauthenticated, so return only values that are safe to show to anyone. If <code>fn</code> throws, the error is logged and that extension is left out of the response. When no extension registered a public config (or every registered <code>fn</code> threw), the <code>extensions</code> key is omitted from the response entirely, so read it as <code>cfg.extensions?.&lt;name&gt;</code>.</p>
+
+<h3 id="database-and-migrate-dir" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>database</code> and <code>migrate(dir)</code></h3>
+
+<p><code>database.url</code> is the core connection string; <code>database.schema</code> is the extension's schema. Extension tables live only in that schema. Open your own connection with a driver of your choice.</p>
+
+<p><code>migrate(dir)</code> registers a folder of <code>.sql</code> files. After all extensions have registered, the runtime creates the schema if needed and applies the files in file name order, each file at most once, recording applied names in <code>&lt;schema&gt;.schema_migrations</code>. The server and the worker booting together are serialized, so every file is applied once.</p>
+
+<p>Limits you need to know:</p>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li>All files of one run are applied in a single transaction, with a savepoint per file, under a transaction-level advisory lock. If a file fails, that file is rolled back, the files before it stay applied, and startup aborts naming the file.</li>
+  <li>Because of that, files must not contain <code>BEGIN</code>, <code>COMMIT</code> or <code>ROLLBACK</code>, cannot use <code>CREATE INDEX CONCURRENTLY</code>, and cannot add an enum value and use it in a later file of the same run.</li>
+  <li><code>search_path</code> during a migration is the extension schema only. Reference core tables and functions in <code>public</code> with a schema qualifier (<code>public.organizations</code>, <code>public.some_function()</code>).</li>
+  <li>A file may contain several statements.</li>
+</ul>
+
+<h3 id="entitlements" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>entitlements</code></h3>
+
+<p>Delegates to the core entitlement service, recorded with actor <code>ext:&lt;name&gt;</code>.</p>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`get(orgId: string): ReturnType<typeof getOrganizationEntitlements>
+set(orgId: string, inputs: EntitlementInput[]): Promise<{ updated: number }>
+reset(orgId: string, capability: string): Promise<{ removed: boolean }>`}
+/>
+
+<p><code>reset</code> removes the explicit override so the organization inherits the default again.</p>
+
+<p>Capability cache invalidation after <code>set</code> and <code>reset</code> is per process: the API process sees the change at once, but the worker process (uptime scheduler, background jobs) keeps its cached value until the capability cache TTL (5 minutes) expires. For <code>organization.active</code> this means ingestion resumes immediately while uptime checks of a just-resumed organization can lag by up to 5 minutes.</p>
+
+<h3 id="retention" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>retention</code></h3>
+
+<p>Delegates to the core retention service, recorded with actor <code>ext:&lt;name&gt;</code>.</p>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`get(orgId: string): Promise<Record<string, unknown>>
+set(orgId: string, input: { retentionDays?: number; auditRetentionDays?: number | null }): Promise<Record<string, unknown>>`}
+/>
+
+<h3 id="orgs" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>orgs</code></h3>
+
+<p>Organization lookups and membership. A malformed id behaves like a missing one.</p>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`get(orgId: string): Promise<{ id: string; name: string } | null>
+getMany(orgIds: string[]): Promise<Array<{
+  id: string; name: string; slug: string; createdAt: Date;
+  owner: { userId: string; email: string };
+}>>
+listOwnersAndAdmins(orgId: string): Promise<Array<{ userId: string; email: string; role: 'owner' | 'admin' }>>
+listInactive(input: { before: Date; limit?: number; afterId?: string }): Promise<Array<{
+  id: string; name: string; createdAt: Date; lastMemberLoginAt: Date | null;
+}>>
+listForUser(userId: string): Promise<Array<{ id: string; role: OrgRole }>>
+getBySlug(slug: string): Promise<{ id: string; name: string; slug: string } | null>
+listMembers(orgId: string): Promise<Array<{ userId: string; email: string; name: string; role: OrgRole }>>
+addMember(orgId: string, userId: string, role: 'admin' | 'member'): Promise<{ added: boolean; role: OrgRole }>
+setMemberRole(orgId: string, userId: string, role: 'admin' | 'member'): Promise<{ changed: boolean }>
+removeMember(orgId: string, userId: string): Promise<{ removed: boolean }>`}
+/>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>getBySlug</code> matches the slug exactly and gives <code>null</code> for an unknown one. <code>listMembers</code> returns every member with email and name, owner first, and <code>[]</code> for a malformed id.</li>
+  <li><code>getMany</code> returns the organizations in the order of their first occurrence in <code>orgIds</code>; unknown and malformed ids are skipped and duplicates collapsed. It accepts at most 500 distinct ids and throws a <code>RangeError</code> above that, so page larger lists.</li>
+  <li><code>listInactive</code> returns organizations created before <code>before</code> where no member signed in at or after <code>before</code> (<code>users.last_login</code>); an organization without members counts as inactive. <code>lastMemberLoginAt</code> is the latest sign-in of any member, <code>null</code> when none ever signed in. Rows come ordered by id ascending, <code>afterId</code> is an exclusive cursor (pass the last id of the previous page), <code>limit</code> defaults to 200 and a value above 500 throws a <code>RangeError</code>. It runs as the system and sees every organization, like the other <code>orgs</code> methods.</li>
+  <li><code>listForUser</code> returns the organizations a user belongs to with their role, ordered by organization id, and <code>[]</code> for an unknown or malformed user id.</li>
+  <li><code>addMember</code> never changes an existing membership: an existing member gives <code>&#123; added: false, role &#125;</code> with the current role. It ignores the user's organization limit, which counts created orgs, not memberships. Unknown or malformed org or user throws; a role other than <code>admin</code> or <code>member</code> throws a <code>TypeError</code>.</li>
+  <li><code>setMemberRole</code> returns <code>&#123; changed: false &#125;</code> for a non-member or an unchanged role, and <code>removeMember</code> returns <code>&#123; removed: false &#125;</code> for a non-member. For the owner both throw <code>OwnerProtectedError</code>, exported from the extension types module.</li>
+  <li>Member writes are audited with the core actions <code>user.added</code>, <code>user.role_changed</code> and <code>user.removed</code>, recorded with a system actor labelled <code>ext:&lt;name&gt;</code>.</li>
+  <li>Owners can never be added, changed or removed by an extension.</li>
+</ul>
+
+<h3 id="users" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>users</code></h3>
+
+<p>These primitives (<code>auth.onLogin</code>, <code>users</code>, <code>sessions</code> and the member writes of <code>orgs</code>) give an extension full control of access: it can create accounts, open and close sessions, remove passwords, change who belongs to an organization and veto sign-ins. Extensions are trusted operator code that runs inside the backend process. Only install extensions you would give that control to.</p>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`getByEmail(email: string): Promise<ExtensionUser | null>
+getMany(userIds: string[]): Promise<ExtensionUser[]>
+create(input: { email: string; name: string }): Promise<ExtensionUser>
+clearPassword(userId: string): Promise<{ cleared: boolean }>
+// ExtensionUser: { id, email, name, disabled, hasPassword, emailVerified, isInstanceAdmin }`}
+/>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>getByEmail</code> trims and lowercases the email; unknown or malformed emails give <code>null</code>. <code>getMany</code> follows the rules of <code>orgs.getMany</code> (first-occurrence order, skips missing or malformed ids, at most 500 distinct ids, else <code>RangeError</code>).</li>
+  <li><code>create</code> makes a verified user with no password and no admin rights, whatever the signup setting says. It rejects with <code>EmailExistsError</code> when the email is taken, with a plain <code>[Extensions]</code> error when the email is malformed, with a plain <code>[Extensions]</code> error when <code>name</code> is empty after trimming or longer than 255 characters, and with a plain <code>[Extensions]</code> error when the instance has no admin yet: it never creates or promotes the first admin.</li>
+  <li><code>clearPassword</code> removes the local password. <code>cleared</code> is <code>false</code> when there was none. Instance admins are refused with <code>UserNotAllowedError</code> and keep their password. A call that cleared a password writes a <code>user.password_cleared</code> audit row.</li>
+  <li><code>EmailExistsError</code> and <code>UserNotAllowedError</code> are exported from the extension types module.</li>
+</ul>
+
+<h3 id="sessions" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>sessions</code></h3>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`create(userId: string, opts?: { ttlSeconds?: number }, request?: FastifyRequest): Promise<{ sessionId: string; token: string; expiresAt: Date }>
+revoke(sessionId: string): Promise<{ revoked: number }>
+revokeAll(userId: string): Promise<{ revoked: number }>`}
+/>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>create</code> opens the same kind of session a login does (30 days by default). <code>ttlSeconds</code> must be an integer from 60 to 2592000, else <code>RangeError</code>. A disabled or unknown user rejects with <code>UserNotAllowedError</code> and no session is created. It updates <code>last_login</code> and writes an <code>auth.login_succeeded</code> audit row with <code>metadata.method = "extension"</code> and <code>metadata.extension = "&lt;name&gt;"</code>; pass <code>request</code> to record the IP address and user agent.</li>
+  <li><code>revoke</code> closes one session at once and returns <code>&#123; revoked: 0 &#125;</code> for an unknown or malformed id. <code>revokeAll</code> closes every session of a user. A call that closed at least one session writes an <code>auth.session_revoked</code> audit row (<code>metadata.revoked</code> holds the count). Both <code>clearPassword</code> and the revocations are recorded with the system actor <code>ext:&lt;name&gt;</code> and <code>metadata.extension = "&lt;name&gt;"</code>.</li>
+</ul>
+
+<h3 id="queue" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>queue</code></h3>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`registerJob<T>(job: string, handler: (data: T) => Promise<void>): void
+enqueue<T>(job: string, data: T, opts?: { delayMs?: number; jobKey?: string }): Promise<void>
+schedule(job: string, cronExpression: string): void`}
+/>
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><code>job</code> must match <code>^[a-z][a-z0-9_-]&#123;0,62&#125;$</code> (so no <code>:</code>) and must not contain <code>__</code>: it becomes part of the queue name, and the Redis backend maps <code>:</code> to <code>__</code>. <code>registerJob</code>, <code>schedule</code> and <code>enqueue</code> throw (or reject) on any other name.</li>
+  <li><code>registerJob</code> and <code>schedule</code> work inside <code>register()</code> only. The handler runs in the worker process. Registering the same job name twice throws.</li>
+  <li><code>schedule</code> runs a job on a cron expression (five-field syntax). The job must be registered with <code>registerJob</code> by the same extension, before or after the <code>schedule</code> call but within the same <code>register()</code>; otherwise startup aborts. Scheduling the same job twice throws. The job is enqueued with an empty payload, and the cron is registered in the worker process. The cron expression is passed through to the queue backend unvalidated: a malformed expression is reported by the queue backend when the worker registers or runs the cron, not by <code>schedule()</code>.</li>
+  <li><code>enqueue</code> adds a job to its queue from any process. <code>jobKey</code> deduplicates; <code>delayMs</code> delays execution. Completed and failed jobs are always removed.</li>
+  <li>The queue name of a job is <code>ext:&lt;name&gt;:&lt;job&gt;</code>.</li>
+</ul>
+
+<h3 id="mail" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>mail</code></h3>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`send(msg: { to: string | string[]; subject: string; text: string; html?: string }): Promise<void>`}
+/>
+
+<p>Sends through the core SMTP settings. It rejects with <code>MailNotConfiguredError</code> when <code>SMTP_HOST</code> is unset.</p>
+
+<h3 id="admin" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2"><code>admin</code></h3>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`audit(
+  entry: {
+    action: string;                  // ^[a-z][a-z0-9_.]{1,62}$, for example 'grant_created'
+    organizationId?: string | null;
+    target?: { type: string; id: string | null };
+    metadata?: Record<string, unknown>;
+    outcome?: 'success' | 'failure'; // default 'success'
+  },
+  request?: FastifyRequest
+): Promise<void>`}
+/>
+
+<p>Writes one row to the core audit log with the action <code>ext.admin_action</code>, category <code>config_change</code>. The extension name and <code>entry.action</code> are stored in <code>metadata.extension</code> and <code>metadata.action</code> (they win over keys of the same name in <code>entry.metadata</code>). Pass the route's <code>request</code> for actions done by a person: the actor is the session user, and the IP address and user agent come from that request. Without <code>request</code> (jobs, crons) the actor is <code>system</code> with the label <code>ext:&lt;name&gt;</code>. A malformed <code>organizationId</code> is stored as <code>null</code>. An invalid <code>action</code> rejects with an <code>[Extensions]</code> error and writes nothing.</p>
+
+</div>
+
+
+<h2 id="frontend-extensions" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  Frontend extensions
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<p>The frontend has a registry at <code>packages/frontend/src/lib/extensions/</code>. In the stock build <code>index.ts</code> exports an empty <code>extensions</code> array. A custom build replaces that file (for example by copying an overlay over it before <code>pnpm build</code>) with its own list of <code>FrontendExtension</code> objects:</p>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`interface FrontendExtension {
+  name: string;
+  /** Receives the auth config; the backend values are under cfg.extensions[name]. */
+  isEnabled(cfg: AuthConfig): boolean;
+  settingsNav?: ExtensionSettingsItem[];
+  /** Where the Usage page upgrade buttons point. */
+  upgradeTarget?: { href: string };
+  /** Pages in the instance admin navigation. */
+  adminNav?: ExtensionAdminItem[];
+  /** Sections on the instance admin organization page. */
+  adminOrgPanels?: ExtensionAdminOrgPanel[];
+  /** Login page hook: where to send a typed email instead of the password form. */
+  loginDiscovery?: (email: string) => Promise<{ redirectUrl: string } | null>;
+}
+
+interface ExtensionSettingsItem extends SettingsNavItem {
+  group: 'Account' | 'Organization' | 'Data' | 'Notifications';
+  after?: string;      // id of the core item to insert after; absent = end of the group
+  keywords?: string[]; // extra command palette search words
+}`}
+/>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`interface ExtensionAdminItem {
+  id: string;
+  label: string;
+  href: string;          // must start with /dashboard/admin/ext/<name>
+  icon: Component;
+  group?: 'Instance' | 'Manage' | 'Cloud'; // default 'Cloud'
+  after?: string;        // href of a core item of the group to insert after; absent = end of the group
+  keywords?: string[];   // extra command palette search words
+}
+
+interface ExtensionAdminOrgPanel {
+  id: string;            // the section anchor is ext-<name>-<id>
+  label: string;         // entry in the organization section navigation
+  component: Component<{ orgId: string }>;
+}`}
+/>
+
+<p>Only extensions whose <code>isEnabled(cfg)</code> returns true contribute. Their <code>settingsNav</code> items appear in the settings navigation and the command palette. The first active extension that defines <code>upgradeTarget</code> decides where the Usage page upgrade buttons point. Their <code>adminNav</code> items appear in the instance admin navigation (the <code>Cloud</code> group is created only when an item lands in it) and in the command palette for instance administrators only; an item whose <code>href</code> is outside <code>/dashboard/admin/ext/&lt;name&gt;</code> is ignored with a console warning, and so is an item whose <code>href</code> was already used (the first one wins). Organization panels with an <code>id</code> already used by the same extension are ignored the same way. When no registered extension has <code>adminNav</code> or <code>adminOrgPanels</code>, the admin screens do not request the auth config at all. Their <code>adminOrgPanels</code> are rendered on the instance admin organization page, before the danger zone, each with the organization id as <code>orgId</code>; a panel that throws shows an error line in its own section and leaves the rest of the page working. Admin pages are SvelteKit routes under <code>src/routes/dashboard/admin/ext/&lt;name&gt;/</code>, so they inherit the admin layout and its guard: nothing renders for users who are not instance administrators. Their backend routes should use <code>api.auth.requireInstanceAdmin</code>. Pages themselves are ordinary SvelteKit routes added by the same overlay. <code>loginDiscovery(email)</code> makes the login page two steps: the user types an email first, and the page calls <code>loginDiscovery</code> of the active extensions in order. The first answer with a <code>redirectUrl</code> shows a <code>Continue with single sign-on</code> button that opens that URL when clicked, next to a <code>Sign in with a password instead</code> link that reveals the password form; <code>null</code> shows the password form (and the LDAP form as before). A rejection, no answer within 4 seconds, or a <code>redirectUrl</code> that is not an absolute <code>http:</code> or <code>https:</code> URL (checked with <code>safeExternalUrl</code>) counts as no answer. A <code>sso_required</code> denial with a <code>redirectUrl</code> on password login or on the LDAP form shows the error together with the same <code>Continue with single sign-on</code> button; the browser is never sent anywhere without a click. Without an extension that provides <code>loginDiscovery</code> the login page is unchanged. A typical <code>isEnabled</code> reads the extension's <code>publicConfig</code> values:</p>
+
+<Code
+  lang="typescript"
+  theme="one-dark-pro"
+  code={`isEnabled: (cfg) => cfg.extensions?.example?.enabled === true`}
+/>
+
+</div>
+
+
+<h2 id="related" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+  Related
+</h2>
+
+<div class="mb-8 space-y-4">
+
+<ul class="list-disc list-inside space-y-2 ml-2">
+  <li><a href="/docs/hosting/">Hosting LogTide for Others</a>: environment variables for operators who run LogTide for other people.</li>
+  <li><a href="/docs/lifecycle-hooks/">Lifecycle Hooks</a>: the hook registry that <code>api.hooks</code> exposes, with every phase and context.</li>
+  <li><a href="/docs/auth-providers/">Custom Auth Providers</a>: how sign-in methods plug into the core, next to the login guards of <code>api.auth</code>.</li>
+  <li><a href="/docs/authentication/">Authentication</a>: configuring the built-in sign-in methods.</li>
+</ul>
+
+</div>
+</DocsLayout>

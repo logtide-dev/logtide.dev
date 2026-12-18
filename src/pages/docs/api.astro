@@ -8,6 +8,7 @@ const headings = [
   { text: "Log Ingestion", slug: "ingestion", depth: 2 },
   { text: "Log Query", slug: "query", depth: 2 },
   { text: "Live Streaming", slug: "stream", depth: 2 },
+  { text: "Traces and Spans", slug: "traces", depth: 2 },
   { text: "Alerts", slug: "alerts", depth: 2 },
   { text: "Error Handling", slug: "error-handling", depth: 2 }
 ];
@@ -289,6 +290,63 @@ for (const evt of events) {
   </div>
 
   <h2
+      id="traces"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Traces and Spans
+  </h2>
+
+  <div class="mb-8">
+      <p class="text-muted-foreground mb-4">
+          Read endpoints for the <a href="/docs/traces/" class="text-primary-readable hover:underline">trace explorer</a>.
+          They accept a session token or a project API key with full access (a write-only key gets
+          <code class="bg-muted px-1 rounded">403</code>). Traces are sent over
+          <a href="/docs/opentelemetry/" class="text-primary-readable hover:underline">OTLP</a>, not through these endpoints.
+      </p>
+
+      <div class="overflow-x-auto mb-4">
+          <table class="w-full text-sm border border-border rounded-lg">
+              <thead class="bg-muted">
+                  <tr>
+                      <th class="text-left p-3 border-b border-border">Endpoint</th>
+                      <th class="text-left p-3 border-b border-border">Purpose</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/traces</td><td class="p-3 border-b border-border">List traces. Filters <code class="bg-muted px-1 rounded">service</code>, <code class="bg-muted px-1 rounded">rootService</code>, <code class="bg-muted px-1 rounded">error</code>, <code class="bg-muted px-1 rounded">operation</code>, <code class="bg-muted px-1 rounded">operationExact</code>, <code class="bg-muted px-1 rounded">attr</code>, duration bounds, <code class="bg-muted px-1 rounded">limit</code> up to 200.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/traces/facets</td><td class="p-3 border-b border-border">Counts of status, root services and root operations for the same filters.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/traces/volume</td><td class="p-3 border-b border-border">Traces and errors per time bucket.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/traces/stream</td><td class="p-3 border-b border-border">Live tail of new traces (SSE).</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/traces/operations</td><td class="p-3 border-b border-border">Requests, throughput, error rate and percentiles per operation.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/traces/:traceId</td><td class="p-3 border-b border-border">One trace.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/traces/:traceId/spans</td><td class="p-3 border-b border-border">The spans of a trace, at most 10,000 (<code class="bg-muted px-1 rounded">limit</code>), with <code class="bg-muted px-1 rounded">total</code>.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/spans</td><td class="p-3 border-b border-border">Search spans in a time range of at most 31 days.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/spans/aggregate</td><td class="p-3 border-b border-border">Group spans by up to two dimensions with count, error rate and percentiles.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/spans/heatmap</td><td class="p-3 border-b border-border">Span durations over time.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">GET /api/v1/spans/attribute-keys</td><td class="p-3 border-b border-border">Attribute keys seen in the range.</td></tr>
+                  <tr><td class="p-3 font-mono text-xs">GET /api/v1/spans/rank</td><td class="p-3">Spans faster than, and as fast as, a duration for a service and operation.</td></tr>
+              </tbody>
+          </table>
+      </div>
+
+      <p class="text-muted-foreground mb-4">
+          Parameters, limits and error answers (including the <code class="bg-muted px-1 rounded">504</code> for a query that takes too long)
+          are listed in <a href="/docs/traces/#api" class="text-primary-readable hover:underline">Traces: API</a>.
+      </p>
+
+      <Code
+          lang="bash"
+          theme="one-dark-pro"
+          code={`curl -G "http://localhost:8080/api/v1/spans/aggregate" \\
+-H "X-API-Key: lp_your_api_key_here" \\
+--data-urlencode "from=2026-12-16T09:00:00Z" \\
+--data-urlencode "to=2026-12-16T10:00:00Z" \\
+--data-urlencode "groupBy=service" \\
+--data-urlencode "orderBy=p95Ms"`}
+      />
+  </div>
+
+  <h2
       id="alerts"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
@@ -340,6 +398,41 @@ for (const evt of events) {
 }'`}
           />
       </div>
+
+      <div class="mt-6">
+          <h4 class="font-semibold mb-2">Span alert</h4>
+          <p class="text-muted-foreground mb-4">
+              <code class="bg-muted px-1 rounded">alertType: "span"</code> with a
+              <code class="bg-muted px-1 rounded">spanConfig</code> alerts on the spans of one project (1.9.0 and later).
+              <code class="bg-muted px-1 rounded">POST /api/v1/alerts/span-preview</code> takes the same
+              <code class="bg-muted px-1 rounded">spanConfig</code> with a <code class="bg-muted px-1 rounded">projectId</code>
+              and returns the data for a preview. See <a href="/docs/traces/#span-alerts" class="text-primary-readable hover:underline">Span Alerts</a>.
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`curl -X POST http://localhost:8080/api/v1/alerts \\
+-H "Authorization: Bearer your_token_here" \\
+-H "Content-Type: application/json" \\
+-d '{
+  "organizationId": "org-uuid",
+  "projectId": "project-uuid",
+  "name": "Checkout p95 above 800 ms",
+  "alertType": "span",
+  "spanConfig": {
+    "measure": "p95Ms",
+    "filters": { "service": ["checkout-api"], "kind": ["SERVER"] },
+    "groupBy": ["operation"],
+    "condition": "above",
+    "threshold": 800,
+    "window": "5m",
+    "forEvaluations": 2,
+    "severity": "high",
+    "minSpans": 20
+  }
+}'`}
+          />
+      </div>
   </div>
 
   <h2
@@ -377,6 +470,7 @@ for (const evt of events) {
                   <code class="bg-muted px-1 rounded">429 Too Many Requests</code> - Rate limit exceeded
               </li>
               <li><code class="bg-muted px-1 rounded">500 Internal Server Error</code> - Server error</li>
+              <li><code class="bg-muted px-1 rounded">504 Gateway Timeout</code> - A trace or span query ran past the analytics time limit</li>
           </ul>
       </div>
   </div>

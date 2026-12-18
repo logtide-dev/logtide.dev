@@ -18,6 +18,8 @@ const headings = [
   { text: "Go Example", slug: "go", depth: 2 },
   { text: "OpenTelemetry Collector", slug: "collector", depth: 2 },
   { text: "Fluent Bit Integration", slug: "fluent-bit", depth: 2 },
+  { text: "Traces", slug: "traces", depth: 2 },
+  { text: "Rejected Spans", slug: "rejected-spans", depth: 3 },
   { text: "Trace Correlation", slug: "trace-correlation", depth: 2 },
   { text: "Troubleshooting", slug: "troubleshooting", depth: 2 },
   { text: "Migration from Custom SDKs", slug: "migration", depth: 2 }
@@ -41,6 +43,7 @@ const headings = [
   <p class="text-lg text-muted-foreground mb-8">
       LogTide supports native OpenTelemetry Protocol (OTLP) for logs, traces, and metrics ingestion,
       allowing you to send telemetry data from any OpenTelemetry-instrumented application.
+      To keep only a share of a project's traces, see <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
   </p>
 
   <h2
@@ -533,6 +536,60 @@ services:
       <p class="mt-4 text-sm text-muted-foreground">
           <strong>Note:</strong> LogTide supports both Protobuf (default) and JSON encoding.
           To use JSON instead, add <code class="bg-muted px-1 rounded">Logs_encoding json</code> to the OUTPUT section.
+      </p>
+  </div>
+
+  <h2
+      id="traces"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Traces
+  </h2>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-muted-foreground">
+          Spans go to <code class="bg-muted px-1 rounded">/v1/otlp/traces</code> (also
+          <code class="bg-muted px-1 rounded">/api/v1/otlp/traces</code>), with the same API key header,
+          encodings and gzip support as logs. Point an exporter at the full URL, for example
+          <code class="bg-muted px-1 rounded">OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://api.logtide.dev/v1/otlp/traces</code>.
+          LogTide keeps the span name, kind, status, attributes, events, links, the resource attributes
+          and the name and version of the instrumentation scope. How to explore them is described in
+          <a href="/docs/traces/" class="text-primary-readable hover:underline">Traces</a>.
+      </p>
+
+      <h3 id="rejected-spans" class="text-lg font-semibold mb-3 scroll-mt-24">Rejected Spans</h3>
+
+      <p class="text-muted-foreground">
+          A span with a trace id or a span id that is missing or made only of zeros is not stored, because
+          the OpenTelemetry specification does not allow it. A span that failed PII masking is not stored
+          either. The request still succeeds, and the response says how many
+          spans were left out and why, in the standard <code class="bg-muted px-1 rounded">partialSuccess</code> field:
+      </p>
+
+      <Code
+          lang="json"
+          theme="one-dark-pro"
+          code={`{
+  "partialSuccess": {
+    "rejectedSpans": 2,
+    "errorMessage": "2 spans with invalid ids"
+  }
+}`}
+      />
+
+      <p class="text-muted-foreground">
+          When every span is valid the response is <code class="bg-muted px-1 rounded">&#123; "partialSuccess": &#123; "rejectedSpans": 0 &#125; &#125;</code>
+          without an <code class="bg-muted px-1 rounded">errorMessage</code>. Before 1.9.0 a span with a span id of all zeros
+          was stored, and a request with rejected spans was answered as if everything had been accepted.
+          Spans dropped by <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">trace sampling</a> are
+          not rejected spans: they are accepted and are not reported here.
+      </p>
+
+      <p class="text-muted-foreground">
+          If an SDK or collector sends its sampling threshold in <code class="bg-muted px-1 rounded">tracestate</code>
+          (<code class="bg-muted px-1 rounded">ot=th:...</code>), each span counts for the spans it stands for, and a
+          malformed <code class="bg-muted px-1 rounded">tracestate</code> is ignored. The value is read for counting and is never stored.
+          See <a href="/docs/trace-sampling/#upstream-sampling" class="text-primary-readable hover:underline">Upstream Sampling</a>.
       </p>
   </div>
 

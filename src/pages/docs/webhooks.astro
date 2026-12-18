@@ -12,6 +12,7 @@ const headings = [
   { text: "Event Types", slug: "event-types", depth: 2 },
   { text: "Discord Destinations", slug: "discord-destinations", depth: 2 },
   { text: "Slack and Teams Destinations", slug: "slack-and-teams-destinations", depth: 2 },
+  { text: "PagerDuty Channels", slug: "pagerduty-channels", depth: 2 },
   { text: "Verifying Signatures", slug: "verifying-signatures", depth: 2 },
   { text: "SSRF Protection", slug: "ssrf-protection", depth: 2 },
   { text: "Replaying Deliveries", slug: "replaying-deliveries", depth: 2 },
@@ -28,7 +29,10 @@ const keywords = [
   "Discord webhook notifications",
   "Slack webhook notifications",
   "Microsoft Teams webhook notifications",
-  "alert.resolved webhook"
+  "alert.resolved webhook",
+  "metric alert webhook",
+  "span alert webhook",
+  "PagerDuty notification channel"
 ];
 ---
 
@@ -235,11 +239,13 @@ const event = parseWebhookEvent(body);`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert.triggered</code></td><td class="py-2">An alert rule or anomaly detection fired. Anomaly detections carry a non-null <code>data.baseline_metadata</code>. A threshold rule sends it when it starts firing and again every <code>renotify_minutes</code> while it keeps firing (<code>data.renotify</code> is <code>true</code> on those repeats).</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert.resolved</code></td><td class="py-2">A firing alert rule returned to OK. Sent only if the firing notification was sent. See <a href="#alert-resolved"><code>alert.resolved</code> data</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert.triggered</code></td><td class="py-2">An alert rule started firing, or re-notified while it keeps firing (<code>data.renotify</code> is <code>true</code> on those repeats, every <code>renotify_minutes</code> for a threshold rule). Anomaly (rate-of-change) detections carry a non-null <code>data.baseline_metadata</code>. Metric and span rules send one event per group.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert.resolved</code></td><td class="py-2">A firing alert rule returned to OK. Sent only if the firing notification was sent; snoozing does not suppress it. See <a href="#alert-resolved"><code>alert.resolved</code> data</a>.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>incident.created</code></td><td class="py-2">A new security incident was created (typically from a Sigma rule detection).</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>error.detected</code></td><td class="py-2">An exception group crossed its notification threshold.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>monitor.status_changed</code></td><td class="py-2">An uptime monitor changed status (e.g. up → down).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project.health.opened</code></td><td class="py-2">A project health check found a problem: the project stopped sending data, records rejected by PII masking, out-of-range timestamps, or data sent with a revoked API key. Sent once when the issue opens.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project.health.resolved</code></td><td class="py-2">A project health issue cleared. Same <code>data</code> shape as <code>project.health.opened</code>, with <code>resolved_at</code> set.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hardware.health.degraded</code></td><td class="py-2">A hardware host got worse: from ok to warning or critical, or from warning to critical. Not sent for muted hosts.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hardware.health.recovered</code></td><td class="py-2">A hardware host that had an open hardware incident is healthy again. Same <code>data</code> shape as <code>hardware.health.degraded</code>.</td></tr>
           <tr><td class="py-2 pr-4"><code>channel.test</code></td><td class="py-2">A test delivery sent when verifying a notification channel.</td></tr>
@@ -286,6 +292,32 @@ const event = parseWebhookEvent(body);`}
       deliveries and on Sigma detections, so treat them as optional. <code>incident_id</code> is
       <code>null</code> if the incident could not be recorded.
     </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Required</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert_name</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Name of the alert rule.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>log_count</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Number of matching log events in the evaluation window.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>threshold</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Configured threshold value.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>time_window</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Evaluation window in minutes.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>baseline_metadata</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>object | null</code></td><td class="py-2">Non-null for anomaly and rate-of-change detections. Contains <code>baseline_value</code>, <code>current_value</code>, <code>deviation_ratio</code>, <code>baseline_type</code> and <code>evaluation_time</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>link</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Incident page when an incident exists, otherwise the alerts page. On span alert rules: the Analyze view of the traces page with the filters of the rule and the evaluated window (<code>incident_id</code> still names the incident).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert_rule_id</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string (UUID)</code></td><td class="py-2">Alert rule id. Present on alert rule notifications since 1.6; absent on Sigma detections and older payloads.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>renotify</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>boolean</code></td><td class="py-2"><code>true</code> for a repeat notification of a rule that is still firing (<code>renotify_minutes</code>), <code>false</code> on the first notification of an episode.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>firing_since</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string (ISO 8601)</code></td><td class="py-2">When the current firing episode started. Stays the same across re-notifications of one episode.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>incident_id</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string (UUID) | null</code></td><td class="py-2">Incident opened or updated for this episode, or <code>null</code> when none could be opened.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert_type</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>metric</code> on metric alert rules (since 1.8), <code>span</code> on span alert rules (since 1.9). Absent on log rules.</td></tr>
+          <tr><td class="py-2 pr-4"><code>metric</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>object</code></td><td class="py-2">Metric and span alert rules only: the alert instance, see below.</td></tr>
+        </tbody>
+      </table>
+    </div>
 
     <h3 id="alert-resolved" class="text-lg font-semibold mb-3 scroll-mt-24">
       <code>alert.resolved</code> data
@@ -312,8 +344,132 @@ const event = parseWebhookEvent(body);`}
     <p class="text-sm text-muted-foreground">
       <code>alert.resolved</code> goes to the same webhook, Slack, Teams and PagerDuty
       destinations as the firing notification; it is not sent by email. A snoozed rule still sends
-      it. <code>alert_type</code> is <code>threshold</code> or <code>rate_of_change</code>. See
+      it. <code>alert_type</code> is <code>threshold</code>, <code>rate_of_change</code>, <code>metric</code>
+      or <code>span</code>. See
       <a href="/docs/notification-routing/#alert-lifecycle">the alert lifecycle</a> for when it fires.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Required</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert_rule_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (UUID)</code></td><td class="py-2">Alert rule id.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert_name</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Name of the alert rule.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>alert_type</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>threshold</code>, <code>rate_of_change</code>, <code>metric</code> or <code>span</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>title</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Short notification title.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>message</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Human-readable summary.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>log_count</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Matching log events in the window at the evaluation that resolved the rule (the current hourly rate for rate-of-change rules).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>threshold</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Configured threshold value.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>time_window</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Evaluation window in minutes.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>firing_since</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (ISO 8601)</code></td><td class="py-2">When the firing episode started. Same value as <code>firing_since</code> on the matching <code>alert.triggered</code> events.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>resolved_at</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (ISO 8601)</code></td><td class="py-2">When the rule was evaluated back to OK.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>duration_seconds</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Whole seconds between <code>firing_since</code> and <code>resolved_at</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>incident_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (UUID) | null</code></td><td class="py-2">Incident resolved together with the alert, or <code>null</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>link</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Incident page when an incident exists, otherwise the alerts page. On span alert rules: the Analyze view of the traces page with the filters of the rule and the evaluated window.</td></tr>
+          <tr><td class="py-2 pr-4"><code>metric</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>object</code></td><td class="py-2">Metric and span alert rules only: the alert instance that resolved, see below.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="metric-alert-instance" class="text-lg font-semibold mb-3 scroll-mt-24">
+      Metric alert instance (<code>data.metric</code>)
+    </h3>
+    <p>
+      Metric alert rules watch one query or formula of a metrics query. When the query is grouped,
+      every group is its own alert instance: it fires, re-notifies and resolves on its own, so one
+      rule can send several <code>alert.triggered</code> and <code>alert.resolved</code> events,
+      one per group. Missing data never fires an instance: a check without data keeps the instance
+      as it is (firing instances keep firing, without re-notifying). The no-data streak is tracked
+      per instance and reset when data returns. Once a group has had no data for at least 10
+      consecutive checks and at least 60 minutes, a firing instance is resolved
+      (<code>alert.resolved</code> with <code>data.metric.reason</code> set to <code>no_data</code>,
+      and a title and message that mention "no data"), and a pending one (still counting breaches)
+      is cleared silently. Otherwise an instance resolves when data comes back on the good side of
+      the threshold, or when the rule is disabled or deleted. On these events
+      <code>log_count</code> is <code>0</code>, <code>threshold</code> is the metric threshold and
+      <code>time_window</code> is the evaluation window in minutes.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>query_id</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Query or formula id watched by the rule (<code>A</code>, <code>F1</code>).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>source</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Metric name of a query, expression of a formula.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>condition</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>above</code> or <code>below</code> (strict comparison).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>threshold</code></td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Threshold in the raw unit of the metric (0 to 1 ratios stay 0 to 1).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>value</code></td><td class="py-2 pr-4"><code>number | null</code></td><td class="py-2">Average of the 1 minute buckets of the window (for a resolve sent because the rule was disabled or deleted, the last evaluated value). <code>null</code> only when no value is known.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>unit</code></td><td class="py-2 pr-4"><code>string | null</code></td><td class="py-2">Unit of the value (UCUM style, from the metric catalog).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>window</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>1m</code>, <code>5m</code>, <code>15m</code> or <code>1h</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>for_evaluations</code></td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Consecutive breaching checks needed to fire.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>labels</code></td><td class="py-2 pr-4"><code>object</code></td><td class="py-2">Group labels (<code>&#123;"host.name": "web-1"&#125;</code>), <code>&#123;&#125;</code> when ungrouped.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>group_key</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Stable instance key, empty when ungrouped.</td></tr>
+          <tr><td class="py-2 pr-4"><code>reason</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>alert.resolved</code> only: <code>recovered</code> (back on the good side, or the rule was disabled or deleted) or <code>no_data</code> (resolved because the group had no data for 10 checks and 60 minutes, or for a day on a span group whose traffic stopped). Absent on <code>alert.triggered</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="span-alert-instance" class="text-lg font-semibold mb-3 scroll-mt-24">
+      Span alert instance (<code>data.metric</code> with <code>alert_type</code> <code>span</code>)
+    </h3>
+    <p>
+      Span alert rules (since 1.9) watch one measure of the spans of one project. They use the same
+      <code>data.metric</code> object and the same per-group lifecycle as metric rules, with these
+      differences. A span belongs to the window it starts in, so a span longer than the window plus
+      a minute is never seen. When traffic stops, a <code>below</code> rule on count or throughput
+      fires, and a group that stays without spans for a day is closed with reason
+      <code>no_data</code>. LogTide refusing spans because the span quota is used up also reads as
+      no traffic.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>query_id</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">The measure: <code>count</code>, <code>throughput</code>, <code>errorRate</code>, <code>avgMs</code>, <code>p50Ms</code>, <code>p95Ms</code> or <code>p99Ms</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>source</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">The measure in words, for example <code>p95 duration</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>threshold</code>, <code>value</code></td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">In <code>unit</code>. Error rates are percent (0 to 100). The value covers the whole window, it is not an average of buckets.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>unit</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>spans</code>, <code>spans/min</code>, <code>%</code> or <code>ms</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>labels</code></td><td class="py-2 pr-4"><code>object</code></td><td class="py-2">Keyed by group-by dimension (<code>service</code>, <code>operation</code>, <code>kind</code>, <code>status</code>, <code>attr:&lt;key&gt;</code>). A missing value reads <code>(not set)</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>group_key</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">JSON list of the group values, with <code>null</code> for a missing one: <code>["api"]</code>, <code>[]</code> when ungrouped.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>span.measure</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Same as <code>query_id</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>span.stored</code></td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">Stored spans behind the value.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>span.estimated</code></td><td class="py-2 pr-4"><code>boolean</code></td><td class="py-2"><code>true</code> when some of those spans were sampled, so counts, rates and averages are estimates. See <a href="/docs/trace-sampling/">Trace Sampling</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>span.groups_capped</code></td><td class="py-2 pr-4"><code>boolean</code></td><td class="py-2"><code>true</code> when more groups exist than the 50 the rule evaluates.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>span.window_from</code>, <code>span.window_to</code></td><td class="py-2 pr-4"><code>string (ISO 8601)</code></td><td class="py-2">Evaluated window, end excluded. It ends one minute before the check, because spans are stored when they end.</td></tr>
+          <tr><td class="py-2 pr-4"><code>span.analyze_query</code></td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Query string of the Analyze view for that window, also used in <code>data.link</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      No traffic counts as <code>0</code> for <code>count</code> and <code>throughput</code>, so a
+      <code>below</code> rule fires when traffic stops and an <code>above</code> rule resolves. For
+      the other measures, a group with fewer stored spans than the minimum of the rule has no value
+      and follows the no-data handling described above. When a rule is disabled or deleted while
+      firing, <code>span</code> describes the window of the last notification.
+    </p>
+    <p class="text-sm text-muted-foreground">
+      Group labels come from your telemetry (operation names, attribute values): treat them as
+      untrusted text. Slack, Discord, Teams, email and PagerDuty messages carry them on one line,
+      cut at 200 characters per value, with markup escaped and markdown links disabled.
+      <code>labels</code> and <code>group_key</code> in the JSON body are unchanged.
     </p>
 
     <h3 id="error-detected" class="text-lg font-semibold mb-3 scroll-mt-24">
@@ -337,6 +493,32 @@ const event = parseWebhookEvent(body);`}
 }`}
     />
 
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Required</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>title</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Short error title.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>message</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Exception message or summary.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>severity</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Severity level.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organization</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>&#123; id, name &#125;</code></td><td class="py-2">Organization reference.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>&#123; id, name &#125;</code></td><td class="py-2">Project reference; <code>id</code> may be <code>null</code> if the error has no project scope.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>error_group_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Stable id for the error group (dedup key).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>exception_type</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string | null</code></td><td class="py-2">Exception class name, for example <code>TypeError</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>language</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string | null</code></td><td class="py-2">Runtime language reported by the SDK.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>service</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string | null</code></td><td class="py-2">Service name.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>is_new</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>boolean</code></td><td class="py-2"><code>true</code> the first time this error group fires.</td></tr>
+          <tr><td class="py-2 pr-4"><code>link</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">URL to the error detail page.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <h3 id="monitor-status-changed" class="text-lg font-semibold mb-3 scroll-mt-24">
       <code>monitor.status_changed</code> data
     </h3>
@@ -359,6 +541,62 @@ const event = parseWebhookEvent(body);`}
   "link": "https://app.logtide.dev/monitoring/mon_1a2b"
 }`}
     />
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Required</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>monitor_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Monitor UUID.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>monitor_name</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Human-readable monitor name.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>status</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">New status (for example <code>down</code>, <code>up</code>, <code>degraded</code>).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>severity</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Severity of the status change.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>title</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Short notification title.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>message</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Full notification body.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organization</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>&#123; id, name &#125;</code></td><td class="py-2">Organization reference.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>target</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Monitored URL or host.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>error_code</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string | null</code></td><td class="py-2">HTTP status code or error code from the check.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>response_time_ms</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>number | null</code></td><td class="py-2">Last response time in milliseconds.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>consecutive_failures</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>number</code></td><td class="py-2">How many checks in a row have failed.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>downtime_duration</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string | null</code></td><td class="py-2">Human-readable duration of the current downtime.</td></tr>
+          <tr><td class="py-2 pr-4"><code>link</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">URL to the monitor detail page.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="project-health" class="text-lg font-semibold mb-3 scroll-mt-24">
+      <code>project.health.opened</code> and <code>project.health.resolved</code> data
+    </h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Required</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (UUID)</code></td><td class="py-2">Project the issue belongs to.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project_name</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Project name.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>check_key</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>silent</code>, <code>pii_rejected</code>, <code>timestamp_skew_logs</code>, <code>timestamp_skew_spans</code>, <code>timestamp_skew_metrics</code> or <code>revoked_key</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>severity</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>critical</code> or <code>warning</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>title</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Short notification title.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>message</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Human-readable summary.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>opened_at</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (ISO 8601)</code></td><td class="py-2">When the issue opened.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>resolved_at</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (ISO 8601) | null</code></td><td class="py-2">When the issue cleared; <code>null</code> on <code>project.health.opened</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>details</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>object</code></td><td class="py-2">Check-specific numbers (counts, thresholds, time offsets).</td></tr>
+          <tr><td class="py-2 pr-4"><code>link</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">URL to the project page.</td></tr>
+        </tbody>
+      </table>
+    </div>
 
     <h3 id="hardware-health" class="text-lg font-semibold mb-3 scroll-mt-24">
       <code>hardware.health.degraded</code> and <code>hardware.health.recovered</code> data
@@ -401,20 +639,81 @@ const event = parseWebhookEvent(body);`}
       <a href="/docs/hardware-health/">Hardware Health</a>.
     </p>
 
-    <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
-      <div class="flex items-start gap-3">
-        <Icon name="lucide:info" class="w-5 h-5 text-blue-500 mt-0.5 shrink-0" />
-        <div>
-          <h4 class="font-medium mb-1">incident.created and channel.test</h4>
-          <p class="text-sm text-muted-foreground">
-            <code>incident.created</code> carries <code>title</code>, <code>message</code>,
-            <code>severity</code>, <code>organization</code>, <code>incident_id</code>, optional
-            <code>affected_services</code>, and <code>link</code>. <code>channel.test</code> carries
-            a <code>title</code> / <code>message</code> with optional <code>severity</code>,
-            <code>organization</code>, <code>link</code> and a free-form <code>metadata</code> map.
-          </p>
-        </div>
-      </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Required</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>host_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (UUID)</code></td><td class="py-2">Hardware host id.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>host_name</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Host name reported by the agent (<code>host.name</code>).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (UUID)</code></td><td class="py-2">Project the host sends to.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project_name</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Project name.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>status</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">New host status: <code>warning</code>, <code>critical</code> or <code>ok</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>previous_status</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Status before the change (<code>ok</code>, <code>warning</code>, <code>critical</code>, <code>unknown</code>, <code>stale</code>).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>severity</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>critical</code>, <code>warning</code> or <code>ok</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>title</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Short notification title.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>message</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Human-readable summary (the worst findings).</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>findings</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>array</code></td><td class="py-2">Findings at the time of the change, worst first: <code>&#123; component, hw_id, severity, code, message, value?, threshold? &#125;</code>. Empty on <code>recovered</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>incident_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (UUID) | null</code></td><td class="py-2">The hardware incident opened, updated or resolved.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>changed_at</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string (ISO 8601)</code></td><td class="py-2">When the change was detected.</td></tr>
+          <tr><td class="py-2 pr-4"><code>link</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">URL to the host page.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="incident-created" class="text-lg font-semibold mb-3 scroll-mt-24">
+      <code>incident.created</code> data
+    </h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Required</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>title</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Incident title.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>message</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Human-readable summary.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>severity</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2"><code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code> or <code>informational</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organization</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>&#123; id, name &#125;</code></td><td class="py-2">Organization reference.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>incident_id</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Incident UUID.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>affected_services</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string[]</code></td><td class="py-2">Services involved, if known.</td></tr>
+          <tr><td class="py-2 pr-4"><code>link</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">URL to the incident detail page.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="channel-test" class="text-lg font-semibold mb-3 scroll-mt-24">
+      <code>channel.test</code> data
+    </h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Field</th>
+            <th class="py-2 pr-4 font-semibold">Required</th>
+            <th class="py-2 pr-4 font-semibold">Type</th>
+            <th class="py-2 font-semibold">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>title</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Test notification title.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>message</code></td><td class="py-2 pr-4">yes</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Test notification body.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>severity</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Optional severity label.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>organization</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>&#123; id, name &#125;</code></td><td class="py-2">Organization reference, if available.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>link</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>string</code></td><td class="py-2">Optional dashboard link.</td></tr>
+          <tr><td class="py-2 pr-4"><code>metadata</code></td><td class="py-2 pr-4">no</td><td class="py-2 pr-4"><code>Record&lt;string, unknown&gt;</code></td><td class="py-2">Arbitrary key and value pairs.</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 
@@ -499,15 +798,32 @@ const event = parseWebhookEvent(body);`}
     </p>
 
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li><strong>Slack</strong> - classic incoming webhooks on <code>hooks.slack.com</code> or <code>hooks.slack-gov.com</code> (paths like <code>/services/T.../B.../token</code>) receive a Block Kit message with an "Open in LogTide" button. Slack Workflow trigger URLs (<code>/triggers/...</code>) take free-form JSON and keep receiving the envelope. Dynamic text is escaped so a log message cannot ping a channel.</li>
-      <li><strong>Microsoft Teams</strong> - Office 365 connector URLs (<code>*.webhook.office.com</code>, <code>outlook.office.com</code>) and Power Automate Workflows (<code>*.logic.azure.com/workflows/...</code>, <code>*.api.powerplatform.com/...</code>) receive an Adaptive Card. Because Logic Apps and Power Automate URLs cannot be told apart from Teams flows, a flow that parses the envelope must be reached through a URL on another host.</li>
+      <li><strong>Slack</strong> - classic incoming webhooks on <code>hooks.slack.com</code> or <code>hooks.slack-gov.com</code> (paths like <code>/services/T.../B.../token</code>) receive a Block Kit message: a header, an optional description, a fields section, a context line and an "Open in LogTide" button. Slack Workflow trigger URLs (<code>/triggers/...</code>) take free-form JSON and keep receiving the envelope. Dynamic text is escaped so a log message cannot ping a channel.</li>
+      <li><strong>Microsoft Teams</strong> - Office 365 connector URLs (<code>*.webhook.office.com</code>, <code>outlook.office.com/webhook/</code>) and Power Automate Workflows (<code>*.logic.azure.com/workflows/...</code>, <code>*.api.powerplatform.com/powerautomate/...</code>) receive an Adaptive Card kept under the size limit of Teams. Because Logic Apps and Power Automate URLs cannot be told apart from Teams flows, a Logic App that expects the envelope will receive the card instead. Point such flows at an intermediate endpoint or a different host if you need the envelope.</li>
     </ul>
 
     <p class="text-sm text-muted-foreground">
       Both formats apply to every source (alerts, alert resolutions, monitors, security incidents,
-      error groups, channel tests), retries and replays. Test a destination before saving it from
+      error groups, channel tests), retries and replays, and the delivery log keeps the envelope. The signature covers the bytes actually sent, as for Discord. Test a destination before saving it from
       the destination form. See <a href="/docs/notification-routing/">Notification Routing</a>
       for how destinations are chosen.
+    </p>
+  </div>
+
+  <h2 id="pagerduty-channels" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    PagerDuty Channels
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      A notification channel of type PagerDuty holds an Events API v2 routing key and posts to
+      <code>https://events.pagerduty.com/v2/enqueue</code> through the same dispatcher: persisted,
+      retried with backoff on 429 and 5xx, and dead-lettered after the last attempt. A new incident
+      that routes to the channel sends a <code>trigger</code> event with the dedup key
+      <code>incident:&lt;incident id&gt;</code>, the incident title as summary, the severity mapped
+      to the PagerDuty levels critical, error, warning or info, and a link back to the incident.
+      The Test button of the channel triggers and immediately resolves, so it never leaves an open
+      incident behind.
     </p>
   </div>
 

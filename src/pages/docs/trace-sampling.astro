@@ -1,0 +1,185 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Setting the Rate", slug: "setting-the-rate", depth: 2 },
+  { text: "How a Trace Is Chosen", slug: "how-a-trace-is-chosen", depth: 2 },
+  { text: "Upstream Sampling", slug: "upstream-sampling", depth: 2 },
+  { text: "What Is Estimated", slug: "what-is-estimated", depth: 2 },
+  { text: "Quotas and Usage", slug: "quotas-and-usage", depth: 2 }
+];
+
+const keywords = [
+  "LogTide trace sampling",
+  "OpenTelemetry trace sampling rate",
+  "head sampling per project",
+  "tracestate th rv sampling",
+  "estimated span counts",
+  "reduce trace storage"
+];
+---
+
+<DocsLayout
+  title="Trace Sampling"
+  description="Keep only a share of a project's traces in LogTide: set the rate, how whole traces are kept or dropped, upstream sampling in tracestate, estimated counts, and quotas."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:percent" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Trace Sampling</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    A project can keep only a share of the traces it receives. Sampling happens when spans arrive
+    at the OTLP traces endpoint, before anything is stored, and keeps whole traces. Available since
+    LogTide 1.9.0, open source.
+  </p>
+
+  <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Overview
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Sampling applies at <code>/v1/otlp/traces</code>, which is also served under
+      <code>/api/v1/otlp/traces</code>. See <a href="/docs/opentelemetry/">OpenTelemetry</a> for how
+      to send traces. Dropped spans are never written and cannot be recovered.
+    </p>
+
+    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:alert-triangle" class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">Errors are not kept specially</h4>
+          <p class="text-sm text-muted-foreground">
+            An error trace is dropped like any other. To keep every error, sample in the
+            OpenTelemetry Collector with a tail sampling policy and leave this setting at 100.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="setting-the-rate" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Setting the Rate
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Open the project, go to <strong>Settings</strong>, then <strong>Sampling</strong>. The rate is
+      a percentage from 0.1 to 100 with up to 3 decimals. The default is 100, which keeps
+      everything. Owners and admins of the organization can change it; members see it read only.
+      Lowering the rate asks for confirmation, raising it saves directly.
+    </p>
+
+    <p>
+      The same setting is available over the API with a user session (an API key gets
+      <code>401</code>):
+    </p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Request</th>
+            <th class="py-2 font-semibold">Purpose</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>GET /api/v1/projects/:id/trace-sampling</code></td><td class="py-2">Returns <code>&#123; rate, storedSpans7d, sampledOutSpans7d, sampledOutSpans24h, meteringEnabled &#125;</code>. The span counts are recorded by usage metering: with <code>METERING_ENABLED=false</code> they say nothing, and the settings leave the expected volume out.</td></tr>
+          <tr><td class="py-2 pr-4"><code>PUT /api/v1/projects/:id/trace-sampling</code></td><td class="py-2">Changes the rate with <code>&#123; "rate": 10 &#125;</code> (owners and admins). The change is written to the audit log as <code>project.trace_sampling_changed</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      A change applies to spans that arrive after it. With several backend processes the new rate
+      reaches all of them within 10 seconds, and during that time a trace that spans processes can
+      be kept by one and dropped by another.
+    </p>
+  </div>
+
+  <h2 id="how-a-trace-is-chosen" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    How a Trace Is Chosen
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The decision is made per trace, so a kept trace is complete and a dropped one is gone
+      entirely, whatever request its spans arrive in.
+    </p>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>The randomness of a trace is the last 14 hex digits of its trace id (32 hex digits). Any other kind of id is hashed. Trace ids must therefore be random, as the OpenTelemetry SDKs generate them: sequential or otherwise patterned ids make the share that is kept drift away from the rate.</li>
+      <li>A span's <code>tracestate</code> can carry an explicit randomness value, <code>ot=rv:&lt;14 hex digits&gt;</code>. When present it is used instead of the trace id. If only some spans of a trace carry it, the spans of that trace can be split.</li>
+      <li>Errors get no special treatment: an error trace is dropped like any other.</li>
+      <li>Spans that are dropped are accepted, the exporter gets a normal success answer, and they are not reported as rejected.</li>
+    </ul>
+  </div>
+
+  <h2 id="upstream-sampling" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Upstream Sampling
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      When an SDK or a collector already sampled the trace, it can record its sampling threshold in
+      <code>tracestate</code> as <code>ot=th:&lt;hex&gt;</code>. LogTide uses it only for counting:
+      each span stands for the spans it represents, and its weight is the larger of the weight of
+      the project rate (100 divided by the rate in percent) and the weight of the upstream
+      threshold. Only the project rate decides whether a span is kept.
+    </p>
+    <p>
+      At a rate of 100 nothing is dropped, but a span with <code>th</code> still counts for the
+      spans it stands for. A malformed <code>tracestate</code> is ignored: it never rejects a
+      request.
+    </p>
+  </div>
+
+  <h2 id="what-is-estimated" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    What Is Estimated
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Each stored span keeps its weight. Counts, error counts, error rates, averages, sums and rates
+      are computed from the weights, so they estimate what was sent. Percentiles are computed on the
+      stored spans.
+    </p>
+
+    <p>Estimated numbers are marked where they are shown:</p>
+
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>In the Analyze and Operations views of traces, counts and error rates carry a <code>~</code>, and a hint explains that they are estimated. A group with few stored spans says so.</li>
+      <li>The span duration heatmap and the latency histogram show the same hint.</li>
+      <li>The API says it in the response: <code>estimated</code> on <code>GET /api/v1/spans/aggregate</code>, <code>/spans/heatmap</code>, <code>/traces/operations</code>, <code>/traces/latency-histogram</code>, and on the nodes and edges of <code>/traces/service-map</code>. Dashboard trace panels, metrics sources, the digest and the <a href="/docs/mcp/#tools-traces">MCP trace tools</a> say it too.</li>
+      <li>Span alert rules use estimated counts and rates, but a group needs enough stored spans (<code>minSpans</code>) before a percentile, average or error rate rule has a value. See <a href="/docs/webhooks/#span-alert-instance">span alert payloads</a>.</li>
+    </ul>
+
+    <p class="text-sm text-muted-foreground">
+      These stay as stored, because they sit next to rows you can count: the trace list and its
+      facets, the volume chart, the stats line and the span list. The hourly and daily span rollups
+      are not rewritten either, so counts read from them are not scaled.
+    </p>
+  </div>
+
+  <h2 id="quotas-and-usage" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Quotas and Usage
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Quotas and usage count the spans that are stored. Spans that are sampled out are not billed
+      and do not count towards a span quota. An organization over its span quota gets
+      <code>200</code> for a request whose spans are all dropped by sampling, and <code>429</code>
+      as before when something would have been stored. The settings page shows the spans sampled out
+      in the last 24 hours and an estimate of the expected volume per day. See
+      <a href="/docs/usage-metering/">Usage &amp; Metering</a>.
+    </p>
+  </div>
+</DocsLayout>
