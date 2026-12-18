@@ -71,7 +71,7 @@ const headings = [
   <p class="text-muted-foreground mb-4">
       Requires PHP 8.1 or newer and Symfony 6.4 or 7.x. The bundle pulls in
       <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code>
-      (the current release is 0.9.0). <code class="bg-muted px-1 rounded">symfony/console</code> is needed for
+      (the current release is 0.9.1). <code class="bg-muted px-1 rounded">symfony/console</code> is needed for
       console tracing and <code class="bg-muted px-1 rounded">doctrine/dbal</code> for the Doctrine helper.
   </p>
 
@@ -396,7 +396,7 @@ class InvoiceService
 
   <div class="mb-8">
       <p class="text-sm text-muted-foreground mb-3">
-          Changes you will notice after moving to 0.9.0:
+          Changes you will notice after moving to 0.9:
       </p>
       <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
           <li>&#x2022; Server spans were named <code class="bg-muted px-1 rounded">http.server</code> and <code class="bg-muted px-1 rounded">http.route</code> held the route name. They are now <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code> and <code class="bg-muted px-1 rounded">http.route</code> holds the template. Dashboards or alerts that match on the old names need updating.</li>

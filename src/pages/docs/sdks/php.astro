@@ -67,7 +67,7 @@ const headings = [
   </h2>
 
   <div class="mb-8">
-      <p class="mb-3 text-muted-foreground">Requires PHP 8.1 or higher. Current version: 0.9.0.</p>
+      <p class="mb-3 text-muted-foreground">Requires PHP 8.1 or higher. Current version: 0.9.1.</p>
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide`} />
   </div>
 
@@ -607,7 +607,7 @@ $response = $httpClient->request('GET', 'https://api.example.com/data', [
 
       <div>
           <h3 id="upgrading-tracing" class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading to 0.9</h3>
-          <p class="text-muted-foreground mb-3">Version 0.9.0 changes what traces look like. The framework packages now require <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code>.</p>
+          <p class="text-muted-foreground mb-3">Version 0.9 changes what traces look like. The framework packages now require <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code>.</p>
           <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
               <li>&#x2022; Server span names are <code class="bg-muted px-1 rounded">{'{METHOD} {route template}'}</code>. They used to be <code class="bg-muted px-1 rounded">HTTP GET /raw/path</code> (Laravel, PSR-15) or <code class="bg-muted px-1 rounded">http.server</code> (Symfony). With no known route the name is just the method. Dashboards or alerts that match the old names need updating.</li>
               <li>&#x2022; Sampling is decided once per trace. Before, every span was sampled on its own when it finished, so traces lost random spans.</li>

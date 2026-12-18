@@ -65,7 +65,7 @@ const headings = [
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide-slim`} />
       <p class="mt-3 text-muted-foreground">
           Requires PHP 8.1 or newer and Slim 4. It pulls in <code class="bg-muted px-1 rounded">logtide/logtide</code>
-          <code class="bg-muted px-1 rounded">^0.9</code> (the current release is 0.9.0).
+          <code class="bg-muted px-1 rounded">^0.9</code> (the current release is 0.9.1).
       </p>
   </div>
 
@@ -344,7 +344,7 @@ $app->get('/reports/{id}', function ($request, $response, $args) {
 
   <div class="mb-8">
       <p class="text-sm text-muted-foreground mb-3">
-          Changes you will notice after moving to 0.9.0:
+          Changes you will notice after moving to 0.9:
       </p>
       <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
           <li>&#x2022; Span names were <code class="bg-muted px-1 rounded">HTTP GET /raw/path</code>. They are now <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>, and <code class="bg-muted px-1 rounded">http.route</code> is the pattern. Slim no longer reports the raw path as the route.</li>
