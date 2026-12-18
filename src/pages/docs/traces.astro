@@ -219,6 +219,10 @@ OTEL_SERVICE_NAME=checkout-api`}
       with a mistake is marked with the position of the problem, and every valid clause becomes a
       chip you can remove. The help button next to it lists what can be written. A key that starts with <code>resource.</code> reads the resource
       attributes of the span. The box next to it opens a trace by id.
+      An equality clause (<code>user.id:123</code>, or a list of values) is answered from an index on every
+      storage engine, so a rare value such as an id is found in milliseconds; other operators read the spans of
+      the range. On TimescaleDB the index covers chunks that are not compressed yet (about the last day), on
+      ClickHouse parts written after the upgrade, and on MongoDB spans stored after the upgrade.
     </p>
 
     <h3 id="list-charts" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Charts and Duration Presets</h3>
