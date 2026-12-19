@@ -70,7 +70,7 @@ Install-Package LogTide.SDK
 Or add directly to your `.csproj`:
 
 ```xml
-<PackageReference Include="LogTide.SDK" Version="0.9.4" />
+<PackageReference Include="LogTide.SDK" Version="0.10.0" />
 ```
 
 ## Quick Start
@@ -195,7 +195,7 @@ public class UsersController : ControllerBase
 
 ### Request Logging Middleware
 
-The SDK ships ready-made middleware in the `LogTide.SDK.Middleware` namespace. `UseLogTide()` logs every request and response, creates a `LogTideScope` per request with W3C `traceparent` support (falling back to the `X-Trace-Id` header), and filters sensitive headers such as `Authorization` and `Cookie`. `UseLogTideErrors()` logs unhandled exceptions and rethrows them:
+The SDK ships ready-made middleware in the `LogTide.SDK.Middleware` namespace. `UseLogTide()` logs every request and response, creates a `LogTideScope` per request, starts a server span with W3C `traceparent` support, and filters sensitive headers such as `Authorization` and `Cookie`. `UseLogTideErrors()` logs unhandled exceptions and rethrows them:
 
 ```csharp
 // Program.cs
@@ -232,6 +232,29 @@ Each request produces a request log (`GET /api/users/42`) and a response log lik
   }
 }
 ```
+
+## Tracing
+
+`UseLogTide()` starts a server span per request, named after the route template (`GET /api/users/{id}`, not the raw path). If the request carries a W3C `traceparent` header, the SDK reads it and makes the caller's span the parent, and it returns a `traceparent` response header. Send `traceparent` between your services instead of a custom `X-Trace-Id` header. For outgoing calls, `HttpClient` instrumentation (with the preset below) or `LogTideTraceparentHandler` forwards it.
+
+To export spans with the standard OpenTelemetry instrumentation, add the preset package:
+
+```bash
+dotnet add package LogTide.SDK.OpenTelemetry
+```
+
+```csharp
+using LogTide.SDK.OpenTelemetry;
+
+builder.Services.AddLogTideOpenTelemetry(o =>
+{
+    o.Dsn = "https://lp_your_key@api.logtide.dev";
+    o.ServiceName = "dotnet-app";
+    o.TracesSampleRate = 1.0;
+});
+```
+
+With the preset on, `UseLogTide()` does not create a second server span. The final HTTP status decides whether a server span is an error: 5xx is, 4xx is not. An exception that escapes the request reports status 500, except an aborted request (499) and a `BadHttpRequestException` with a 4xx status, which keep the exception event but are not errors. See the [C# SDK page](/docs/sdks/csharp/#tracing) for manual spans, sampling and upgrade notes.
 
 ## ILogger Provider Integration
 

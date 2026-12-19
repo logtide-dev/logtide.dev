@@ -16,6 +16,7 @@ const headings = [
   { text: "Node.js Example", slug: "nodejs", depth: 2 },
   { text: "Python Example", slug: "python", depth: 2 },
   { text: "Go Example", slug: "go", depth: 2 },
+  { text: "Tracing Support by SDK", slug: "sdk-tracing", depth: 2 },
   { text: "OpenTelemetry Collector", slug: "collector", depth: 2 },
   { text: "Fluent Bit Integration", slug: "fluent-bit", depth: 2 },
   { text: "Traces", slug: "traces", depth: 2 },
@@ -425,6 +426,134 @@ func main() {
   global.SetLoggerProvider(provider)
 }`}
       />
+  </div>
+
+  <h2
+      id="sdk-tracing"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Tracing Support by SDK
+  </h2>
+
+  <div class="mb-8">
+      <p class="mb-4 text-muted-foreground">
+          Each preset configures an OpenTelemetry tracer provider that exports spans to LogTide.
+          The middleware column lists what creates the server span for an incoming request. Details,
+          sampling and upgrade notes are in the Tracing section of each SDK page.
+      </p>
+      <div class="overflow-x-auto">
+          <table class="w-full text-sm border border-border rounded-lg">
+              <thead class="bg-muted">
+                  <tr>
+                      <th class="px-4 py-2 text-left border-b border-border">SDK</th>
+                      <th class="px-4 py-2 text-left border-b border-border">Preset</th>
+                      <th class="px-4 py-2 text-left border-b border-border">Server spans</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/nodejs/#tracing" class="text-primary-readable underline">Node.js</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>@logtide/opentelemetry</code> <code>configureTracing()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground">Framework packages below reuse the active OpenTelemetry span</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/express/#tracing" class="text-primary-readable underline">Express</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>configureTracing()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>logtide()</code> middleware</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/fastify/#tracing" class="text-primary-readable underline">Fastify</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>configureTracing()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>fastify.register(logtide)</code></td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/hono/#tracing" class="text-primary-readable underline">Hono</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>configureTracing()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>logtide()</code> middleware</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/elysia/#tracing" class="text-primary-readable underline">Elysia</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>configureTracing()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>logtide()</code> plugin</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/nextjs-sdk/#tracing" class="text-primary-readable underline">Next.js</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>registerLogtide(&#123; tracing: true &#125;)</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground">Spans created by Next.js, exported through the preset</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/nuxt-sdk/#tracing" class="text-primary-readable underline">Nuxt</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>tracesSampleRate</code> in the <code>logtide</code> module options</td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground">Nitro plugin</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/sveltekit/#tracing" class="text-primary-readable underline">SvelteKit</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>logtideHandle(&#123; tracesSampleRate &#125;)</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>logtideHandle</code> hook</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/browser/#tracing" class="text-primary-readable underline">Browser</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>initLogtide(&#123; browser: &#123; fetchTracing &#125; &#125;)</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground">None, client spans for <code>fetch</code></td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/angular/#tracing" class="text-primary-readable underline">Angular</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>provideLogtide()</code> with <code>LogtideHttpInterceptor</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground">None, client spans for <code>HttpClient</code></td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/python/#tracing" class="text-primary-readable underline">Python</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>logtide_sdk.otel.configure_tracing()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>LogTideDjangoMiddleware</code>, <code>LogTideFlaskMiddleware</code>, <code>LogTideFastAPIMiddleware</code></td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/go/#tracing" class="text-primary-readable underline">Go</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>otelexport.ConfigureTracing()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>nethttp.Middleware</code></td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/csharp/#tracing" class="text-primary-readable underline">.NET</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>AddLogTideOpenTelemetry()</code> (package <code>LogTide.SDK.OpenTelemetry</code>)</td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>app.UseLogTide()</code>, or the OpenTelemetry ASP.NET Core instrumentation when the preset is used</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/php/#tracing" class="text-primary-readable underline">PHP</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>LogTide\configureOpenTelemetry()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>Psr15Middleware</code></td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/laravel/#tracing" class="text-primary-readable underline">Laravel</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>LogTide\configureOpenTelemetry()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>LogtideMiddleware</code></td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/symfony/#tracing" class="text-primary-readable underline">Symfony</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>LogTide\configureOpenTelemetry()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>RequestSubscriber</code> (event subscriber)</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/slim/#tracing" class="text-primary-readable underline">Slim</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>LogTide\configureOpenTelemetry()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>LogtideMiddleware</code></td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/wordpress/#tracing" class="text-primary-readable underline">WordPress</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>LogTide\configureOpenTelemetry()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>LogtideWordPress::init()</code> starts one span per web request</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/kotlin/#tracing" class="text-primary-readable underline">Kotlin / Java</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>LogTideOpenTelemetry.createSdk()</code> (module <code>logtide-otel</code>)</td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>LogTideInterceptor</code> (Spring), <code>LogTidePlugin</code> (Ktor), <code>LogTideFilter</code> (Jakarta)</td>
+                  </tr>
+                  <tr>
+                      <td class="px-4 py-2 border-b border-border"><a href="/docs/sdks/ruby/#tracing" class="text-primary-readable underline">Ruby</a></td>
+                      <td class="px-4 py-2 border-b border-border text-xs"><code>Logtide::Otel.configure_tracing()</code></td>
+                      <td class="px-4 py-2 border-b border-border text-xs text-muted-foreground"><code>Logtide::Rack::Middleware</code> (Rack, Sinatra, Rails), or the Rack or Rails OpenTelemetry instrumentation when the preset is used</td>
+                  </tr>
+              </tbody>
+          </table>
+      </div>
   </div>
 
   <h2

@@ -11,13 +11,14 @@ const headings = [
   { text: "Lifecycle Hooks", slug: "lifecycle-hooks", depth: 2 },
   { text: "Scoped Context", slug: "scoped-context", depth: 2 },
   { text: "Error Handling", slug: "error-handling", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "API Reference", slug: "api-reference", depth: 2 }
 ];
 ---
 
 <DocsLayout
   title="Elysia SDK"
-  description="LogTide SDK for Elysia - Bun-optimized plugin with lifecycle hooks, scoping, and trace propagation."
+  description="LogTide SDK for Elysia: Bun-optimized plugin with lifecycle hooks, scoping, and trace propagation."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -119,9 +120,9 @@ const app = new Elysia()
               </tr>
           </thead>
           <tbody class="text-muted-foreground">
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onRequest</code></td><td class="p-3 border-b border-border">Creates scope, extracts traceparent, starts span</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onAfterHandle</code></td><td class="p-3 border-b border-border">Logs request completion with duration, finishes span</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onError</code></td><td class="p-3 border-b border-border">Captures errors with full request context</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onRequest</code></td><td class="p-3 border-b border-border">Reads traceparent, starts the server span</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onAfterHandle</code></td><td class="p-3 border-b border-border">Finishes the span with the final status and duration, sets the traceparent response header</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onError</code></td><td class="p-3 border-b border-border">Records the error on the span and captures it with request context</td></tr>
           </tbody>
       </table>
   </div>
@@ -179,6 +180,161 @@ app
       />
   </div>
 
+  <h2 id="tracing" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+      Tracing
+  </h2>
+
+  <p class="text-sm text-muted-foreground mb-4">
+      The plugin sends every request to LogTide as a span, so it shows up in the trace explorer next to the logs written during the same request. This section describes version 0.14.0 and later. The plugin works on its own, also on Bun. The OpenTelemetry preset is optional, Node.js only, and adds spans from other instrumented libraries to the same trace.
+  </p>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Preset</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">configureTracing</code> from <code class="bg-muted px-1 rounded">@logtide/opentelemetry</code> sets up the OpenTelemetry Node SDK to export to LogTide. Its HTTP instrumentation hooks <code class="bg-muted px-1 rounded">node:http</code>, so it only sees an Elysia server that runs on Node.js (with the <code class="bg-muted px-1 rounded">@elysiajs/node</code> adapter). On Bun there is no <code class="bg-muted px-1 rounded">node:http</code> server to instrument: use the plugin alone, which exports its own spans. The preset is described in the <a href="/docs/sdks/nodejs/#tracing" class="text-primary-readable hover:underline">JavaScript SDK tracing section</a>.
+      </p>
+      <div class="mb-3">
+      <Code
+          lang="bash"
+          theme="one-dark-pro"
+          code={`npm install @logtide/opentelemetry @opentelemetry/api @opentelemetry/instrumentation-http @elysiajs/node`}
+      />
+      </div>
+      <div class="mb-3">
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`// tracing.ts, started first: node --import ./tracing.js server.js
+import { configureTracing } from '@logtide/opentelemetry';
+import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
+
+export const provider = configureTracing({
+  dsn: process.env.LOGTIDE_DSN,
+  service: 'elysia-api',
+  environment: 'production',
+  release: '1.4.0',
+  tracesSampleRate: 0.25,
+  instrumentations: [new HttpInstrumentation()],
+});
+
+// server.ts
+import { Elysia } from 'elysia';
+import { node } from '@elysiajs/node';
+import { logtide } from '@logtide/elysia';
+import { provider } from './tracing.js';
+
+const app = new Elysia({ adapter: node() })
+  .use(logtide({
+    dsn: process.env.LOGTIDE_DSN,
+    service: 'elysia-api',
+    environment: 'production',
+  }))
+  .get('/users/:id', ({ params }) => ({ id: params.id }))
+  .listen(3000);
+
+process.on('SIGTERM', async () => {
+  await app.stop();
+  await provider.shutdown(); // flushes the last batch of spans
+  process.exit(0);
+});`}
+      />
+      </div>
+      <p class="text-sm text-muted-foreground mb-3">
+          With the preset and the HTTP instrumentation, the instrumentation starts the server span and the plugin reuses it instead of starting a second one. It renames the span, sets <code class="bg-muted px-1 rounded">http.route</code> and the status, and records exceptions on it. Logs and the <code class="bg-muted px-1 rounded">traceparent</code> response header carry its ids. Without an active OpenTelemetry span the plugin traces the request itself.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">What the plugin does</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>It starts a server span for every request. The name is <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /api/users/:id</code>, with the prefixes of groups. The same template is set as <code class="bg-muted px-1 rounded">http.route</code>. When no route matched the name is just the method. The raw path stays in <code class="bg-muted px-1 rounded">http.target</code> and the query string in <code class="bg-muted px-1 rounded">http.query_string</code>, never in the name.</li>
+          <li>A valid inbound <code class="bg-muted px-1 rounded">traceparent</code> (and <code class="bg-muted px-1 rounded">tracestate</code>) becomes the parent, so the trace continues across services. An invalid header or an all-zero id starts a new trace.</li>
+          <li>The response gets a <code class="bg-muted px-1 rounded">traceparent</code> header with the id of the span and its real sampled flag.</li>
+          <li>An error that Elysia reports to <code class="bg-muted px-1 rounded">onError</code> is recorded as an <code class="bg-muted px-1 rounded">exception</code> event with type, message and stack trace.</li>
+          <li>The final response status decides whether the span is an error. 5xx is an error, with the error message as status message. 4xx is not: a 404, a validation error or a status set by your <code class="bg-muted px-1 rounded">onError</code> hook does not count in the error rate.</li>
+          <li>When the client goes away before the response completes, the span still ends with status 499 and <code class="bg-muted px-1 rounded">http.request.aborted</code>. It is not an error.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground mb-3">
+          The root export <code class="bg-muted px-1 rounded">@logtide/elysia</code> targets Elysia 1.0 to 1.4. For Elysia 2.x import the plugin from <code class="bg-muted px-1 rounded">@logtide/elysia/next</code> instead, and do not mix the two. The 2.x plugin wraps the fetch handler, which keeps spans correct on client aborts, on responses returned early by other plugins and on WebSocket upgrades. It also treats responses Elysia produced on purpose with a 4xx status (<code class="bg-muted px-1 rounded">status()</code>, <code class="bg-muted px-1 rounded">NotFound</code>, validation failures, tagged <code class="bg-muted px-1 rounded">HTTPError</code>s, a raw <code class="bg-muted px-1 rounded">Response</code>) as normal traffic: there is no exception event and no error log for them. The 1.4 plugin records every error that reaches <code class="bg-muted px-1 rounded">onError</code>, 4xx included, as an exception event and an error log, while the span status still follows the final status.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Manual spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          The Elysia plugins do not put the request scope on the Elysia context, so <code class="bg-muted px-1 rounded">withSpan</code> from <code class="bg-muted px-1 rounded">@logtide/core</code> has no request span to attach to. When you run on Node.js with the preset, create child spans with the OpenTelemetry API. They are children of the server span and exported to LogTide with it.
+      </p>
+      <div class="mb-3">
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`import { trace, SpanStatusCode } from '@opentelemetry/api';
+
+const tracer = trace.getTracer('orders');
+
+app.get('/orders/:id', ({ params }) =>
+  tracer.startActiveSpan('load-order', async (span) => {
+    try {
+      span.setAttribute('order.id', params.id);
+      return await loadOrder(params.id);
+    } catch (error) {
+      span.recordException(error as Error);
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw error;
+    } finally {
+      span.end();
+    }
+  }),
+);`}
+      />
+      </div>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Sampling</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code> on the plugin is the share of new traces to keep, from 0 to 1. The default is 1, which keeps every trace.
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>The decision is made once per trace, at the root, from the trace id (its last 14 hex digits). A kept trace is complete and a dropped one has no exported spans. Logs and trace ids still flow for a dropped trace.</li>
+          <li>A request with a valid inbound <code class="bg-muted px-1 rounded">traceparent</code> follows the flag of its caller, and child spans follow their parent. A flag of <code class="bg-muted px-1 rounded">00</code> means no spans are exported and the response <code class="bg-muted px-1 rounded">traceparent</code> carries flag <code class="bg-muted px-1 rounded">00</code>. The rate is not applied a second time.</li>
+          <li>Kept root spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code> when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the service handled, not of what was stored.</li>
+          <li>A rate of 1 keeps everything and 0 keeps nothing. Errors get no special treatment: an error trace is dropped like any other.</li>
+          <li>When the preset is used, the <code class="bg-muted px-1 rounded">tracesSampleRate</code> of <code class="bg-muted px-1 rounded">configureTracing</code> decides for requests that the HTTP instrumentation started a span for. The <code class="bg-muted px-1 rounded">tracesSampleRate</code> you pass to the LogTide integration then only applies to requests that have no active OpenTelemetry span.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground mb-3">
+          The SDK samples first, and a project can also have its own rate in LogTide. Both rates are thresholds on the same trace randomness, so the share of traces kept ends up close to the lower of the two rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to weight counts. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a> for the details and which numbers are estimated.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Upgrading to 0.14.0</h3>
+      <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 mb-3">
+          <p class="text-sm text-muted-foreground">
+              Span names changed. They used to contain the raw path and are now <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>. A dashboard, saved search or alert rule that matched the old names needs the new ones.
+          </p>
+      </div>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>Sampling is applied once per trace, at the root, by trace id. It used to be a random draw per span, so a trace could be partly stored. Requests with an inbound <code class="bg-muted px-1 rounded">traceparent</code> follow the caller.</li>
+          <li>Span kind is <code class="bg-muted px-1 rounded">server</code> for requests and <code class="bg-muted px-1 rounded">internal</code> for manual spans. Before, everything was <code class="bg-muted px-1 rounded">server</code>.</li>
+          <li>Errors follow the final status: 5xx is an error, below 500 it is not, also when an error was thrown. Such 4xx errors no longer count in the error rate.</li>
+          <li>A client abort ends the span (status 499, <code class="bg-muted px-1 rounded">http.request.aborted</code>) and is not an error. On <code class="bg-muted px-1 rounded">/next</code> that used to be an error span. Elysia 1.4 also reported the status of an error span as 200 and now reports the real one.</li>
+          <li>On <code class="bg-muted px-1 rounded">/next</code>, a 4xx that your error hook maps is no longer an error span.</li>
+          <li>The exported spans are strict OTLP/JSON, with the real SDK version in the scope and <code class="bg-muted px-1 rounded">intValue</code> or <code class="bg-muted px-1 rounded">doubleValue</code> attributes.</li>
+          <li>The OpenTelemetry preset needs <code class="bg-muted px-1 rounded">@opentelemetry/api</code> installed. The integration package itself has no OpenTelemetry dependency.</li>
+      </ul>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Known limits</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>No request scope is exposed, so manual spans through <code class="bg-muted px-1 rounded">@logtide/core</code> cannot be attached to the request span. Use the OpenTelemetry API with the preset on Node.js.</li>
+          <li>The preset needs a server on <code class="bg-muted px-1 rounded">node:http</code>. On Bun the plugin exports its own spans, and spans you create with the OpenTelemetry API are not connected to them.</li>
+          <li>Register the plugin first. Elysia applies hooks only to routes registered after them.</li>
+          <li>Spans are exported in batches. Flush on shutdown (<code class="bg-muted px-1 rounded">hub.close()</code>, plus <code class="bg-muted px-1 rounded">provider.shutdown()</code> with the preset) or the last spans are lost.</li>
+      </ul>
+  </div>
+
   <h2 id="api-reference" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
       API Reference
   </h2>
@@ -192,7 +348,7 @@ app
               </tr>
           </thead>
           <tbody class="text-muted-foreground">
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">logtide(options)</code></td><td class="p-3 border-b border-border">Elysia plugin factory - auto-applies <code class="bg-muted px-1 rounded text-xs">.as('global')</code>, initializes LogTide</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">logtide(options)</code></td><td class="p-3 border-b border-border">Elysia plugin factory: auto-applies <code class="bg-muted px-1 rounded text-xs">.as('global')</code>, initializes LogTide</td></tr>
           </tbody>
       </table>
   </div>

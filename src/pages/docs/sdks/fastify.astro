@@ -11,13 +11,14 @@ const headings = [
   { text: "Request Scoping", slug: "request-scoping", depth: 2 },
   { text: "Lifecycle Hooks", slug: "lifecycle-hooks", depth: 2 },
   { text: "Error Handling", slug: "error-handling", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "API Reference", slug: "api-reference", depth: 2 }
 ];
 ---
 
 <DocsLayout
   title="Fastify SDK"
-  description="LogTide SDK for Fastify - plugin-based integration with lifecycle hooks, request scoping, and trace propagation."
+  description="LogTide SDK for Fastify: plugin-based integration with lifecycle hooks, request scoping, and trace propagation."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -34,7 +35,7 @@ const headings = [
 
   <p class="text-lg text-muted-foreground mb-8">
       <code class="bg-muted px-1 rounded">@logtide/fastify</code> is a Fastify plugin that provides
-      automatic request logging, per-request scoping, lifecycle hooks, and W3C Trace Context propagation.
+      automatic request logging, per-request scoping, lifecycle hooks, server spans, and W3C Trace Context propagation.
   </p>
 
   <h2 id="installation" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -109,7 +110,7 @@ await fastify.listen({ port: 3000 });`}
       data to the request span (<code class="bg-muted px-1 rounded">http.request_body</code>,
       <code class="bg-muted px-1 rounded">http.response_body</code>,
       <code class="bg-muted px-1 rounded">http.request_headers</code>). Bodies are captured raw
-      (no redaction) and truncated to 4096 characters - gate them to non-sensitive routes if needed.
+      (no redaction) and truncated to 4096 characters, so gate them to non-sensitive routes if needed.
   </p>
 
   <div class="mb-8">
@@ -182,9 +183,9 @@ fastify.get('/orders', async (request) => {
               </tr>
           </thead>
           <tbody class="text-muted-foreground">
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onRequest</code></td><td class="p-3 border-b border-border">Creates request scope, extracts traceparent, starts span</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onResponse</code></td><td class="p-3 border-b border-border">Logs request completion with duration and status code</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onError</code></td><td class="p-3 border-b border-border">Captures errors with full request context</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onRequest</code></td><td class="p-3 border-b border-border">Creates request scope, reads traceparent, starts the server span</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onResponse</code></td><td class="p-3 border-b border-border">Finishes the span with the final status and duration, logs 5xx responses as errors</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">onError</code></td><td class="p-3 border-b border-border">Records the error on the span and captures it with request context</td></tr>
           </tbody>
       </table>
   </div>
@@ -218,6 +219,153 @@ fastify.setErrorHandler((error, request, reply) => {
       />
   </div>
 
+  <h2 id="tracing" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+      Tracing
+  </h2>
+
+  <p class="text-sm text-muted-foreground mb-4">
+      The plugin sends every request to LogTide as a span, so it shows up in the trace explorer next to the logs written during the same request. This section describes version 0.14.0 and later. The plugin works on its own. The OpenTelemetry preset is optional and adds spans from other instrumented libraries to the same trace.
+  </p>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Preset</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">configureTracing</code> from <code class="bg-muted px-1 rounded">@logtide/opentelemetry</code> sets up the OpenTelemetry Node SDK to export to LogTide. It is Node.js only and must run before <code class="bg-muted px-1 rounded">http</code> and <code class="bg-muted px-1 rounded">fastify</code> are imported, so put it in its own file and load that first. The preset is described in the <a href="/docs/sdks/nodejs/#tracing" class="text-primary-readable hover:underline">JavaScript SDK tracing section</a>.
+      </p>
+      <div class="mb-3">
+      <Code
+          lang="bash"
+          theme="one-dark-pro"
+          code={`npm install @logtide/opentelemetry @opentelemetry/api @opentelemetry/instrumentation-http`}
+      />
+      </div>
+      <div class="mb-3">
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`// tracing.ts, started first: node --import ./tracing.js server.js
+import { configureTracing } from '@logtide/opentelemetry';
+import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
+
+export const provider = configureTracing({
+  dsn: process.env.LOGTIDE_DSN,
+  service: 'api-server',
+  environment: 'production',
+  release: '1.4.0',
+  tracesSampleRate: 0.25,
+  instrumentations: [new HttpInstrumentation()],
+});
+
+// server.ts
+import Fastify from 'fastify';
+import { logtide } from '@logtide/fastify';
+import { provider } from './tracing.js';
+
+const fastify = Fastify();
+
+await fastify.register(logtide, {
+  dsn: process.env.LOGTIDE_DSN,
+  service: 'api-server',
+  environment: 'production',
+});
+
+fastify.get('/users/:id', async (request) => ({ id: request.params.id }));
+
+fastify.addHook('onClose', async () => {
+  await provider.shutdown(); // flushes the last batch of spans
+});
+
+await fastify.listen({ port: 3000 });`}
+      />
+      </div>
+      <p class="text-sm text-muted-foreground mb-3">
+          With the preset and the HTTP instrumentation, the instrumentation starts the server span and the plugin reuses it instead of starting a second one. It renames the span, sets <code class="bg-muted px-1 rounded">http.route</code> and the status, and records exceptions on it. Logs and the <code class="bg-muted px-1 rounded">traceparent</code> response header carry its ids. Without an active OpenTelemetry span the plugin traces the request itself.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">What the plugin does</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>The <code class="bg-muted px-1 rounded">onRequest</code> hook starts a server span for every request. The name is <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /api/v1/users/:id</code>, with the prefixes of the plugins the route is registered in. The same template is set as <code class="bg-muted px-1 rounded">http.route</code>. When no route matched the name is just the method. The raw path stays in <code class="bg-muted px-1 rounded">http.target</code> and the query string in <code class="bg-muted px-1 rounded">http.query_string</code>, never in the name.</li>
+          <li>A valid inbound <code class="bg-muted px-1 rounded">traceparent</code> (and <code class="bg-muted px-1 rounded">tracestate</code>) becomes the parent, so the trace continues across services. An invalid header or an all-zero id starts a new trace.</li>
+          <li>The response gets a <code class="bg-muted px-1 rounded">traceparent</code> header with the id of the span and its real sampled flag. <code class="bg-muted px-1 rounded">request.logtideScope</code> and <code class="bg-muted px-1 rounded">request.logtideTraceId</code> are set for your handlers.</li>
+          <li>The <code class="bg-muted px-1 rounded">onError</code> hook records the error as an <code class="bg-muted px-1 rounded">exception</code> event with type, message and stack trace, and captures it as an error log. The span itself ends in <code class="bg-muted px-1 rounded">onResponse</code>.</li>
+          <li>The final response status decides whether the span is an error. 5xx is an error, with the error message as status message. 4xx is not, also when an error was raised, for example a validation error answered with 400. The event stays on the span.</li>
+          <li>When the client goes away before the response completes, the span still ends. It carries <code class="bg-muted px-1 rounded">http.request.aborted</code>, is not an error, and reports the real status when headers were already sent and 499 when nothing was sent.</li>
+      </ul>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Manual spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">withSpan</code> from <code class="bg-muted px-1 rounded">@logtide/core</code> runs a function in a child span of the request. The span is made the active span of the request scope while the function runs, an error it throws or rejects with is recorded as an <code class="bg-muted px-1 rounded">exception</code> event and marks the span as an error, and the previous span is restored afterwards. Logs captured with the same scope inside the function carry the span id.
+      </p>
+      <div class="mb-3">
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`import { withSpan } from '@logtide/core';
+
+fastify.get('/users/:id', async (request) => {
+  return withSpan(
+    'load-user',
+    request.logtideScope!,
+    () => db.users.find(request.params.id),
+    { attributes: { 'user.id': request.params.id } },
+  );
+});`}
+      />
+      </div>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">withSpan</code> also takes <code class="bg-muted px-1 rounded">kind</code> (<code class="bg-muted px-1 rounded">internal</code> by default) and <code class="bg-muted px-1 rounded">links</code> in its options. With the preset you can create spans with the OpenTelemetry API instead, for example <code class="bg-muted px-1 rounded">trace.getTracer("api").startActiveSpan(...)</code> from <code class="bg-muted px-1 rounded">@opentelemetry/api</code>.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Sampling</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code> on the plugin options is the share of new traces to keep, from 0 to 1. The default is 1, which keeps every trace.
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>The decision is made once per trace, at the root, from the trace id (its last 14 hex digits). A kept trace is complete and a dropped one has no exported spans. Logs and trace ids still flow for a dropped trace.</li>
+          <li>A request with a valid inbound <code class="bg-muted px-1 rounded">traceparent</code> follows the flag of its caller, and child spans follow their parent. A flag of <code class="bg-muted px-1 rounded">00</code> means no spans are exported and the response <code class="bg-muted px-1 rounded">traceparent</code> carries flag <code class="bg-muted px-1 rounded">00</code>. The rate is not applied a second time.</li>
+          <li>Kept root spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code> when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the service handled, not of what was stored.</li>
+          <li>A rate of 1 keeps everything and 0 keeps nothing. Errors get no special treatment: an error trace is dropped like any other.</li>
+          <li>When the preset is used, the <code class="bg-muted px-1 rounded">tracesSampleRate</code> of <code class="bg-muted px-1 rounded">configureTracing</code> decides for requests that the HTTP instrumentation started a span for. The <code class="bg-muted px-1 rounded">tracesSampleRate</code> you pass to the LogTide integration then only applies to requests that have no active OpenTelemetry span.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground mb-3">
+          The SDK samples first, and a project can also have its own rate in LogTide. Both rates are thresholds on the same trace randomness, so the share of traces kept ends up close to the lower of the two rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to weight counts. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a> for the details and which numbers are estimated.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Upgrading to 0.14.0</h3>
+      <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 mb-3">
+          <p class="text-sm text-muted-foreground">
+              Span names changed. They used to contain the raw path and are now <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>. A dashboard, saved search or alert rule that matched the old names needs the new ones.
+          </p>
+      </div>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>Sampling is applied once per trace, at the root, by trace id. It used to be a random draw per span, so a trace could be partly stored. Requests with an inbound <code class="bg-muted px-1 rounded">traceparent</code> follow the caller.</li>
+          <li>Span kind is <code class="bg-muted px-1 rounded">server</code> for requests and <code class="bg-muted px-1 rounded">internal</code> for manual spans. Before, everything was <code class="bg-muted px-1 rounded">server</code>.</li>
+          <li>Errors follow the final status: 5xx is an error, below 500 it is not, also when an error was thrown. Such 4xx errors no longer count in the error rate.</li>
+          <li>The span ends when the client aborts the connection. Before, an aborted request never reached <code class="bg-muted px-1 rounded">onResponse</code> and its span did not end.</li>
+          <li>The exported spans are strict OTLP/JSON, with the real SDK version in the scope and <code class="bg-muted px-1 rounded">intValue</code> or <code class="bg-muted px-1 rounded">doubleValue</code> attributes.</li>
+          <li>The OpenTelemetry preset needs <code class="bg-muted px-1 rounded">@opentelemetry/api</code> installed. The integration package itself has no OpenTelemetry dependency.</li>
+      </ul>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Known limits</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>Only what runs after the plugin is registered is traced. Register it first, before routes and your own hooks.</li>
+          <li>A request that fails before any route matched (a 404 from the router, for example) is named with the method only.</li>
+          <li>Errors that reach <code class="bg-muted px-1 rounded">onError</code> are also captured as error logs, including 4xx errors, while their span stays not an error.</li>
+          <li>The preset works on Node.js only.</li>
+          <li>Spans are exported in batches. Flush on shutdown (<code class="bg-muted px-1 rounded">provider.shutdown()</code> with the preset, <code class="bg-muted px-1 rounded">hub.close()</code> otherwise) or the last spans are lost.</li>
+      </ul>
+  </div>
+
   <h2 id="api-reference" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
       API Reference
   </h2>
@@ -231,7 +379,7 @@ fastify.setErrorHandler((error, request, reply) => {
               </tr>
           </thead>
           <tbody class="text-muted-foreground">
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">logtide</code></td><td class="p-3 border-b border-border">Fastify plugin - register with <code class="bg-muted px-1 rounded text-xs">fastify.register(logtide, options)</code></td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">logtide</code></td><td class="p-3 border-b border-border">Fastify plugin: register with <code class="bg-muted px-1 rounded text-xs">fastify.register(logtide, options)</code></td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">request.logtideScope</code></td><td class="p-3 border-b border-border">Per-request scope for setting tags, user, extras</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">request.logtideTraceId</code></td><td class="p-3 border-b border-border">Current trace ID for the request</td></tr>
           </tbody>

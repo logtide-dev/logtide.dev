@@ -29,7 +29,7 @@ faqs:
   - question: "Does the LogTide PHP SDK work with Monolog?"
     answer: "Yes. The SDK ships with built-in LogtideHandler and BreadcrumbHandler classes that integrate directly with Monolog without any additional package. You can stack them with existing handlers such as StreamHandler or RotatingFileHandler."
   - question: "Does LogTide support distributed tracing across PHP microservices?"
-    answer: "Yes. The SDK implements W3C Trace Context via the traceparent header. Use continueTrace to pick up an incoming trace and getTraceparent to propagate it to outgoing HTTP requests, linking spans across services."
+    answer: "Yes. The SDK implements W3C Trace Context via the traceparent and tracestate headers. Use continueTrace to pick up an incoming trace and getTraceHeaders to propagate it to outgoing HTTP requests, linking spans across services. An OpenTelemetry preset, configureOpenTelemetry, is available if you already use the OpenTelemetry SDK."
   - question: "Can I use LogTide with frameworks like Laravel or Symfony, or does it only work with plain PHP?"
     answer: "The core SDK works with any PHP 8.1+ application including plain PHP, and dedicated packages are available for Laravel, Symfony, Slim, and WordPress. These framework-specific packages add auto-discovery, Facade support, and framework-native configuration."
 ---
@@ -40,14 +40,14 @@ The LogTide PHP SDK provides structured logging for any PHP application, whether
 
 - **Hub/Scope architecture**: Per-request context isolation with tags, breadcrumbs, and user data
 - **Built-in Monolog handlers**: Drop-in `LogtideHandler` and `BreadcrumbHandler` for existing Monolog setups
-- **Distributed tracing**: W3C Trace Context (traceparent) propagation across services
+- **Distributed tracing**: W3C Trace Context (traceparent) propagation across services, with an OpenTelemetry preset
 - **Automatic batching**: Reduces network overhead by batching log entries
 - **Zero framework lock-in**: Works with plain PHP, Laravel, Symfony, Slim, or WordPress
 - **Privacy-first**: Self-host to keep logs in your infrastructure, or use LogTide Cloud
 
 ## Prerequisites
 
-- PHP 8.1 or higher
+- PHP 8.1 or higher (SDK version 0.9)
 - Composer for dependency management
 - LogTide instance (self-hosted or cloud)
 - DSN from your LogTide project settings
@@ -132,7 +132,7 @@ init([
 
     // Batching
     'batch_size' => 100,              // Logs per batch (default: 100)
-    'flush_interval' => 5000,         // Flush interval in ms (default: 5000)
+    'flush_interval' => 5000,         // ms, checked when data is added, no timer (default: 5000, 0 = off)
     'max_buffer_size' => 10000,       // Max logs in buffer (default: 10000)
 
     // Reliability
@@ -141,7 +141,7 @@ init([
     'circuit_breaker_threshold' => 5, // Failures before circuit opens (default: 5)
 
     // Tracing
-    'traces_sample_rate' => 1.0,      // 0.0-1.0, sample rate for traces
+    'traces_sample_rate' => 1.0,      // 0.0-1.0, decided once per trace
 
     // Debug
     'debug' => false,
@@ -234,17 +234,17 @@ info('Back to global scope');
 
 ## Distributed Tracing
 
-Propagate trace context across services using W3C traceparent:
+The SDK reads and forwards the W3C `traceparent` header (and `tracestate`), so you do not need a custom trace ID header:
 
 ```php
 <?php
 
-use function LogTide\{continueTrace, getTraceparent, startSpan, finishSpan};
+use function LogTide\{continueTrace, getTraceHeaders, startSpan, finishSpan};
 
 // Continue a trace from an incoming request
 $traceparent = $_SERVER['HTTP_TRACEPARENT'] ?? '';
-if (!empty($traceparent)) {
-    continueTrace($traceparent);
+if ($traceparent !== '') {
+    continueTrace($traceparent, $_SERVER['HTTP_TRACESTATE'] ?? null);
 }
 
 // Create spans for operations
@@ -254,9 +254,11 @@ if ($span !== null) {
     finishSpan($span);
 }
 
-// Propagate to outgoing requests
-$outgoingTraceparent = getTraceparent();
+// Forward traceparent (and tracestate) to outgoing requests
+$headers = getTraceHeaders();
 ```
+
+If you use the OpenTelemetry SDK, `\LogTide\configureOpenTelemetry([...])` exports its traces to LogTide. `traces_sample_rate` is applied once per trace. See the [PHP SDK tracing guide](/docs/sdks/php/#tracing) for the preset, the PSR-15 middleware, sampling and the changes in 0.9.
 
 ## Docker Setup
 

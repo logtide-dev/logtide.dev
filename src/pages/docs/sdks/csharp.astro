@@ -14,8 +14,7 @@ const headings = [
   { text: "Features", slug: "features", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Logging Methods", slug: "logging", depth: 2 },
-  { text: "Distributed Tracing", slug: "tracing", depth: 2 },
-  { text: "Span Tracking", slug: "spans", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Breadcrumbs", slug: "breadcrumbs", depth: 2 },
   { text: "Query API", slug: "query-api", depth: 2 },
   { text: "Metrics", slug: "metrics", depth: 2 },
@@ -28,7 +27,7 @@ const headings = [
 
 <DocsLayout
   title="C# / .NET SDK"
-  description="Official .NET SDK for LogTide with W3C tracing, spans, breadcrumbs, Serilog sink, and ASP.NET Core middleware."
+  description="Official .NET SDK for LogTide with W3C tracing, an OpenTelemetry preset, spans, breadcrumbs, Serilog sink, and ASP.NET Core middleware."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -77,6 +76,15 @@ const headings = [
               lang="bash"
               theme="one-dark-pro"
               code={`dotnet add package LogTide.SDK`}
+          />
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Tracing (optional)</h3>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`dotnet add package LogTide.SDK.OpenTelemetry`}
           />
       </div>
 
@@ -135,7 +143,8 @@ using (var scope = LogTideScope.Create())
                   <li>✅ Retry logic with exponential backoff</li>
                   <li>✅ Circuit breaker pattern for fault tolerance</li>
                   <li>✅ W3C <code class="bg-muted px-1 rounded">traceparent</code> distributed tracing</li>
-                  <li>✅ Span tracking with OTLP-compatible export</li>
+                  <li>✅ Span tracking with strict OTLP/JSON export, route-named server spans and trace sampling</li>
+                  <li>✅ OpenTelemetry preset (<code class="bg-muted px-1 rounded">LogTide.SDK.OpenTelemetry</code>)</li>
                   <li>✅ AsyncLocal scope for ambient trace context</li>
                   <li>✅ Breadcrumbs for event tracking within scopes</li>
                   <li>✅ Composable transport layer</li>
@@ -186,7 +195,9 @@ await using var client = LogTideClient.FromDsn("https://lp_key@api.logtide.dev",
     CircuitBreakerResetMs = 30000,  // Circuit reset timeout (default: 30000)
 
     // Tracing
-    TracesSampleRate = 1.0,         // Sample rate 0.0-1.0 (default: 1.0)
+    TracesSampleRate = 1.0,         // Share of traces kept, 0.0-1.0 (default: 1.0)
+    Environment = "production",     // Exported as deployment.environment
+    Release = "1.4.2",              // Exported as service.version
 
     // Integrations
     Integrations = [new GlobalErrorIntegration()],
@@ -248,14 +259,201 @@ catch (Exception ex)
       id="tracing"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
-      Distributed Tracing
+      Tracing
   </h2>
 
   <div class="mb-8 space-y-6">
       <p class="text-muted-foreground">
-          Track requests across services with W3C <code class="bg-muted px-1 rounded">traceparent</code>
-          compliant trace IDs using <code class="bg-muted px-1 rounded">LogTideScope</code>.
+          There are two ways to produce traces. The <code class="bg-muted px-1 rounded">LogTide.SDK.OpenTelemetry</code>
+          package configures the official OpenTelemetry SDK to export to LogTide, and is the
+          recommended route if you want standard instrumentation. The core SDK also has its own
+          scopes and spans, which need no extra package. Both send OTLP to
+          <code class="bg-muted px-1 rounded">/v1/otlp/traces</code> and both read and forward
+          the W3C <code class="bg-muted px-1 rounded">traceparent</code> header.
       </p>
+
+      <div>
+          <h3 id="opentelemetry-preset" class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Preset</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              Install the package, then register it once in <code class="bg-muted px-1 rounded">Program.cs</code>.
+              <code class="bg-muted px-1 rounded">AddLogTideOpenTelemetry</code> plugs into the generic
+              host, so spans are flushed when the app shuts down.
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`dotnet add package LogTide.SDK.OpenTelemetry`}
+          />
+          <div class="mt-3">
+              <Code
+                  lang="csharp"
+                  theme="one-dark-pro"
+                  code={`// Program.cs
+using System.Diagnostics;
+using LogTide.SDK.Core;
+using LogTide.SDK.Middleware;
+using LogTide.SDK.Models;
+using LogTide.SDK.OpenTelemetry;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Traces: exported to https://api.logtide.dev/v1/otlp/traces with X-API-Key
+builder.Services.AddLogTideOpenTelemetry(o =>
+{
+    o.Dsn = "https://lp_your_key@api.logtide.dev";   // or ApiUrl + ApiKey
+    o.ServiceName = "checkout";                      // required
+    o.Environment = "production";                    // deployment.environment
+    o.Release = "1.4.2";                             // service.version
+    o.TracesSampleRate = 0.25;                       // default 1.0
+    o.AddSource("Checkout");                         // your ActivitySource
+});
+
+// Logs: the same project key
+builder.Services.AddLogTide(new ClientOptions
+{
+    ApiUrl = "https://api.logtide.dev",
+    ApiKey = "lp_your_key",
+    ServiceName = "checkout"
+});
+
+var app = builder.Build();
+
+app.UseLogTide(o => o.ServiceName = "checkout");     // optional with the preset: request logs
+
+var source = new ActivitySource("Checkout");
+
+app.MapGet("/orders/{id}", (string id) =>
+{
+    using var activity = source.StartActivity("load-order");
+    activity?.SetTag("order.id", id);
+    return Results.Ok(new { id });
+});
+
+app.Run();`}
+              />
+          </div>
+          <p class="text-sm text-muted-foreground mt-3">
+              Without the generic host, call <code class="bg-muted px-1 rounded">LogTideOpenTelemetry.ConfigureTracing(o =&gt; ...)</code>
+              at startup and dispose the returned <code class="bg-muted px-1 rounded">TracerProvider</code>
+              on exit to flush. If you already build a <code class="bg-muted px-1 rounded">TracerProviderBuilder</code>,
+              call <code class="bg-muted px-1 rounded">.AddLogTide(o =&gt; ...)</code> on it.
+          </p>
+          <div class="overflow-x-auto mt-3">
+              <table class="w-full text-sm border-collapse">
+                  <thead>
+                      <tr class="border-b border-border text-left">
+                          <th class="py-2 pr-4 font-semibold">Option</th>
+                          <th class="py-2 font-semibold">Purpose</th>
+                      </tr>
+                  </thead>
+                  <tbody class="text-muted-foreground">
+                      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>Dsn</code>, or <code>ApiUrl</code> + <code>ApiKey</code></td><td class="py-2">Where to send spans. One of the two forms is required.</td></tr>
+                      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>ServiceName</code></td><td class="py-2">Required. Exported as <code>service.name</code>.</td></tr>
+                      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>Environment</code>, <code>Release</code></td><td class="py-2">Exported as <code>deployment.environment</code> and <code>service.version</code>.</td></tr>
+                      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>TracesSampleRate</code></td><td class="py-2">0.0 to 1.0, default 1.0. See <a href="#tracing-sampling">Sampling</a>.</td></tr>
+                      <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>AddSource(name)</code></td><td class="py-2">Exports the spans of an <code>ActivitySource</code>. Wildcards <code>*</code> and <code>?</code> are allowed.</td></tr>
+                      <tr><td class="py-2 pr-4"><code>InstrumentAspNetCore</code>, <code>InstrumentHttpClient</code></td><td class="py-2">Both default to true. Calls the SDK makes to LogTide itself are never traced.</td></tr>
+                  </tbody>
+              </table>
+          </div>
+      </div>
+
+      <div>
+          <h3 id="tracing-middleware" class="text-lg font-semibold mb-3 scroll-mt-24">What the Middleware Does</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              For every request that is not skipped, <code class="bg-muted px-1 rounded">UseLogTide()</code>
+              (without the preset) does the following by itself:
+          </p>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+              <li>Starts a server span and a <code class="bg-muted px-1 rounded">LogTideScope</code>, so every log written during the request carries the trace id.</li>
+              <li>Names the span <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>, and sets <code class="bg-muted px-1 rounded">http.route</code>. The name is set when the request ends, once routing has run. If no route matched, the name is just the method, because the raw path has unbounded cardinality. <code class="bg-muted px-1 rounded">http.method</code> and <code class="bg-muted px-1 rounded">http.target</code> are set too.</li>
+              <li>Reads an inbound <code class="bg-muted px-1 rounded">traceparent</code> header: its trace id is used, its span id becomes the parent of the server span, and its sampled flag and <code class="bg-muted px-1 rounded">tracestate</code> are honoured.</li>
+              <li>Records an exception that escapes the request as an <code class="bg-muted px-1 rounded">exception</code> event with <code class="bg-muted px-1 rounded">exception.type</code>, <code class="bg-muted px-1 rounded">exception.message</code> and <code class="bg-muted px-1 rounded">exception.stacktrace</code>, and sets <code class="bg-muted px-1 rounded">http.status_code</code> 500. The final HTTP status decides whether the span is an error: 5xx ends as error, 4xx does not. An exception that escapes the request counts as 500, with two exceptions that keep the event but are not errors: a request the client aborted (status 499, with <code class="bg-muted px-1 rounded">http.request.aborted</code>) and a <code class="bg-muted px-1 rounded">BadHttpRequestException</code>, which reports its own 4xx status.</li>
+              <li>Sends a <code class="bg-muted px-1 rounded">traceparent</code> response header with the server span id and the real sampled flag.</li>
+          </ul>
+          <p class="text-sm text-muted-foreground mt-3">
+              With the preset enabled, the server span comes from the OpenTelemetry ASP.NET Core
+              instrumentation and the middleware does not start a second one. It still uses the
+              request span for log correlation, the response header, and for the exception
+              event if the instrumentation has not recorded one.
+          </p>
+          <p class="text-sm text-muted-foreground mt-3">
+              Health checks are skipped by default (<code class="bg-muted px-1 rounded">/health*</code>,
+              <code class="bg-muted px-1 rounded">/ready</code>, <code class="bg-muted px-1 rounded">/live</code>),
+              and so is anything in <code class="bg-muted px-1 rounded">SkipPaths</code>. Skipped requests get no span when the middleware creates it.
+              <code class="bg-muted px-1 rounded">X-Trace-Id</code> is only used as a fallback when there is no valid
+              <code class="bg-muted px-1 rounded">traceparent</code>, and only if it is a 128-bit hex id (dashes allowed).
+          </p>
+      </div>
+
+      <div>
+          <h3 id="manual-spans" class="text-lg font-semibold mb-3 scroll-mt-24">Manual Spans</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              With the preset, create spans with <code class="bg-muted px-1 rounded">ActivitySource</code>
+              as shown above, and register the source name with <code class="bg-muted px-1 rounded">AddSource</code>.
+              Without the preset, use the client. A span is a child of the span that is active
+              in the current scope, and finishing it makes its parent active again. Always
+              finish a span, because only finished spans are exported.
+          </p>
+          <Code
+              lang="csharp"
+              theme="one-dark-pro"
+              code={`using LogTide.SDK.Tracing;
+
+var span = client.StartSpan("process-order", new SpanOptions
+{
+    Kind = SpanKind.Internal,   // Internal, Server, Client, Producer, Consumer
+    Attributes = new() { ["order.id"] = "ORD-123" }
+});
+
+try
+{
+    // ... do work ...
+    span.AddEvent("validation-complete");
+}
+catch (Exception ex)
+{
+    span.RecordException(ex);   // exception event, status error
+    throw;
+}
+finally
+{
+    client.FinishSpan(span);    // keeps an error status set earlier
+}`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              <code class="bg-muted px-1 rounded">SpanOptions</code> also takes <code class="bg-muted px-1 rounded">ParentSpanId</code>,
+              <code class="bg-muted px-1 rounded">TraceId</code> and <code class="bg-muted px-1 rounded">Links</code>.
+              A span started with no ambient scope, such as a queue job, opens its own scope and
+              trace, closed when the span finishes. Spans from the client and spans from
+              OpenTelemetry travel through separate exporters, so in one service use one or the other
+              for creating spans.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="outgoing-requests" class="text-lg font-semibold mb-3 scroll-mt-24">Outgoing Requests</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              With the preset, <code class="bg-muted px-1 rounded">HttpClient</code> instrumentation creates
+              client spans and forwards <code class="bg-muted px-1 rounded">traceparent</code> for you.
+              Without it, add <code class="bg-muted px-1 rounded">LogTideTraceparentHandler</code> to the
+              clients that call other services:
+          </p>
+          <Code
+              lang="csharp"
+              theme="one-dark-pro"
+              code={`using LogTide.SDK.Tracing;
+
+builder.Services.AddTransient<LogTideTraceparentHandler>();
+builder.Services.AddHttpClient("downstream")
+    .AddHttpMessageHandler<LogTideTraceparentHandler>();`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              The handler sends the id of the active span, its sampled flag and
+              <code class="bg-muted px-1 rounded">tracestate</code>. With no active span it sends nothing, and
+              a <code class="bg-muted px-1 rounded">traceparent</code> you set yourself is left alone.
+          </p>
+      </div>
 
       <div>
           <h3 id="async-local-scope" class="text-lg font-semibold mb-3 scroll-mt-24">AsyncLocal Scope</h3>
@@ -276,6 +474,10 @@ using (var scope = LogTideScope.Create("4bf92f3577b34da6a3ce929d0e0e4736"))
     client.Info("api", "Processing with known trace");
 }`}
           />
+          <p class="text-sm text-muted-foreground mt-3">
+              Logs written while an OpenTelemetry <code class="bg-muted px-1 rounded">Activity</code> is
+              current carry its <code class="bg-muted px-1 rounded">trace_id</code> and <code class="bg-muted px-1 rounded">span_id</code>.
+          </p>
       </div>
 
       <div>
@@ -293,34 +495,57 @@ using (var inner = LogTideScope.Create("inner-trace"))
 // Automatically restored to "outer-trace"`}
           />
       </div>
-  </div>
 
-  <h2
-      id="spans"
-      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
-  >
-      Span Tracking
-  </h2>
+      <div>
+          <h3 id="tracing-sampling" class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">TracesSampleRate</code> (0.0 to 1.0, default 1.0) is the
+              share of traces kept. It exists on the preset options and on
+              <code class="bg-muted px-1 rounded">ClientOptions</code>, and the two are independent: set it
+              on whichever you use to create spans. The decision is made once per trace, at the root, from
+              the trace id, so a kept trace is complete and a dropped one is gone entirely.
+              Children, and requests that arrive with a <code class="bg-muted px-1 rounded">traceparent</code>,
+              follow the parent: flag <code class="bg-muted px-1 rounded">00</code> means the spans are not
+              exported. Logs still flow.
+          </p>
+          <p class="text-sm text-muted-foreground mb-3">
+              Kept roots with a rate between 0 and 1 carry <code class="bg-muted px-1 rounded">tracestate</code>
+              <code class="bg-muted px-1 rounded">ot=th:&lt;T&gt;</code>, which LogTide uses to weight counts: after
+              sampling, stored spans are fewer than the requests you served, and counts, error rates and
+              averages shown in LogTide are estimates marked with <code class="bg-muted px-1 rounded">~</code>.
+              Errors are not kept specially, an error trace is dropped like any other. The SDK
+              samples first, and a project can also apply its own rate in LogTide. Both rates are thresholds on the same
+              randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of
+              the two rates, not their product. Only the project rate decides whether a span is stored. See
+              <a href="/docs/trace-sampling/">Trace Sampling</a>.
+          </p>
+      </div>
 
-  <div class="mb-8">
-      <p class="text-muted-foreground mb-3">
-          Track operations with spans, exported in OTLP format.
-      </p>
-      <Code
-          lang="csharp"
-          theme="one-dark-pro"
-          code={`using var scope = LogTideScope.Create();
+      <div>
+          <h3 id="tracing-upgrading" class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading from 0.9.x</h3>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+              <li><code class="bg-muted px-1 rounded">TracesSampleRate</code> is now applied. Before 0.10.0 it had no effect on spans, so a value below 1.0 now drops traces.</li>
+              <li>Server span names changed from the raw path to <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, or just the method when no route matched. Dashboards and alerts filtering on the old names need updating.</li>
+              <li>The inbound <code class="bg-muted px-1 rounded">traceparent</code> span id is now the parent of the server span. It used to be dropped.</li>
+              <li>Spans are sent as strict OTLP/JSON with typed attributes, scope, kind and status message. LogTide now shows the real service name instead of <code class="bg-muted px-1 rounded">unknown</code>, and keeps attributes. Set <code class="bg-muted px-1 rounded">ClientOptions.Environment</code> and <code class="bg-muted px-1 rounded">Release</code> to export <code class="bg-muted px-1 rounded">deployment.environment</code> and <code class="bg-muted px-1 rounded">service.version</code>. Log payloads are unchanged.</li>
+              <li>An exception escaping a request now sets <code class="bg-muted px-1 rounded">http.status_code</code> 500. Aborted requests (499) and <code class="bg-muted px-1 rounded">BadHttpRequestException</code> with a 4xx status are not marked as errors.</li>
+              <li>Exception events use <code class="bg-muted px-1 rounded">exception.type</code>, <code class="bg-muted px-1 rounded">exception.message</code> and <code class="bg-muted px-1 rounded">exception.stacktrace</code> instead of <code class="bg-muted px-1 rounded">type</code> and <code class="bg-muted px-1 rounded">message</code>.</li>
+              <li>Finishing a span makes the previous span active again, and a span started inside another is its child. Before, the finished span stayed active.</li>
+              <li><code class="bg-muted px-1 rounded">LogTideTraceparentHandler</code> sends nothing when there is no active span, instead of inventing a parent id that is never exported.</li>
+              <li><code class="bg-muted px-1 rounded">X-Trace-Id</code> is only accepted as a 128-bit hex id, otherwise a new trace id is generated.</li>
+              <li><code class="bg-muted px-1 rounded">Span.Finish</code> no longer overwrites an error status with <code class="bg-muted px-1 rounded">Ok</code>.</li>
+          </ul>
+      </div>
 
-var span = client.StartSpan("process-order");
-span.SetAttribute("order.id", "ORD-123");
-span.SetAttribute("http.method", "POST");
-
-// ... do work ...
-
-span.AddEvent("validation-complete");
-
-client.FinishSpan(span, SpanStatus.Ok);`}
-      />
+      <div>
+          <h3 id="tracing-limits" class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+              <li>The preset throws at startup when <code class="bg-muted px-1 rounded">ServiceName</code> is empty, when neither <code class="bg-muted px-1 rounded">Dsn</code> nor <code class="bg-muted px-1 rounded">ApiUrl</code> with <code class="bg-muted px-1 rounded">ApiKey</code> is set, or when the rate is outside 0.0 to 1.0.</li>
+              <li>The switch that makes <code class="bg-muted px-1 rounded">UseLogTide()</code> defer to the OpenTelemetry span is process wide, and is cleared when the tracer provider is disposed. Register one provider per process.</li>
+              <li>Spans that are never finished are never exported. Starting a span can fail without breaking your code, and then you get a detached span that is not exported.</li>
+              <li>Sampled-out traces still write logs, so log volume does not drop with the trace rate.</li>
+          </ul>
+      </div>
   </div>
 
   <h2
@@ -460,7 +685,8 @@ app.Run();`}
                   <ul class="space-y-2 list-none pl-0">
                       <li>✅ Parses incoming W3C <code class="bg-muted px-1 rounded">traceparent</code> headers</li>
                       <li>✅ Creates <code class="bg-muted px-1 rounded">LogTideScope</code> per request</li>
-                      <li>✅ Starts and finishes a span per request</li>
+                      <li>✅ Starts and finishes a server span per request, named by route template (see <a href="#tracing-middleware">Tracing</a>)</li>
+                      <li>✅ Records escaping exceptions on the span</li>
                       <li>✅ Emits <code class="bg-muted px-1 rounded">traceparent</code> response header</li>
                       <li>✅ Filters sensitive headers (Authorization, Cookie, X-API-Key)</li>
                       <li>✅ Skips health check endpoints</li>

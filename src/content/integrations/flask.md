@@ -186,7 +186,7 @@ Each request generates a structured request log and a response log like this one
   "level": "info",
   "message": "GET /api/users/42 200 (18ms)",
   "service": "flask-app",
-  "trace_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
   "metadata": {
     "method": "GET",
     "path": "/api/users/42",
@@ -285,16 +285,36 @@ handler.setLevel(logging.WARNING)
 logging.getLogger("app").addHandler(handler)
 ```
 
-## Trace ID Context
+## Tracing
 
-Use context managers to correlate all logs within a request:
+The SDK handles W3C `traceparent` itself. The middleware reads the inbound `traceparent` header and tags every log of the request with its trace ID, so you do not read or forward headers by hand. The legacy `X-Trace-ID` header is only a fallback and is ignored once tracing is configured.
+
+To export spans to LogTide, install the `otel` extra and call `configure_tracing` before the first request:
+
+```bash
+pip install "logtide-sdk[flask,otel]"
+```
 
 ```python
-@api_bp.route("/orders/<int:order_id>")
-def process_order(order_id):
-    client = current_app.logtide
+from logtide_sdk.otel import configure_tracing
+
+provider = configure_tracing(
+    dsn="https://lp_your_api_key_here@logs.example.com",
+    service="flask-app",
+    traces_sample_rate=0.25,
+)
+```
+
+The middleware then opens a server span per request, named from the route rule (for example `GET /orders/<int:order_id>`, not the raw path), continues the inbound `traceparent` as its parent, and records unhandled exceptions on the span. The final HTTP status decides whether the span is an error: 5xx is, 4xx is not, also when the 4xx comes from an exception. The `otel` extra needs OpenTelemetry 1.45.2 or newer. Request logs carry the span's trace ID and span ID. Call `provider.shutdown()` on exit. See the [Python SDK tracing section](/docs/sdks/python/#tracing) for the sampling rate, manual spans, outgoing calls and upgrade notes.
+
+### Trace ID Context
+
+Logs written during a request already carry its trace ID. Use `with_new_trace_id` only for work outside a request, such as a background job:
+
+```python
+def run_nightly_job():
     with client.with_new_trace_id():
-        client.info("orders", "Processing order", {"order_id": order_id})
+        client.info("jobs", "Nightly job started")
         # ... all logs inside this block share the same trace_id
 ```
 

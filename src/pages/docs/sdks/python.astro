@@ -19,6 +19,7 @@ const headings = [
   { text: "Trace ID Context", slug: "trace-context", depth: 2 },
   { text: "Payload Limits", slug: "payload-limits", depth: 2 },
   { text: "Middleware Integration", slug: "middleware", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Query API", slug: "query-api", depth: 2 },
   { text: "Live Streaming", slug: "streaming", depth: 2 },
   { text: "Metrics", slug: "metrics", depth: 2 },
@@ -60,7 +61,7 @@ const headings = [
   <p class="text-lg text-muted-foreground mb-8">
       Official Python SDK for LogTide - self-hosted log management with sync &amp; async clients,
       stdlib <code class="bg-muted px-1 rounded">logging</code> integration, automatic batching,
-      retry logic, circuit breaker, payload limits, and Flask/Django/FastAPI/Starlette middleware.
+      retry logic, circuit breaker, payload limits, OpenTelemetry tracing, and Flask/Django/FastAPI/Starlette middleware.
   </p>
 
   <!-- Installation -->
@@ -96,8 +97,11 @@ pip install logtide-sdk[fastapi]
 # Starlette middleware (standalone)
 pip install logtide-sdk[starlette]
 
+# OpenTelemetry tracing preset (spans exported to LogTide)
+pip install logtide-sdk[otel]
+
 # All extras
-pip install logtide-sdk[async,flask,django,fastapi,starlette]`}
+pip install logtide-sdk[async,flask,django,fastapi,starlette,otel]`}
           />
       </div>
   </div>
@@ -153,6 +157,7 @@ client.close()`}
                   <li>✅ Query API for searching and filtering logs</li>
                   <li>✅ Live tail with Server-Sent Events (SSE)</li>
                   <li>✅ Trace ID context for distributed tracing</li>
+                  <li>✅ OpenTelemetry tracing preset with server spans from the Flask, Django, FastAPI &amp; Starlette middleware</li>
                   <li>✅ Global metadata added to all logs</li>
                   <li>✅ Structured exception serialization with parsed stack frames</li>
                   <li>✅ Internal metrics (logs sent, dropped, errors, latency, circuit breaker trips)</li>
@@ -437,7 +442,7 @@ client = LogTideClient(
 
   <div class="mb-8 space-y-6">
       <p class="text-sm text-muted-foreground">
-          All middleware auto-logs requests, responses (with duration and status code), and errors (with serialized exception metadata). Health check paths (<code class="bg-muted px-1 rounded">/health</code>, <code class="bg-muted px-1 rounded">/healthz</code>) are skipped by default.
+          All middleware auto-logs requests, responses (with duration and status code), and errors (with serialized exception metadata). Health check paths (<code class="bg-muted px-1 rounded">/health</code>, <code class="bg-muted px-1 rounded">/healthz</code>) are skipped by default. For server spans see <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a>.
       </p>
 
       <div>
@@ -523,6 +528,150 @@ client = LogTideClient(ClientOptions(
 
 app.add_middleware(LogTideStarletteMiddleware, client=client, service_name='starlette-api')`}
           />
+      </div>
+  </div>
+
+  <!-- Tracing -->
+  <h2
+      id="tracing"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Tracing
+  </h2>
+
+  <div class="mb-8 space-y-6">
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">configure_tracing</code> sets up the official OpenTelemetry SDK to export spans to LogTide (<code class="bg-muted px-1 rounded">/v1/otlp/traces</code> with your API key). It needs the <code class="bg-muted px-1 rounded">otel</code> extra, which installs <code class="bg-muted px-1 rounded">opentelemetry-sdk</code> and the OTLP/HTTP exporter (1.45.2 or newer). See <a href="/docs/opentelemetry/" class="text-primary-readable hover:underline">OpenTelemetry</a> for the endpoint itself.
+      </p>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Preset</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              One call builds the tracer provider, installs it globally, registers the W3C trace context and baggage propagators, and makes every log captured inside a span carry that span's <code class="bg-muted px-1 rounded">trace_id</code> and <code class="bg-muted px-1 rounded">span_id</code>.
+          </p>
+          <Code
+              lang="python"
+              theme="one-dark-pro"
+              code={`# pip install "logtide-sdk[flask,otel]"
+from flask import Flask
+from logtide_sdk import LogTideClient, ClientOptions
+from logtide_sdk.middleware import LogTideFlaskMiddleware
+from logtide_sdk.otel import configure_tracing
+
+provider = configure_tracing(
+    dsn='https://lp_your_api_key_here@logs.example.com',  # or api_url=... and api_key=...
+    service='checkout',
+    environment='production',   # deployment.environment
+    release='1.4.2',            # service.version
+    traces_sample_rate=0.25,    # root traces only, see Sampling below
+)
+
+client = LogTideClient(ClientOptions(
+    dsn='https://lp_your_api_key_here@logs.example.com',
+))
+
+app = Flask(__name__)
+LogTideFlaskMiddleware(app, client=client, service_name='checkout')
+
+@app.get('/orders/<int:order_id>')
+def get_order(order_id):
+    return {'id': order_id}
+
+# on shutdown
+provider.shutdown()
+client.close()`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              Call <code class="bg-muted px-1 rounded">configure_tracing</code> before the first request. It raises <code class="bg-muted px-1 rounded">ValueError</code> without a DSN or <code class="bg-muted px-1 rounded">api_url</code> plus <code class="bg-muted px-1 rounded">api_key</code>, and when <code class="bg-muted px-1 rounded">traces_sample_rate</code> is outside 0.0 to 1.0. With <code class="bg-muted px-1 rounded">set_global=False</code> nothing is installed globally and you use the returned provider yourself.
+          </p>
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">What the Middleware Does</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              With the preset configured, the Flask, Django, FastAPI and Starlette middleware open a <code class="bg-muted px-1 rounded">SERVER</code> span for each request they handle:
+          </p>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+              <li>The span is named after the route template, for example <code class="bg-muted px-1 rounded">GET /orders/&lt;int:order_id&gt;</code> in Flask or <code class="bg-muted px-1 rounded">GET /orders/&#123;order_id&#125;</code> in FastAPI, never the raw path. When no route matched, the name is just the method.</li>
+              <li>It carries <code class="bg-muted px-1 rounded">http.route</code>, <code class="bg-muted px-1 rounded">http.method</code>, <code class="bg-muted px-1 rounded">http.target</code> and <code class="bg-muted px-1 rounded">http.status_code</code>.</li>
+              <li>An inbound <code class="bg-muted px-1 rounded">traceparent</code> header (and <code class="bg-muted px-1 rounded">tracestate</code>) is the parent, so the trace continues across services. All-zero ids are ignored.</li>
+              <li>Unhandled exceptions are recorded on the span as an <code class="bg-muted px-1 rounded">exception</code> event with type, message and stack trace. The final HTTP status decides whether the span is an error: 5xx is, 4xx is not. This holds also when the 4xx comes from an exception, such as a Django <code class="bg-muted px-1 rounded">Http404</code>, which keeps its event but is not an error. An exception that escapes without any response is an error. In Flask, 4xx <code class="bg-muted px-1 rounded">HTTPException</code>s are not recorded at all.</li>
+              <li>The span always ends. A client that disconnects before the response is not an error.</li>
+              <li>Request logs carry the trace id and span id of this span, so a log line links to its trace.</li>
+          </ul>
+          <p class="text-sm text-muted-foreground mt-3">
+              If an official instrumentor (<code class="bg-muted px-1 rounded">opentelemetry-instrumentation-flask</code>, <code class="bg-muted px-1 rounded">-django</code>, <code class="bg-muted px-1 rounded">-fastapi</code> or <code class="bg-muted px-1 rounded">-asgi</code>) already created the server span, the middleware uses it instead of opening a second one. Instrument first, then add the LogTide middleware. Paths in <code class="bg-muted px-1 rounded">skip_paths</code> and the skipped health check paths get no span.
+          </p>
+          <p class="text-sm text-muted-foreground mt-3">
+              Without the preset no spans are created. The middleware still tags logs with the trace id from the inbound <code class="bg-muted px-1 rounded">traceparent</code> header, or generates one.
+          </p>
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Manual Spans</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              Create spans with the standard OpenTelemetry API. Inside a request they become children of the server span.
+          </p>
+          <Code
+              lang="python"
+              theme="one-dark-pro"
+              code={`tracer = provider.get_tracer('checkout')
+
+with tracer.start_as_current_span('charge-card') as span:
+    span.set_attribute('order.id', 42)
+    client.info('payments', 'Charging card')  # carries this span's trace_id and span_id`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              For an outgoing call, the official <code class="bg-muted px-1 rounded">requests</code> and <code class="bg-muted px-1 rounded">httpx</code> instrumentors create the client span and send <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code>. For any other HTTP client use <code class="bg-muted px-1 rounded">inject_traceparent</code>, which adds the headers from the active span with its real sampled flag:
+          </p>
+          <Code
+              lang="python"
+              theme="one-dark-pro"
+              code={`from logtide_sdk.tracecontext import inject_traceparent
+
+headers = {}
+inject_traceparent(headers)
+my_client.get(url, headers=headers)`}
+          />
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">traces_sample_rate</code> (0.0 to 1.0, default 1.0) is the share of root traces that are kept. The decision is made once per trace from its trace id, so a kept trace is complete. Children and requests that arrive with a <code class="bg-muted px-1 rounded">traceparent</code> follow their parent: a sampled flag of <code class="bg-muted px-1 rounded">00</code> means the spans are not exported, and the rate does not apply to them.
+          </p>
+          <p class="text-sm text-muted-foreground">
+              A kept root with a rate below 1.0 carries <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code>, and the header is passed on to downstream services. LogTide uses it to weight counts, so counts and error rates in the trace views are estimated and marked as such. Spans that are dropped are never sent and cannot be recovered.
+          </p>
+          <p class="text-sm text-muted-foreground">
+              The SDK samples first, and the project can have its own rate in LogTide. Both rates are thresholds on the same randomness, the last 56 bits of the trace id, so the share of traces kept ends up close to the lower of the two rates, not their product. Only the project rate decides whether a span is stored. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a> for the details.
+          </p>
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              Changes you may notice coming from 0.11 and earlier:
+          </p>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+              <li>The middleware now creates server spans when the preset is configured. Before, it only tagged logs.</li>
+              <li>Request logs carry the trace id and span id of the server span. Before they had a separately generated trace id and no span id, so logs and spans did not match. The legacy <code class="bg-muted px-1 rounded">X-Trace-ID</code> header is ignored when the preset is configured.</li>
+              <li><code class="bg-muted px-1 rounded">configure_tracing</code> uses <code class="bg-muted px-1 rounded">LogTideSampler</code> instead of the plain ratio sampler. For the same rate, a different set of traces can be kept than with 0.11.</li>
+              <li><code class="bg-muted px-1 rounded">inject_traceparent</code> sends the real sampled flag (it always sent <code class="bg-muted px-1 rounded">01</code>) and forwards <code class="bg-muted px-1 rounded">tracestate</code>.</li>
+              <li>The <code class="bg-muted px-1 rounded">otel</code> extra now requires <code class="bg-muted px-1 rounded">opentelemetry-sdk</code> and <code class="bg-muted px-1 rounded">opentelemetry-exporter-otlp-proto-http</code> 1.45.2 or newer (it was 1.20). Older versions of the OpenTelemetry API had two regular expression denial of service flaws in parsing <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code>, which the middleware passes on from the request. Upgrade the extra if you pinned an older version.</li>
+              <li>The preset registers the W3C trace context and baggage propagators globally when <code class="bg-muted px-1 rounded">set_global</code> is true.</li>
+          </ul>
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+              <li>Logs of a trace that was sampled out are still sent with its trace id, so a log can point to a trace that is not stored.</li>
+              <li>The rate applies to roots only. A service behind a caller that samples follows the caller.</li>
+              <li>In Flask, an instrumentor registered after the LogTide middleware makes the middleware skip its own span, so the instrumentor's span is the one you see.</li>
+              <li>Only HTTP requests handled by the middleware get server spans. Background jobs, Celery tasks and WebSockets need manual spans.</li>
+              <li>If a tracer provider is already installed globally, <code class="bg-muted px-1 rounded">configure_tracing</code> keeps it. Use the returned provider for your own spans.</li>
+          </ul>
       </div>
   </div>
 

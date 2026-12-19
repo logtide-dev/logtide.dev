@@ -56,8 +56,8 @@ const headings = [
   <p class="text-lg text-muted-foreground mb-8">
       Official Ruby SDK for LogTide with automatic batching, retry with backoff,
       a circuit breaker, Hub/Scope context isolation, distributed tracing, and
-      Rack middleware plus a Rails Railtie. It implements the LogTide SDK spec v1.0
-      and uses the standard library only - no runtime dependencies.
+      Rack middleware plus a Rails Railtie. The gem uses the standard library only and has
+      no runtime dependencies. OpenTelemetry support is optional and needs two extra gems.
   </p>
 
   <h2
@@ -144,7 +144,7 @@ Logtide.flush`}
 
   <p class="text-sm text-muted-foreground mb-4">
       All options can be passed to <code class="bg-muted px-1 rounded">Logtide.init</code>.
-      Defaults follow the LogTide SDK spec exactly (durations are in seconds):
+      Durations are in seconds:
   </p>
 
   <div class="overflow-x-auto mb-8">
@@ -167,8 +167,8 @@ Logtide.flush`}
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">circuit_breaker_reset</code></td><td class="py-2 pr-4"><code>30</code></td><td class="py-2">Seconds before the breaker half-opens</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">flush_timeout</code></td><td class="py-2 pr-4"><code>10</code></td><td class="py-2">Seconds to wait for a flush to complete</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">max_breadcrumbs</code></td><td class="py-2 pr-4"><code>100</code></td><td class="py-2">Breadcrumbs retained per scope</td></tr>
-              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">sample_rate</code></td><td class="py-2 pr-4"><code>1.0</code></td><td class="py-2">Fraction of log entries sent</td></tr>
-              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">traces_sample_rate</code></td><td class="py-2 pr-4"><code>1.0</code></td><td class="py-2">Fraction of spans sent</td></tr>
+              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">sample_rate</code></td><td class="py-2 pr-4"><code>1.0</code></td><td class="py-2">Fraction of log entries sent (independent of trace sampling)</td></tr>
+              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">traces_sample_rate</code></td><td class="py-2 pr-4"><code>1.0</code></td><td class="py-2">Fraction of traces kept, between 0.0 and 1.0. Decided once per trace, see <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a></td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">attach_stacktrace</code></td><td class="py-2 pr-4"><code>true</code></td><td class="py-2">Attach stack frames to captured exceptions</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">send_default_pii</code></td><td class="py-2 pr-4"><code>false</code></td><td class="py-2">Include potentially personal data (e.g. request bodies)</td></tr>
               <tr><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">debug</code></td><td class="py-2 pr-4"><code>false</code></td><td class="py-2">Log SDK internals to stderr</td></tr>
@@ -214,7 +214,7 @@ end`}
 
   <p class="text-sm text-muted-foreground mb-4">
       The Hub/Scope model attaches tags, user info, and breadcrumbs to every entry
-      within a logical unit of work - without threading extra parameters through your code.
+      within a logical unit of work, without threading extra parameters through your code.
   </p>
 
   <div class="mb-4">
@@ -281,37 +281,209 @@ end`}
       Tracing
   </h2>
 
+  <p class="text-sm text-muted-foreground mb-4">
+      There are two ways to produce traces. The built-in spans (<code class="bg-muted px-1 rounded">Logtide.start_span</code>)
+      need nothing beyond <code class="bg-muted px-1 rounded">Logtide.init</code>. If you already use OpenTelemetry,
+      the preset below points the OpenTelemetry SDK at LogTide instead. Both export OTLP to
+      <code class="bg-muted px-1 rounded">/v1/otlp/traces</code>, and logs emitted inside a span carry its
+      <code class="bg-muted px-1 rounded">trace_id</code> and <code class="bg-muted px-1 rounded">span_id</code>.
+  </p>
+
   <div class="mb-4">
-      <h3 class="text-lg font-semibold mb-3">Spans</h3>
+      <h3 class="text-lg font-semibold mb-3">OpenTelemetry preset</h3>
       <p class="text-sm text-muted-foreground mb-3">
-          Logs emitted inside a span automatically carry its <code class="bg-muted px-1 rounded">trace_id</code>
-          and <code class="bg-muted px-1 rounded">span_id</code> for log/trace correlation. Spans are
-          exported via OTLP.
+          Add the OpenTelemetry gems next to <code class="bg-muted px-1 rounded">logtide</code>. They are optional;
+          requiring <code class="bg-muted px-1 rounded">logtide/opentelemetry</code> without them raises a
+          <code class="bg-muted px-1 rounded">LoadError</code> that names what is missing.
       </p>
       <Code
           lang="ruby"
           theme="one-dark-pro"
-          code={`Logtide.start_span("checkout", kind: :server) do |span|
+          code={`# Gemfile
+gem "logtide"
+gem "opentelemetry-sdk"
+gem "opentelemetry-exporter-otlp"`}
+      />
+  </div>
+
+  <div class="mb-4">
+      <Code
+          lang="ruby"
+          theme="one-dark-pro"
+          code={`# config/initializers/logtide.rb
+require "logtide"
+require "logtide/opentelemetry"
+
+Logtide.init(dsn: ENV["LOGTIDE_DSN"], service: "checkout")
+
+provider = Logtide::Otel.configure_tracing(
+  dsn: ENV["LOGTIDE_DSN"],      # or api_url: and api_key:
+  service: "checkout",
+  environment: "production",    # optional
+  release: ENV["GIT_SHA"],      # optional
+  traces_sample_rate: 0.25      # optional, 0.0 to 1.0, default 1.0
+)
+
+at_exit { provider.shutdown }
+
+# Anywhere in your code, with the standard OpenTelemetry API:
+tracer = OpenTelemetry.tracer_provider.tracer("checkout")
+tracer.in_span("charge card") do |span|
   span.set_attribute("cart.size", 3)
+  Logtide.info("charging") # carries this span's trace_id / span_id
+end`}
+      />
+  </div>
+
+  <p class="text-sm text-muted-foreground mb-4">
+      <code class="bg-muted px-1 rounded">configure_tracing</code> builds a tracer provider with a batching OTLP/HTTP exporter,
+      sets it as the global provider and registers the W3C trace context propagator (pass
+      <code class="bg-muted px-1 rounded">set_global: false</code> to skip that). It returns the provider, so call
+      <code class="bg-muted px-1 rounded">provider.shutdown</code> before exit to flush pending spans.
+      <code class="bg-muted px-1 rounded">service</code> is required, and you pass either <code class="bg-muted px-1 rounded">dsn</code>
+      or both <code class="bg-muted px-1 rounded">api_url</code> and <code class="bg-muted px-1 rounded">api_key</code>.
+  </p>
+
+  <p class="text-sm text-muted-foreground mb-8">
+      The preset does not create server spans by itself. Add the OpenTelemetry Rack or Rails instrumentation gem
+      (for example <code class="bg-muted px-1 rounded">opentelemetry-instrumentation-rails</code>) so each request starts a span.
+      See <a href="/docs/opentelemetry/" class="text-primary-readable hover:underline">OpenTelemetry</a> for the endpoint details.
+  </p>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">What the middleware does</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">Logtide::Rack::Middleware</code> is installed by the Railtie in Rails and with
+          <code class="bg-muted px-1 rounded">use</code> in plain Rack (see <a href="#rails-rack" class="text-primary-readable hover:underline">Rails &amp; Rack</a>).
+          For each request it:
+      </p>
+      <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground mb-3">
+          <li>Starts a <code class="bg-muted px-1 rounded">SERVER</code> span. Logs and manual spans created during the request are its children.</li>
+          <li>Names the span <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route&#125;</code> after the app ran, for example <code class="bg-muted px-1 rounded">GET /users/:id</code>, using the route template and never the raw path. When no route is known the name is just <code class="bg-muted px-1 rounded">&#123;METHOD&#125;</code>. The raw path is kept in the <code class="bg-muted px-1 rounded">http.target</code> attribute.</li>
+          <li>Reads the inbound <code class="bg-muted px-1 rounded">traceparent</code> (and <code class="bg-muted px-1 rounded">tracestate</code>) header as the parent. Without a valid one it starts a new trace.</li>
+          <li>Records an exception that escapes the app on the span, captures it as an error entry, and re-raises it. The final HTTP status decides whether the span is an error: 5xx is, 4xx is not. An escaping exception reports the status Rails maps it to, so a routing error (404) keeps the exception event but the span is not marked as an error. Outside Rails an escaping exception counts as a 500.</li>
+          <li>Skips <code class="bg-muted px-1 rounded">/health</code> and <code class="bg-muted px-1 rounded">/healthz</code> by default (option <code class="bg-muted px-1 rounded">skip_paths:</code>).</li>
+      </ul>
+      <p class="text-sm text-muted-foreground mb-3">
+          The route comes from Rails (the matched route pattern, with the mount point for engines), from Sinatra, or from
+          <code class="bg-muted px-1 rounded">env["logtide.route"]</code>. A plain Rack app can set that itself:
+      </p>
+      <Code
+          lang="ruby"
+          theme="one-dark-pro"
+          code={`app = lambda do |env|
+  env["logtide.route"] = "/users/:id"
+  [200, { "content-type" => "text/plain" }, ["ok"]]
+end`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+          With the OpenTelemetry preset and an instrumentation gem, a span is already active when the request reaches the middleware.
+          It then does not start a second server span: it names the active span, adds <code class="bg-muted px-1 rounded">http.route</code>
+          and <code class="bg-muted px-1 rounded">http.status_code</code>, and marks it as an error on a 5xx.
+      </p>
+  </div>
+
+  <div class="mb-4">
+      <h3 class="text-lg font-semibold mb-3">Manual spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">Logtide.start_span(name, kind:, attributes:, links:, start_time:)</code> takes a kind
+          (<code>:internal</code>, <code>:server</code>, <code>:client</code>, <code>:producer</code> or <code>:consumer</code>).
+          With a block the span ends with the block, and an exception that escapes it is recorded and re-raised.
+      </p>
+      <Code
+          lang="ruby"
+          theme="one-dark-pro"
+          code={`Logtide.start_span("checkout", kind: :internal, attributes: { "cart.size" => 3 }) do |span|
+  span.set_attribute("payment.method", "card")
+  span.add_event("cache.miss", { "key" => "cart:42" })
   Logtide.info("processing") # carries the span's trace_id / span_id
 end`}
       />
   </div>
 
+  <div class="mb-4">
+      <p class="text-sm text-muted-foreground mb-3">
+          Without a block you finish the span yourself. Finishing restores the previously active span.
+      </p>
+      <Code
+          lang="ruby"
+          theme="one-dark-pro"
+          code={`span = Logtide.start_span("job", kind: :consumer)
+begin
+  work
+rescue => e
+  span.record_exception(e) # adds an "exception" event and sets the error status
+  raise
+ensure
+  span.finish
+end`}
+      />
+      <p class="text-sm text-muted-foreground mt-3">
+          A span also has <code class="bg-muted px-1 rounded">set_status(:ok | :error | :unset, message)</code> and
+          <code class="bg-muted px-1 rounded">set_name(name)</code>.
+      </p>
+  </div>
+
   <div class="mb-8">
       <h3 class="text-lg font-semibold mb-3">Distributed propagation</h3>
       <p class="text-sm text-muted-foreground mb-3">
-          The Rack middleware reads inbound W3C <code class="bg-muted px-1 rounded">traceparent</code> headers
-          automatically. To propagate the active trace to a downstream service, attach the outbound headers:
+          To continue the trace in a downstream service, attach the outbound headers. They include
+          <code class="bg-muted px-1 rounded">tracestate</code> when there is one, and the sampled flag of the active span.
+          The SDK never sends <code class="bg-muted px-1 rounded">X-Trace-ID</code>.
       </p>
       <Code
           lang="ruby"
           theme="one-dark-pro"
           code={`headers = Logtide.trace_propagation_headers
-# => { "traceparent" => "00-..." }
+# => { "traceparent" => "00-...", "tracestate" => "ot=th:..." }
 
 Net::HTTP.post(uri, body, headers)`}
       />
+  </div>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">Sampling</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">traces_sample_rate</code> (0.0 to 1.0) is applied once per trace, where the trace starts,
+          and keeps whole traces. For a new trace the decision comes from the trace id, so every service that uses the same rule keeps or drops the
+          same traces. Child spans follow their parent. A request with an inbound <code class="bg-muted px-1 rounded">traceparent</code>
+          follows the caller's sampled flag: with flag <code>00</code> no spans are exported, but logs still flow.
+      </p>
+      <p class="text-sm text-muted-foreground mb-3">
+          Sampled traces at a rate below 1.0 carry <code class="bg-muted px-1 rounded">ot=th:</code> in the tracestate, which LogTide
+          uses to weight counts, so span counts and error rates in LogTide are estimates at that rate. Dropped
+          spans are never sent and cannot be recovered. The SDK samples first, and a project can also have its own rate on the LogTide side.
+          Both rates are thresholds on the same randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up
+          close to the lower of the two rates, not their product. Only the project rate decides whether a span is stored.
+          See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
+      </p>
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">traces_sample_rate</code> is a fraction (<code>0.25</code>), while the project setting in LogTide is a percentage (<code>25</code>).
+          Errors get no special treatment: an error trace is dropped like any other.
+      </p>
+  </div>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">Upgrading to 1.1</h3>
+      <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+          <li>The middleware now creates a real server span per request. Before 1.1 it only carried trace context.</li>
+          <li>Span names are <code class="bg-muted px-1 rounded">GET /users/:id</code> instead of the raw path. The <code class="bg-muted px-1 rounded">http.route</code> tag is only set when a route is known and no longer falls back to the path (the span keeps it in <code class="bg-muted px-1 rounded">http.target</code>).</li>
+          <li>An inbound <code class="bg-muted px-1 rounded">traceparent</code> now decides sampling through its flag. It used to be ignored for that.</li>
+          <li><code class="bg-muted px-1 rounded">traces_sample_rate</code> no longer goes through the <code class="bg-muted px-1 rounded">sampler:</code> option of <code class="bg-muted px-1 rounded">Client</code>, which now only drives log sampling.</li>
+          <li>An invalid <code class="bg-muted px-1 rounded">X-Trace-ID</code> is ignored and a new trace id is generated. A valid 32 hex digit one (a dashed UUID too) is still used as the trace id, with no parent span.</li>
+          <li><code class="bg-muted px-1 rounded">start_span</code> without a block restores the previous active span when the span finishes. Without a configured client it returns an unsampled no-op span instead of <code>nil</code>.</li>
+          <li><code class="bg-muted px-1 rounded">Span#finish</code> without a status keeps an error status set earlier.</li>
+      </ul>
+  </div>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">Known limits</h3>
+      <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+          <li><code class="bg-muted px-1 rounded">Logtide.start_span</code> does not take the active OpenTelemetry span as its parent. When you use the preset, create manual spans with the OpenTelemetry tracer so they nest correctly.</li>
+          <li>Plain Rack has no route template unless you set <code class="bg-muted px-1 rounded">env["logtide.route"]</code>, so those spans are named by method only.</li>
+          <li>Behind a router that mounts your app under a prefix, place the middleware inside the mounted app so the prefix is part of the route.</li>
+          <li>Sampling by trace id assumes random trace ids. Ids generated by the SDK and by OpenTelemetry are.</li>
+      </ul>
   </div>
 
   <h2
@@ -324,9 +496,9 @@ Net::HTTP.post(uri, body, headers)`}
   <div class="mb-4">
       <h3 class="text-lg font-semibold mb-3">Rails</h3>
       <p class="text-sm text-muted-foreground mb-3">
-          The Railtie installs the Rack middleware automatically - it isolates scope per request,
-          sets HTTP tags, parses <code class="bg-muted px-1 rounded">traceparent</code>, and adds
-          request/response breadcrumbs. Just initialise the SDK in an initializer:
+          The Railtie installs the Rack middleware automatically. It isolates scope per request,
+          sets HTTP tags, starts a server span from the inbound <code class="bg-muted px-1 rounded">traceparent</code>, and adds
+          request/response breadcrumbs (see <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a>). Just initialise the SDK in an initializer:
       </p>
       <Code
           lang="ruby"
@@ -429,7 +601,7 @@ logger.fatal("out of memory") # delivered as a critical entry`}
               <code class="bg-muted px-1 rounded">Logtide.get_metrics</code> exposes
               <code class="bg-muted px-1 rounded">logs_sent</code>, <code class="bg-muted px-1 rounded">logs_dropped</code>,
               <code class="bg-muted px-1 rounded">errors</code>, <code class="bg-muted px-1 rounded">retries</code>, and
-              <code class="bg-muted px-1 rounded">circuit_breaker_trips</code> - a rising
+              <code class="bg-muted px-1 rounded">circuit_breaker_trips</code>. A rising
               <code class="bg-muted px-1 rounded">logs_dropped</code> means you've hit
               <code class="bg-muted px-1 rounded">max_buffer_size</code>.
           </CardContent>

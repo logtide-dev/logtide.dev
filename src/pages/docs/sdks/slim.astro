@@ -13,6 +13,7 @@ const headings = [
   { text: "Quick Start", slug: "quick-start", depth: 2 },
   { text: "LogtideMiddleware", slug: "middleware", depth: 2 },
   { text: "Error Middleware", slug: "error-middleware", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Best Practices", slug: "best-practices", depth: 2 }
 ];
 ---
@@ -62,6 +63,10 @@ const headings = [
 
   <div class="mb-8">
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide-slim`} />
+      <p class="mt-3 text-muted-foreground">
+          Requires PHP 8.1 or newer and Slim 4. It pulls in <code class="bg-muted px-1 rounded">logtide/logtide</code>
+          <code class="bg-muted px-1 rounded">^0.9</code> (the current release is 0.9.1).
+      </p>
   </div>
 
   <h2
@@ -78,7 +83,6 @@ const headings = [
           code={`<?php
 
 use LogTide\\Slim\\LogtideMiddleware;
-use LogTide\\Slim\\LogtideErrorMiddleware;
 use Slim\\Factory\\AppFactory;
 
 // Initialize the SDK
@@ -90,14 +94,14 @@ use Slim\\Factory\\AppFactory;
 
 $app = AppFactory::create();
 
-// Add routing middleware first (required for route pattern resolution)
+// Routing first, then LogTide. LogTide ends up outside the routing
+// middleware, so give it the route resolver to name spans after the route.
 $app->addRoutingMiddleware();
+$app->add(new LogtideMiddleware(routeResolver: $app->getRouteResolver()));
 
-// Add LogTide middleware
-$app->add(new LogtideMiddleware());
-
-// Optional: replace Slim's error middleware with LogTide's
-$app->add(new LogtideErrorMiddleware());
+// Slim's error middleware goes last, outermost. LogtideMiddleware captures
+// exceptions on the way through.
+$app->addErrorMiddleware(true, true, true);
 
 $app->get('/users/{id}', function ($request, $response, $args) {
     // Your route handler
@@ -116,17 +120,17 @@ $app->run();`}
   </h2>
 
   <p class="text-muted-foreground mb-4">
-      The main middleware wraps each HTTP request with a scope and span:
+      The main middleware wraps each HTTP request with a scope and a server span:
   </p>
 
   <div class="mb-8">
       <ul class="list-none pl-0 space-y-2 text-muted-foreground mb-6">
           <li>&#x2022; Creates an isolated scope per request</li>
-          <li>&#x2022; Extracts <code class="bg-muted px-1 rounded">traceparent</code> header for distributed tracing</li>
-          <li>&#x2022; Resolves Slim route patterns (e.g., <code class="bg-muted px-1 rounded">/users/{'{'}id{'}'}</code>) for span names</li>
-          <li>&#x2022; Records HTTP request and response breadcrumbs</li>
+          <li>&#x2022; Uses an incoming <code class="bg-muted px-1 rounded">traceparent</code> header as the parent of the span, or starts a new trace</li>
+          <li>&#x2022; Names the span after the Slim route pattern (e.g., <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>)</li>
+          <li>&#x2022; Records HTTP request breadcrumbs</li>
           <li>&#x2022; Captures 5xx responses and exceptions</li>
-          <li>&#x2022; Injects <code class="bg-muted px-1 rounded">traceparent</code> into response</li>
+          <li>&#x2022; Sets <code class="bg-muted px-1 rounded">traceparent</code> on the response</li>
       </ul>
 
       <Code
@@ -134,11 +138,17 @@ $app->run();`}
           theme="one-dark-pro"
           code={`<?php
 
-// Skip health check paths
+// Skip health check paths and pass the route resolver
 $app->add(new LogtideMiddleware(
     skipPaths: ['/health', '/healthz', '/metrics'],
+    routeResolver: $app->getRouteResolver(),
 ));`}
       />
+      <p class="mt-3 text-sm text-muted-foreground">
+          A path is skipped when it starts with one of the entries, so <code class="bg-muted px-1 rounded">/health</code> also
+          skips <code class="bg-muted px-1 rounded">/healthcheck</code>. Skipped requests produce no span at all. The default is
+          <code class="bg-muted px-1 rounded">['/health', '/healthz']</code>, and passing your own list replaces it.
+      </p>
   </div>
 
   <h2
@@ -149,8 +159,9 @@ $app->add(new LogtideMiddleware(
   </h2>
 
   <p class="text-muted-foreground mb-4">
-      An optional error middleware that captures all thrown exceptions. Use it as an alternative
-      to Slim's built-in error middleware:
+      <code class="bg-muted px-1 rounded">LogtideErrorMiddleware</code> is an alternative to Slim's built-in
+      error middleware. It captures the exception, reports it to LogTide, and renders an error response.
+      It does not re-throw, and it needs a response factory:
   </p>
 
   <div class="mb-8">
@@ -161,10 +172,201 @@ $app->add(new LogtideMiddleware(
 
 use LogTide\\Slim\\LogtideErrorMiddleware;
 
-// This captures exceptions and reports them to LogTide,
-// then re-throws so Slim's error handling still works
-$app->add(new LogtideErrorMiddleware());`}
+// Use instead of $app->addErrorMiddleware()
+$app->add(new LogtideErrorMiddleware(
+    responseFactory: $app->getResponseFactory(),
+    displayErrorDetails: true, // show details in dev
+));`}
       />
+      <p class="mt-3 text-sm text-muted-foreground">
+          Because it turns the exception into a response, add it after <code class="bg-muted px-1 rounded">LogtideMiddleware</code>
+          so it sits outside it. If it sits inside, the span only sees a 500 response and records no exception event.
+      </p>
+  </div>
+
+  <h2
+      id="tracing"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Tracing
+  </h2>
+
+  <p class="text-muted-foreground mb-4">
+      By default the middleware creates its own spans and sends them to LogTide. With the OpenTelemetry preset
+      the same spans go through the official OpenTelemetry SDK, so they share a trace with OpenTelemetry
+      instrumentation and other services.
+  </p>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Preset</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          The OpenTelemetry packages are optional. Install them with a PSR-18 client:
+      </p>
+      <Code
+          lang="bash"
+          theme="one-dark-pro"
+          code={`composer require open-telemetry/api open-telemetry/sdk open-telemetry/exporter-otlp guzzlehttp/guzzle`}
+      />
+      <p class="text-sm text-muted-foreground">
+          Call <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code> once at startup, before the app runs.
+          It registers the global tracer provider and the W3C propagator, and exports OTLP over HTTP to
+          <code class="bg-muted px-1 rounded">/v1/otlp/traces</code> with your API key.
+      </p>
+      <Code
+          lang="php"
+          theme="one-dark-pro"
+          code={`<?php
+// public/index.php
+
+use LogTide\\Slim\\LogtideMiddleware;
+use Slim\\Factory\\AppFactory;
+
+use function LogTide\\configureOpenTelemetry;
+use function LogTide\\init;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+$dsn = 'https://lp_abc123@api.logtide.dev';
+
+configureOpenTelemetry([
+    'dsn' => $dsn,
+    'service' => 'slim-api',
+    'environment' => 'production',
+    'traces_sample_rate' => 1.0,
+]);
+
+init([
+    'dsn' => $dsn,
+    'service' => 'slim-api',
+    'environment' => 'production',
+]);
+
+$app = AppFactory::create();
+$app->addRoutingMiddleware();
+$app->add(new LogtideMiddleware(routeResolver: $app->getRouteResolver()));
+$app->addErrorMiddleware(false, true, true);
+
+$app->get('/users/{id}', function ($request, $response, $args) {
+    return $response;
+});
+
+$app->run();`}
+      />
+      <p class="text-sm text-muted-foreground">
+          The preset takes <code class="bg-muted px-1 rounded">dsn</code> or <code class="bg-muted px-1 rounded">api_url</code>
+          plus <code class="bg-muted px-1 rounded">api_key</code>, a required <code class="bg-muted px-1 rounded">service</code>, and optional
+          <code class="bg-muted px-1 rounded">environment</code>, <code class="bg-muted px-1 rounded">release</code>,
+          <code class="bg-muted px-1 rounded">traces_sample_rate</code>, <code class="bg-muted px-1 rounded">set_global</code> and
+          <code class="bg-muted px-1 rounded">timeout</code>. It throws when the OpenTelemetry packages are missing.
+          With the preset on, the middleware does not open a second server span: it uses the active OpenTelemetry span, or starts one
+          through OpenTelemetry when none is active.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">What the Middleware Does by Itself</h3>
+
+  <div class="mb-8">
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; <strong>Span:</strong> one SERVER span per request, named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route pattern&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>. Mount prefixes are included and regex constraints are removed, so <code class="bg-muted px-1 rounded">/users/&#123;id:[0-9]+&#125;</code> becomes <code class="bg-muted px-1 rounded">/users/&#123;id&#125;</code>. The pattern is also in <code class="bg-muted px-1 rounded">http.route</code>.</li>
+          <li>&#x2022; <strong>Raw path:</strong> never used as the route. It stays in <code class="bg-muted px-1 rounded">http.target</code>. When no route is known the name is just the method.</li>
+          <li>&#x2022; <strong>Parent:</strong> a valid inbound <code class="bg-muted px-1 rounded">traceparent</code> header is the parent, and its sampled flag is followed. An inbound <code class="bg-muted px-1 rounded">tracestate</code> is kept.</li>
+          <li>&#x2022; <strong>Exceptions:</strong> an exception that escapes the handler is recorded on the span as an <code class="bg-muted px-1 rounded">exception</code> event and the span is an error, then it is re-thrown. The final HTTP status decides: a 5xx response is an error. A Slim <code class="bg-muted px-1 rounded">HttpException</code> with a 4xx code (a 404, a 403) keeps its event and status code but is not marked as an error, and neither is a request the client aborted.</li>
+          <li>&#x2022; <strong>Response:</strong> carries a <code class="bg-muted px-1 rounded">traceparent</code> header with the server span's id and its real sampled flag.</li>
+      </ul>
+      <p class="mt-3 text-sm text-muted-foreground">
+          The route resolver matters. The routing middleware runs after <code class="bg-muted px-1 rounded">LogtideMiddleware</code> in the usual
+          <code class="bg-muted px-1 rounded">$app->add()</code> order, so without
+          <code class="bg-muted px-1 rounded">routeResolver: $app->getRouteResolver()</code> the span is named after the method only.
+          If you put routing outside it, the route is read from the request and the resolver is not needed.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Manual Spans</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          Inside a handler, start spans with the procedural API. They become children of the request span.
+          <code class="bg-muted px-1 rounded">finishSpan()</code> makes the previous span active again.
+      </p>
+      <Code
+          lang="php"
+          theme="one-dark-pro"
+          code={`<?php
+
+use LogTide\\Enum\\SpanStatus;
+
+use function LogTide\\finishSpan;
+use function LogTide\\startSpan;
+
+$app->get('/reports/{id}', function ($request, $response, $args) {
+    $span = startSpan('report.build', ['attributes' => ['report.id' => $args['id']]]);
+
+    try {
+        // ... build the report
+        $span?->setStatus(SpanStatus::OK);
+    } catch (\\Throwable $e) {
+        $span?->recordException($e);
+        $span?->setStatus(SpanStatus::ERROR, $e->getMessage());
+        throw $e;
+    } finally {
+        if ($span !== null) {
+            finishSpan($span);
+        }
+    }
+
+    return $response;
+});`}
+      />
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">startSpan()</code> returns <code class="bg-muted px-1 rounded">null</code> when the SDK is not initialized.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">traces_sample_rate</code> (0.0 to 1.0) is applied once per trace, to the root span, by trace id.
+          Child spans and requests with a <code class="bg-muted px-1 rounded">traceparent</code> follow the parent: a sampled flag of
+          <code class="bg-muted px-1 rounded">00</code> means the spans are not exported. Logs are still sent.
+          A kept root carries <code class="bg-muted px-1 rounded">ot=th:&lt;threshold&gt;</code> in <code class="bg-muted px-1 rounded">tracestate</code>
+          when the rate is between 0 and 1, so LogTide can scale counts back up and show them as estimates.
+      </p>
+      <p class="text-sm text-muted-foreground">
+          Whole traces are kept or dropped. With the preset on, set the rate in <code class="bg-muted px-1 rounded">configureOpenTelemetry()</code>.
+          Without it, set it in <code class="bg-muted px-1 rounded">init()</code>. The SDK samples first, then the project rate in LogTide decides per trace from the same part of the trace id, so the share kept is roughly the lower of the two rates, not their product. See
+          <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
+      </p>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading</h3>
+
+  <div class="mb-8">
+      <p class="text-sm text-muted-foreground mb-3">
+          Changes you will notice after moving to 0.9:
+      </p>
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; Span names were <code class="bg-muted px-1 rounded">HTTP GET /raw/path</code>. They are now <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>, and <code class="bg-muted px-1 rounded">http.route</code> is the pattern. Slim no longer reports the raw path as the route.</li>
+          <li>&#x2022; <code class="bg-muted px-1 rounded">LogtideMiddleware</code> needs <code class="bg-muted px-1 rounded">routeResolver: $app->getRouteResolver()</code> when it runs before the routing middleware, which is the usual order. Without it spans are named by method only.</li>
+          <li>&#x2022; An inbound <code class="bg-muted px-1 rounded">traceparent</code> is now the parent of the server span. Invalid ids and extra fields are rejected.</li>
+          <li>&#x2022; Sampling is decided once per trace instead of per span, so traces no longer lose random spans.</li>
+          <li>&#x2022; The response <code class="bg-muted px-1 rounded">traceparent</code> uses the server span's id and real sampled flag.</li>
+          <li>&#x2022; A 4xx Slim <code class="bg-muted px-1 rounded">HttpException</code> keeps its exception event but no longer marks the span as an error.</li>
+          <li>&#x2022; Each request in a long running worker starts its own trace.</li>
+      </ul>
+  </div>
+
+  <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
+
+  <div class="mb-8">
+      <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+          <li>&#x2022; Only the request is traced. There are no automatic spans for database queries or outgoing HTTP calls.</li>
+          <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> is checked when data is added, there is no background timer. In a long running worker (Swoole, RoadRunner) call <code class="bg-muted px-1 rounded">\LogTide\LogtideSdk::getCurrentHub()-&gt;flushIfDue()</code> between requests.</li>
+          <li>&#x2022; Skipped paths (<code class="bg-muted px-1 rounded">skipPaths</code>) match by prefix and are not traced at all.</li>
+          <li>&#x2022; An error rendered by <code class="bg-muted px-1 rounded">LogtideErrorMiddleware</code> placed inside the tracing middleware shows up as a 5xx without an exception event.</li>
+          <li>&#x2022; For a PSR-15 stack that is not Slim, use <code class="bg-muted px-1 rounded">LogTide\Middleware\Psr15Middleware</code> with a route resolver callable.</li>
+      </ul>
   </div>
 
   <h2
@@ -180,9 +382,10 @@ $app->add(new LogtideErrorMiddleware());`}
               <CardTitle class="text-base">1. Middleware Order</CardTitle>
           </CardHeader>
           <CardContent class="text-sm text-muted-foreground">
-              Add <code class="bg-muted px-1 rounded">addRoutingMiddleware()</code> before
-              <code class="bg-muted px-1 rounded">LogtideMiddleware</code> so route patterns can be resolved
-              for span names (e.g., <code class="bg-muted px-1 rounded">HTTP GET /users/{'{'}id{'}'}</code> instead of <code class="bg-muted px-1 rounded">HTTP GET /users/123</code>).
+              Pass <code class="bg-muted px-1 rounded">routeResolver: $app->getRouteResolver()</code> to
+              <code class="bg-muted px-1 rounded">LogtideMiddleware</code> so spans are named after the route
+              (e.g., <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code> instead of <code class="bg-muted px-1 rounded">GET</code>).
+              Add Slim's error middleware last so it wraps the tracing middleware.
           </CardContent>
       </Card>
 

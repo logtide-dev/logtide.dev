@@ -38,7 +38,7 @@ The LogTide JavaScript SDK (`@logtide/core`) provides structured logging with DS
 ## Why use the LogTide JavaScript SDK?
 
 - **DSN-based config**: Single connection string for all settings
-- **Distributed tracing**: W3C Trace Context propagation across services
+- **Distributed tracing**: W3C Trace Context propagation across services, with OpenTelemetry export through `@logtide/opentelemetry`
 - **Breadcrumbs**: Trail of events leading up to errors
 - **Scopes**: Per-request context isolation
 - **Console interception**: Record `console.*` calls as breadcrumbs attached to later logs
@@ -56,7 +56,7 @@ The LogTide JavaScript SDK (`@logtide/core`) provides structured logging with DS
 npm install @logtide/core
 ```
 
-For framework-specific integration, install the corresponding package instead:
+This guide covers release 0.14.0. For framework-specific integration, install the corresponding package instead:
 
 ```bash
 npm install @logtide/express    # Express.js
@@ -190,6 +190,33 @@ fastify.get('/users/:id', async (request) => {
 ```
 
 See the [Fastify integration guide](/integrations/fastify/) for full details.
+
+## Tracing
+
+Install the preset next to the OpenTelemetry API and call `configureTracing` before the instrumented modules are imported:
+
+```bash
+npm install @logtide/opentelemetry @opentelemetry/api @opentelemetry/instrumentation-http @opentelemetry/instrumentation-express
+```
+
+```typescript
+import { configureTracing } from '@logtide/opentelemetry';
+import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
+import { ExpressInstrumentation } from '@opentelemetry/instrumentation-express';
+
+const provider = configureTracing({
+  dsn: process.env.LOGTIDE_DSN,
+  service: 'api-server',
+  environment: process.env.NODE_ENV,
+  tracesSampleRate: 0.25, // omit to keep every trace
+  instrumentations: [new HttpInstrumentation(), new ExpressInstrumentation()],
+});
+
+// on shutdown
+await provider.shutdown();
+```
+
+The framework middleware names server spans `{METHOD} {route template}` (for example `GET /api/users/:id`) and continues an inbound `traceparent`. The final HTTP status decides whether a span is an error: 5xx is, 4xx (including thrown errors) and client aborts are not. The sample rate is applied once per trace by trace id. If the project in LogTide also has a rate, the share kept is roughly the lower of the two, not their product. See the [JavaScript SDK reference](/docs/sdks/nodejs/#tracing) for manual spans, sampling and the upgrade notes for 0.14.0.
 
 ## Error Capture
 

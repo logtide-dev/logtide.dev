@@ -29,6 +29,8 @@ faqs:
     answer: "Yes. Inside form action handlers you can call hub.captureError to capture exceptions and hub.addBreadcrumb to record form submission events. These are sent to LogTide with the action context so you can trace which form and route triggered the error."
   - question: "Does LogTide instrument outgoing fetch calls in SvelteKit load functions?"
     answer: "Yes. Export logtideHandleFetch from src/hooks.server.ts to automatically add traceparent headers to outgoing fetch requests made inside server load functions, enabling distributed trace propagation to downstream services."
+  - question: "Does LogTide create request traces in SvelteKit?"
+    answer: "Yes. logtideHandle starts one server span per request, named after the SvelteKit route id (for example GET /blog/[slug]), and exports it. Set tracesSampleRate in its options to sample traces. A 5xx response marks the span as an error, a 4xx does not."
 ---
 
 LogTide's SvelteKit SDK integrates through SvelteKit's hooks system: `handle`, `handleError`, and `handleFetch`, with support for both server-side and client-side error capture.
@@ -86,6 +88,30 @@ initLogtide({
 
 export const handleError = logtideHandleError();
 ```
+
+## Tracing
+
+`logtideHandle` starts one server span per request and exports it, so no extra package is needed (`@logtide/sveltekit` 0.14.0 or later). The span is named after the route id, for example `GET /blog/[slug]`, and a valid inbound `traceparent` becomes its parent. The response carries a `traceparent` header with the real sampled flag.
+
+The final HTTP status decides whether the span is an error: 5xx is, 4xx (including the response of `error(404, ...)`) is not. An unexpected error that reaches `logtideHandleError` is recorded on the span as an `exception` event.
+
+```typescript
+// src/hooks.server.ts
+import { env } from '$env/dynamic/private';
+import { logtideHandle, logtideHandleError, logtideHandleFetch } from '@logtide/sveltekit/server';
+
+export const handle = logtideHandle({
+  dsn: env.LOGTIDE_DSN,
+  service: 'sveltekit-app',
+  tracesSampleRate: 0.25, // omit to keep every trace
+});
+export const handleError = logtideHandleError();
+export const handleFetch = logtideHandleFetch();
+```
+
+`tracesSampleRate` is the share of new traces to keep. The decision is made once per trace, from the trace id, so a kept trace is complete. The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two rates, not their product. Counts and error rates in LogTide stay estimates of what the app handled. See [Trace Sampling](/docs/trace-sampling/).
+
+See the [SvelteKit SDK Reference](/docs/sdks/sveltekit/#tracing) for manual spans, upgrading and known limits.
 
 ## Composing with Other Hooks
 

@@ -29,6 +29,10 @@ faqs:
     answer: "Import useLogtide from #imports inside your Vue component, then call methods like captureLog, captureError, and addBreadcrumb on the returned composable. This works in both client-side and universal rendering contexts."
   - question: "Can I override the LogTide DSN at deploy time without rebuilding my Nuxt app?"
     answer: "Yes. The module injects configuration through Nuxt runtime config, so you can override the DSN at deploy time with the NUXT_LOGTIDE_DSN (server) and NUXT_PUBLIC_LOGTIDE_DSN (client) environment variables without triggering a new build. A dsn (or apiUrl) must be set in nuxt.config.ts at build time, otherwise the module skips initialization."
+  - question: "Why did @logtide/nuxt not work in older versions?"
+    answer: "Versions 0.8.0 to 0.13.0 were published without their runtime files, so the module could not load its server and client plugins. Version 0.14.0 is the first one that works. Update to 0.14.0 or later and rebuild."
+  - question: "Does the Nuxt module create request traces?"
+    answer: "Yes. Since 0.14.0 the Nitro plugin starts one server span per request, named like GET /api/users/:id after the matched route, and exports it to LogTide. Set tracesSampleRate in the logtide config to sample traces."
 ---
 
 LogTide's Nuxt module provides zero-config structured logging for Nuxt applications with automatic server and client initialization, runtime config injection, and Vue composables.
@@ -41,6 +45,8 @@ LogTide's Nuxt module provides zero-config structured logging for Nuxt applicati
 - **Composable API**: `useLogtide()` composable for Vue components
 - **Error capture**: Automatic on server and client
 
+> Use `@logtide/nuxt` 0.14.0 or later. Versions 0.8.0 to 0.13.0 were published without their runtime files, so the module did not work.
+
 ## Prerequisites
 
 - Nuxt 3.x
@@ -50,8 +56,10 @@ LogTide's Nuxt module provides zero-config structured logging for Nuxt applicati
 ## Installation
 
 ```bash
-npm install @logtide/nuxt
+npm install @logtide/nuxt@^0.14.0
 ```
+
+Peer dependencies: `nuxt` and `@nuxt/kit` (`>=3.0.0`), `h3` (`^1.8.0`) and `nitropack` (`^2.0.0`). A Nuxt 3 project already has them.
 
 ## Quick Start
 
@@ -94,6 +102,28 @@ export default defineNuxtConfig({
 ```
 
 The same configuration is applied to both the server (Nitro) and the client (Vue). There is no separate client/server toggle.
+
+## Tracing
+
+The Nitro plugin of the module starts one server span per request and exports it, so no extra package is needed. The span is named `{METHOD} {route template}`, for example `GET /api/users/:id`, and a valid inbound `traceparent` becomes its parent. Page renders and other catch-all routes have no route template, so their spans are named after the method only.
+
+The final HTTP status decides whether the span is an error: 5xx is, 4xx (including a `createError({ statusCode: 404 })` you throw on purpose) is not, and a client that goes away before the response ends is not either. Errors are recorded on the span as an `exception` event.
+
+```typescript
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@logtide/nuxt'],
+  logtide: {
+    dsn: process.env.LOGTIDE_DSN,
+    service: 'nuxt-app',
+    tracesSampleRate: 0.25, // omit to keep every trace
+  },
+});
+```
+
+`tracesSampleRate` is the share of new traces to keep. The decision is made once per trace, from the trace id, so a kept trace is complete. The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two rates, not their product. Counts and error rates in LogTide stay estimates of what the app handled. See [Trace Sampling](/docs/trace-sampling/).
+
+See the [Nuxt SDK Reference](/docs/sdks/nuxt-sdk/#tracing) for manual spans, upgrading and known limits.
 
 ## Server-Side Usage
 

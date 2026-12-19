@@ -8,6 +8,7 @@ const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Quick Start", slug: "quick-start", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Source Maps (CLI)", slug: "source-maps", depth: 2 },
   { text: "Core Web Vitals", slug: "web-vitals", depth: 2 },
   { text: "Session Tracking", slug: "session-tracking", depth: 2 },
@@ -41,13 +42,29 @@ const headings = [
       breadcrumbs, offline buffering, and session tracking.
   </p>
 
+  <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 mb-8">
+      <p class="text-sm text-muted-foreground">
+          Use <code class="bg-muted px-1 rounded">@logtide/nuxt</code> 0.14.0 or later. Versions 0.8.0 to 0.13.0 were published
+          without their runtime files, so the module did not work. See <a href="#tracing" class="text-primary-readable hover:underline">Upgrading to 0.14.0</a>.
+      </p>
+  </div>
+
   <h2 id="installation" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
       Installation
   </h2>
 
   <div class="mb-8">
-      <Code lang="bash" theme="one-dark-pro" code={`npm install @logtide/nuxt`} />
+      <Code lang="bash" theme="one-dark-pro" code={`npm install @logtide/nuxt@^0.14.0`} />
   </div>
+
+  <p class="text-sm text-muted-foreground mb-8">
+      The package has these peer dependencies, all of which a Nuxt 3 project already provides:
+      <code class="bg-muted px-1 rounded">nuxt</code> <code class="bg-muted px-1 rounded">&gt;=3.0.0</code>,
+      <code class="bg-muted px-1 rounded">@nuxt/kit</code> <code class="bg-muted px-1 rounded">&gt;=3.0.0</code>,
+      <code class="bg-muted px-1 rounded">h3</code> <code class="bg-muted px-1 rounded">^1.8.0</code> and
+      <code class="bg-muted px-1 rounded">nitropack</code> <code class="bg-muted px-1 rounded">^2.0.0</code>.
+      If your package manager does not install peers automatically, add them yourself.
+  </p>
 
   <h2 id="quick-start" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
       Quick Start
@@ -73,6 +90,144 @@ export default defineNuxtConfig({
   },
 });`}
       />
+  </div>
+
+  <h2 id="tracing" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+      Tracing
+  </h2>
+
+  <p class="text-sm text-muted-foreground mb-4">
+      The module starts one server span per request in a Nitro plugin and exports it to LogTide, so requests show up in the
+      trace explorer linked to the logs written during them. No extra package is needed.
+  </p>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Preset</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Tracing is on as soon as the module is configured. The only option is
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code>.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@logtide/nuxt'],
+
+  logtide: {
+    dsn: process.env.LOGTIDE_DSN,
+    service: 'nuxt-app',
+    environment: process.env.NODE_ENV,
+    release: '1.0.0',
+    tracesSampleRate: 0.25, // omit to keep every trace
+  },
+});`}
+      />
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Server spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          The Nitro plugin hooks <code class="bg-muted px-1 rounded">request</code>,
+          <code class="bg-muted px-1 rounded">afterResponse</code> and <code class="bg-muted px-1 rounded">error</code>.
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>
+              The span is named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route&#125;</code>, for example
+              <code class="bg-muted px-1 rounded">GET /api/users/:id</code>. The route is the template Nitro matched, not the raw
+              path, and it is also set as <code class="bg-muted px-1 rounded">http.route</code>. The raw path stays in
+              <code class="bg-muted px-1 rounded">http.target</code> and the query string in
+              <code class="bg-muted px-1 rounded">http.query_string</code>.
+          </li>
+          <li>
+              A valid inbound <code class="bg-muted px-1 rounded">traceparent</code> header (and
+              <code class="bg-muted px-1 rounded">tracestate</code>) becomes the parent, so the trace continues across services.
+              An invalid or all-zero header is ignored and a new trace starts.
+          </li>
+          <li>
+              An error seen by Nitro's <code class="bg-muted px-1 rounded">error</code> hook is recorded as an
+              <code class="bg-muted px-1 rounded">exception</code> event with type, message and stack trace, and is also captured as a log.
+              The final HTTP status decides whether the span is an error: 5xx is, a 4xx is not, including a
+              <code class="bg-muted px-1 rounded">createError(&#123; statusCode: 404 &#125;)</code> that you throw on purpose.
+          </li>
+          <li>
+              A client that goes away before the response finishes ends the span with
+              <code class="bg-muted px-1 rounded">http.request.aborted</code>. It is not an error. The real status is used when headers
+              were already sent, and 499 when no response had started.
+          </li>
+      </ul>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Manual spans</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          Use <code class="bg-muted px-1 rounded">withSpan</code> from <code class="bg-muted px-1 rounded">@logtide/core</code> with the
+          request scope, which the plugin stores on <code class="bg-muted px-1 rounded">event.context.__logtide</code>. The span is a child of
+          the request span, logs written inside it carry its id, and a thrown or rejected error is recorded on it and rethrown.
+      </p>
+      <Code
+          lang="typescript"
+          theme="one-dark-pro"
+          code={`// server/api/orders/[id].get.ts
+import { withSpan } from '@logtide/core';
+
+export default defineEventHandler(async (event) => {
+  const id = getRouterParam(event, 'id');
+  const { scope } = event.context.__logtide;
+
+  return withSpan('load-order', scope, () => loadOrder(id), {
+    attributes: { 'order.id': id },
+  });
+});`}
+      />
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Sampling</h3>
+      <p class="text-sm text-muted-foreground mb-3">
+          <code class="bg-muted px-1 rounded">tracesSampleRate</code> is the share of new traces to keep, from 0 to 1. Leave it unset to
+          keep every trace. Nuxt fills unset module options with empty strings, and the SDK ignores empty values, so an unset rate
+          does not mean 0.
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground mb-3 ml-2">
+          <li>The decision is made once per trace, at the root, from the trace id, so a kept trace is complete and a dropped one has no spans at all.</li>
+          <li>A request with an inbound <code class="bg-muted px-1 rounded">traceparent</code> follows the parent. A flag of <code class="bg-muted px-1 rounded">00</code> means no spans are exported, while logs still flow.</li>
+          <li>Kept root spans carry <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code> when the rate is between 0 and 1. LogTide uses it to weight counts, so counts and error rates stay estimates of what the app handled, not of what was stored.</li>
+          <li>Errors get no special treatment: an error trace is dropped like any other.</li>
+      </ul>
+      <p class="text-sm text-muted-foreground">
+          The SDK samples first, and a project can also have its own rate on the server. Both rates are thresholds on the same
+          randomness, the last 14 hex digits of the trace id, so the share of traces kept ends up close to the lower of the two
+          rates, not their product. Only the project rate decides whether a span is stored, while the SDK threshold is used to
+          weight counts. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>
+          for the details and which numbers are estimated.
+      </p>
+  </div>
+
+  <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-3">Upgrading to 0.14.0</h3>
+      <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 mb-3">
+          <p class="text-sm text-muted-foreground">
+              Versions 0.8.0 to 0.13.0 of <code class="bg-muted px-1 rounded">@logtide/nuxt</code> were published without their runtime
+              files, so the module could not work. 0.14.0 is the first version that does. Update to 0.14.0 or later and rebuild.
+          </p>
+      </div>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li><code class="bg-muted px-1 rounded">h3</code> (<code class="bg-muted px-1 rounded">^1.8.0</code>) and <code class="bg-muted px-1 rounded">nitropack</code> (<code class="bg-muted px-1 rounded">^2.0.0</code>) are now peer dependencies, next to <code class="bg-muted px-1 rounded">nuxt</code> and <code class="bg-muted px-1 rounded">@nuxt/kit</code> (both <code class="bg-muted px-1 rounded">&gt;=3.0.0</code>). A Nuxt 3 project already has all four.</li>
+          <li>The client plugin now runs on the client only, <code class="bg-muted px-1 rounded">batchSize</code> and <code class="bg-muted px-1 rounded">flushInterval</code> reach the runtime, and an unset <code class="bg-muted px-1 rounded">tracesSampleRate</code> is no longer read as 0.</li>
+          <li>Span names are <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, and just <code class="bg-muted px-1 rounded">&#123;METHOD&#125;</code> when no route matched. The raw path is no longer in the name. Dashboards or alerts that matched the old names need the new ones.</li>
+          <li>The sample rate is applied once per trace, by trace id, instead of per span. The final HTTP status decides the error status, and a client abort is not an error.</li>
+          <li>Span export is strict OTLP/JSON, and the HTTP server span has kind <code class="bg-muted px-1 rounded">server</code>.</li>
+      </ul>
+  </div>
+
+  <div class="mb-8">
+      <h3 class="text-lg font-semibold mb-3">Known limits</h3>
+      <ul class="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
+          <li>Page renders and other catch-all routes (<code class="bg-muted px-1 rounded">/**</code>) say nothing about which route was hit, so their spans are named after the method only, with the raw path in <code class="bg-muted px-1 rounded">http.target</code>. API routes under <code class="bg-muted px-1 rounded">server/api</code> get their template.</li>
+          <li>The module does nothing when neither <code class="bg-muted px-1 rounded">dsn</code> nor <code class="bg-muted px-1 rounded">apiUrl</code> is set in <code class="bg-muted px-1 rounded">nuxt.config.ts</code> at build time.</li>
+          <li>Only the incoming request is traced. Outgoing <code class="bg-muted px-1 rounded">$fetch</code> calls get no client span and no <code class="bg-muted px-1 rounded">traceparent</code> header.</li>
+      </ul>
   </div>
 
   <h2 id="source-maps" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">

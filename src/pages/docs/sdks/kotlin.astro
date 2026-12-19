@@ -15,6 +15,7 @@ const headings = [
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Logging Methods", slug: "logging", depth: 2 },
   { text: "Middleware Integration", slug: "middleware", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Query API", slug: "query-api", depth: 2 },
   { text: "Live Streaming (SSE)", slug: "live-streaming", depth: 2 },
   { text: "Metrics", slug: "metrics", depth: 2 },
@@ -67,8 +68,10 @@ const headings = [
   </h2>
 
   <p class="text-sm text-muted-foreground mb-6">
-      The SDK is split into separate modules. Add <code class="bg-muted px-1 rounded">logtide-core</code> plus
-      the module for your framework.
+      The SDK is split into separate modules, all published under the group
+      <code class="bg-muted px-1 rounded">io.github.logtide-dev</code> at version
+      <code class="bg-muted px-1 rounded">0.10.0</code>. Add <code class="bg-muted px-1 rounded">logtide-core</code> plus
+      the module for your framework. It targets JVM 17 or higher.
   </p>
 
   <div class="mb-8 space-y-8">
@@ -82,7 +85,7 @@ const headings = [
                       lang="kotlin"
                       theme="one-dark-pro"
                       code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.9.8")
+  implementation("io.github.logtide-dev:logtide-core:0.10.0")
 }`}
                   />
               </div>
@@ -92,7 +95,7 @@ const headings = [
                       lang="groovy"
                       theme="one-dark-pro"
                       code={`dependencies {
-  implementation 'io.github.logtide-dev:logtide-core:0.9.8'
+  implementation 'io.github.logtide-dev:logtide-core:0.10.0'
 }`}
                   />
               </div>
@@ -104,7 +107,7 @@ const headings = [
                       code={`<dependency>
   <groupId>io.github.logtide-dev</groupId>
   <artifactId>logtide-core</artifactId>
-  <version>0.9.8</version>
+  <version>0.10.0</version>
 </dependency>`}
                   />
               </div>
@@ -118,8 +121,8 @@ const headings = [
               lang="kotlin"
               theme="one-dark-pro"
               code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.9.8")
-  implementation("io.github.logtide-dev:logtide-ktor:0.9.8")
+  implementation("io.github.logtide-dev:logtide-core:0.10.0")
+  implementation("io.github.logtide-dev:logtide-ktor:0.10.0")
 }`}
           />
       </div>
@@ -131,8 +134,8 @@ const headings = [
               lang="kotlin"
               theme="one-dark-pro"
               code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.9.8")
-  implementation("io.github.logtide-dev:logtide-spring:0.9.8")
+  implementation("io.github.logtide-dev:logtide-core:0.10.0")
+  implementation("io.github.logtide-dev:logtide-spring:0.10.0")
 }`}
           />
       </div>
@@ -144,8 +147,21 @@ const headings = [
               lang="kotlin"
               theme="one-dark-pro"
               code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.9.8")
-  implementation("io.github.logtide-dev:logtide-jakarta:0.9.8")
+  implementation("io.github.logtide-dev:logtide-core:0.10.0")
+  implementation("io.github.logtide-dev:logtide-jakarta:0.10.0")
+}`}
+          />
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-1 scroll-mt-24">OpenTelemetry Tracing</h3>
+          <p class="text-sm text-muted-foreground mb-3">Add alongside core to export spans to LogTide. See <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a>. It brings in the OpenTelemetry SDK and the OTLP exporter.</p>
+          <Code
+              lang="kotlin"
+              theme="one-dark-pro"
+              code={`dependencies {
+  implementation("io.github.logtide-dev:logtide-core:0.10.0")
+  implementation("io.github.logtide-dev:logtide-otel:0.10.0")
 }`}
           />
       </div>
@@ -207,6 +223,10 @@ runBlocking {
                   <li>✅ Query API for searching and filtering logs</li>
                   <li>✅ Live tail with Server-Sent Events (SSE)</li>
                   <li>✅ Trace ID context for distributed tracing</li>
+                  <li>
+                      ✅ OpenTelemetry tracing preset with server and client
+                      spans, log correlation, and sampling
+                  </li>
                   <li>✅ Global metadata added to all logs</li>
                   <li>✅ Structured error serialization</li>
                   <li>✅ Internal metrics (logs sent, errors, latency)</li>
@@ -467,6 +487,257 @@ val filter = LogTideFilter(
 // Add to servlet context
 servletContext.addFilter("logTide", filter)`}
           />
+      </div>
+  </div>
+
+  <h2
+      id="tracing"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Tracing
+  </h2>
+
+  <p class="text-sm text-muted-foreground mb-6">
+      The <code class="bg-muted px-1 rounded">logtide-otel</code> module configures the official
+      OpenTelemetry SDK to export spans to LogTide at
+      <code class="bg-muted px-1 rounded">/v1/otlp/traces</code>, and makes every log written inside a
+      span carry that span's <code class="bg-muted px-1 rounded">trace_id</code> and
+      <code class="bg-muted px-1 rounded">span_id</code>. Once it is configured, the Spring Boot, Ktor
+      and Jakarta integrations open a server span for each request. See
+      <a href="/docs/opentelemetry/" class="text-primary-readable hover:underline">OpenTelemetry</a> for the
+      server side.
+  </p>
+
+  <div class="mb-8 space-y-8">
+      <div>
+          <h3 id="otel-preset" class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Preset</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              Call <code class="bg-muted px-1 rounded">LogTideOpenTelemetry.createSdk</code> once at
+              startup, before you create the client, the Ktor plugin or the Spring interceptor. Pass either
+              a DSN or <code class="bg-muted px-1 rounded">apiUrl</code> plus
+              <code class="bg-muted px-1 rounded">apiKey</code>.
+          </p>
+          <Code
+              lang="kotlin"
+              theme="one-dark-pro"
+              code={`import dev.logtide.sdk.LogTideClient
+import dev.logtide.sdk.models.LogTideClientOptions
+import dev.logtide.sdk.otel.LogTideOpenTelemetry
+import kotlinx.coroutines.runBlocking
+
+fun main() {
+  val sdk = LogTideOpenTelemetry.createSdk(
+      dsn = "https://lp_your_api_key_here@logs.example.com", // or apiUrl = ..., apiKey = ...
+      service = "checkout",         // service.name
+      environment = "production",   // deployment.environment
+      release = "1.4.2",            // service.version
+      tracesSampleRate = 0.25       // applies to root spans only
+  )
+
+  val client = LogTideClient(
+      LogTideClientOptions(
+          apiUrl = "https://logs.example.com",
+          apiKey = "lp_your_api_key_here"
+      )
+  )
+
+  val tracer = sdk.getTracer("checkout")
+  val span = tracer.spanBuilder("charge-card").startSpan()
+  span.makeCurrent().use {
+      // carries this span's trace_id and span_id
+      client.info("checkout", "Charging card")
+  }
+  span.end()
+
+  // on shutdown
+  runBlocking { client.close() }
+  sdk.close()
+}`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              <code class="bg-muted px-1 rounded">createSdk</code> registers the global OpenTelemetry instance
+              with the W3C trace context and baggage propagators, so instrumentation libraries pick it up.
+              It throws <code class="bg-muted px-1 rounded">IllegalStateException</code> when a global instance
+              is already set. Pass <code class="bg-muted px-1 rounded">registerGlobal = false</code> to skip
+              the registration. The tracer provider uses the instrumentation scope
+              <code class="bg-muted px-1 rounded">logtide-kotlin</code>.
+          </p>
+          <p class="text-sm text-muted-foreground mt-3">
+              <code class="bg-muted px-1 rounded">LogTideOpenTelemetry.create(...)</code> takes the same
+              parameters (without <code class="bg-muted px-1 rounded">registerGlobal</code>) and returns a bare
+              <code class="bg-muted px-1 rounded">SdkTracerProvider</code>, registering nothing global. If you
+              build the provider yourself, pass it to <code class="bg-muted px-1 rounded">LogTideOpenTelemetry.install(provider)</code>
+              and use <code class="bg-muted px-1 rounded">LogTideSampler.create(rate)</code> as its sampler.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="server-spans" class="text-lg font-semibold mb-3 scroll-mt-24">Server Spans from the Integrations</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              With the preset configured, the Spring Boot <code class="bg-muted px-1 rounded">LogTideInterceptor</code>,
+              the Ktor <code class="bg-muted px-1 rounded">LogTidePlugin</code> and the Jakarta
+              <code class="bg-muted px-1 rounded">LogTideFilter</code> do this for each request, unless a span is
+              already active (for example from the OpenTelemetry Java agent):
+          </p>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground mb-3">
+              <li>Open a <code class="bg-muted px-1 rounded">SERVER</code> span named <code class="bg-muted px-1 rounded">&#123;METHOD&#125; &#123;route template&#125;</code>, for example <code class="bg-muted px-1 rounded">GET /users/&#123;id&#125;</code>, never the raw path. When no route is known the name is just the method.</li>
+              <li>Use the inbound <code class="bg-muted px-1 rounded">traceparent</code> and <code class="bg-muted px-1 rounded">tracestate</code> headers as the parent.</li>
+              <li>Set <code class="bg-muted px-1 rounded">http.method</code>, <code class="bg-muted px-1 rounded">http.target</code>, <code class="bg-muted px-1 rounded">http.route</code> and <code class="bg-muted px-1 rounded">http.status_code</code>.</li>
+              <li>Record exceptions on the span as an <code class="bg-muted px-1 rounded">exception</code> event. The final HTTP status then decides whether the span is an error (see below).</li>
+              <li>Put the span's trace and span ids on the request logs.</li>
+          </ul>
+          <p class="text-sm text-muted-foreground mb-3">
+              In Spring the route is the matched handler pattern, in Ktor the matched route
+              (<code class="bg-muted px-1 rounded">/api/users/&#123;id&#125;</code>). The Jakarta filter names the
+              span <code class="bg-muted px-1 rounded">&#123;METHOD&#125;</code>, plus the Spring handler pattern when
+              Spring MVC matched one. An async request (a <code class="bg-muted px-1 rounded">Callable</code>,
+              a <code class="bg-muted px-1 rounded">DeferredResult</code>, a suspend controller, a Jakarta
+              <code class="bg-muted px-1 rounded">startAsync</code>) is one span, ended when the async work completes, so its duration covers the async part. In
+              Ktor the span ends after the response has been sent.
+          </p>
+          <p class="text-sm text-muted-foreground mb-3">
+              The final HTTP status decides whether a server span is an error. A 5xx is an error. Below 500
+              the exception stays on the span as an event, but the span is not an error, so a
+              <code class="bg-muted px-1 rounded">404</code> thrown as a <code class="bg-muted px-1 rounded">ResponseStatusException</code> or an exception annotated with
+              <code class="bg-muted px-1 rounded">@ResponseStatus</code> counts as the 4xx it maps to. An exception that escapes with no mapped
+              status is recorded as a 500 and is an error. A client that goes away
+              (<code class="bg-muted px-1 rounded">ClientAbortException</code>, <code class="bg-muted px-1 rounded">AsyncRequestNotUsableException</code>, a cancelled
+              coroutine) is recorded but is never an error and gets no status. In Ktor the status is the one
+              actually sent, so StatusPages and the engine's own 400 and 404 answers decide it.
+          </p>
+          <Code
+              lang="kotlin"
+              theme="one-dark-pro"
+              code={`import dev.logtide.sdk.ktor.LogTidePlugin
+import dev.logtide.sdk.otel.LogTideOpenTelemetry
+import io.ktor.server.application.*
+
+fun Application.module() {
+  // Configure the preset first, then install the plugin
+  LogTideOpenTelemetry.createSdk(
+      dsn = "https://lp_your_api_key_here@logs.example.com",
+      service = "ktor-app"
+  )
+
+  install(LogTidePlugin) {
+      serviceName = "ktor-app"
+      logtideClientOptions("http://localhost:8080", "lp_your_api_key_here")
+  }
+}`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              Without the preset these integrations read the inbound
+              <code class="bg-muted px-1 rounded">traceparent</code> header (then the legacy
+              <code class="bg-muted px-1 rounded">X-Trace-ID</code>) and tag the logs with its trace id. No spans
+              are created.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="outgoing-calls" class="text-lg font-semibold mb-3 scroll-mt-24">Outgoing Calls</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">TraceparentInterceptor</code> propagates the trace on OkHttp
+              calls. With the preset it opens a <code class="bg-muted px-1 rounded">CLIENT</code> span per call
+              and sends that span's <code class="bg-muted px-1 rounded">traceparent</code> (with its real sampled
+              flag) and <code class="bg-muted px-1 rounded">tracestate</code>. A request that already has a
+              <code class="bg-muted px-1 rounded">traceparent</code> header is left alone.
+          </p>
+          <Code
+              lang="kotlin"
+              theme="one-dark-pro"
+              code={`import dev.logtide.sdk.TraceparentInterceptor
+import okhttp3.OkHttpClient
+
+val httpClient = OkHttpClient.Builder()
+  .addInterceptor(TraceparentInterceptor())
+  .build()`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              For other HTTP clients, use the matching OpenTelemetry instrumentation library.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="manual-spans" class="text-lg font-semibold mb-3 scroll-mt-24">Manual Spans</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              Create spans with the standard OpenTelemetry API. A span made while a request span is current
+              becomes its child, and logs written inside it carry its ids.
+          </p>
+          <Code
+              lang="kotlin"
+              theme="one-dark-pro"
+              code={`val tracer = sdk.getTracer("checkout")
+val span = tracer.spanBuilder("charge-card").startSpan()
+try {
+  span.makeCurrent().use {
+      client.info("checkout", "Charging card")
+      chargeCard()
+  }
+} catch (e: Exception) {
+  span.recordException(e)
+  throw e
+} finally {
+  span.end()
+}`}
+          />
+      </div>
+
+      <div>
+          <h3 id="sampling" class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">tracesSampleRate</code> is a number from 0.0 to 1.0 (default
+              1.0). It is decided once per trace, on root spans only, from the trace id, so a kept trace is
+              complete. Children and requests that arrive with a <code class="bg-muted px-1 rounded">traceparent</code>
+              follow the parent: flag <code class="bg-muted px-1 rounded">00</code> means the spans are not
+              exported, although the logs still are. A rate of 0.0 drops every new trace.
+          </p>
+          <p class="text-sm text-muted-foreground mb-3">
+              A kept root with a rate below 1.0 carries <code class="bg-muted px-1 rounded">tracestate: ot=th:&lt;threshold&gt;</code>,
+              which is passed on to downstream services. LogTide uses it to scale counts, so span counts,
+              error rates and rates stay estimates of what the application handled, marked with a
+              <code class="bg-muted px-1 rounded">~</code>. The project can also keep only a share of traces on
+              the server. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>
+              for details, and note that errors are not kept specially.
+          </p>
+          <p class="text-sm text-muted-foreground mb-3">
+              The SDK samples first. Then the project's sampling rate in LogTide decides again, per trace, from
+              the same trace id (its last 56 bits), so both rates are thresholds on the same value and the share
+              of traces kept is roughly the lower of the two, not their product. For example, an SDK rate of 0.5
+              with a project rate of 0.2 keeps about 20% of traces. The project rate alone decides whether a
+              span is stored; the <code class="bg-muted px-1 rounded">ot=th</code> value only sets the weight used to scale counts. Counts
+              and error rates in LogTide stay estimates of what was sent.
+          </p>
+          <p class="text-sm text-muted-foreground">
+              This is separate from <code class="bg-muted px-1 rounded">LogTideClientOptions.sampleRate</code>,
+              which samples log entries, not spans.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="upgrading" class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading to 0.10.0</h3>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+              <li><code class="bg-muted px-1 rounded">create</code> now samples with <code class="bg-muted px-1 rounded">LogTideSampler</code> instead of the ratio sampler. The set of traces kept for a given rate can differ from 0.9.x.</li>
+              <li>With the preset configured, the web integrations no longer generate their own trace id. Request logs carry the trace and span id of the server span, and the legacy <code class="bg-muted px-1 rounded">X-Trace-ID</code> header is only read without the preset.</li>
+              <li><code class="bg-muted px-1 rounded">TraceparentInterceptor</code> now sends the real sampled flag (it always sent <code class="bg-muted px-1 rounded">01</code>) and forwards <code class="bg-muted px-1 rounded">tracestate</code>.</li>
+              <li>The Spring interceptor and the Jakarta filter skip error dispatches (<code class="bg-muted px-1 rounded">/error</code>). Before, they logged a second, unrelated request.</li>
+              <li>In Ktor, the call pipeline interceptor is always installed. <code class="bg-muted px-1 rounded">useDefaultInterceptor = false</code> still disables scope and trace id propagation.</li>
+              <li>Async requests are handled as one request, with a single span and a single "Request started" log. The span is no longer current on the thread that started the request, so the next request on that pooled thread gets its own trace.</li>
+              <li>The final HTTP status decides whether a server span is an error. Before, an exception made the span an error whatever the response status. 4xx responses and client aborts are no longer errors.</li>
+              <li>In Ktor the span now ends after the response is sent, so StatusPages and the engine's own error answers decide the status, and the duration covers them.</li>
+          </ul>
+      </div>
+
+      <div>
+          <h3 id="tracing-limits" class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
+          <ul class="list-disc list-inside space-y-2 ml-2 text-sm text-muted-foreground">
+              <li>Server spans come from the servlet and Ktor integrations. There is no WebFlux integration, so reactive Spring applications need the OpenTelemetry Java agent or their own instrumentation.</li>
+              <li>Health check paths and <code class="bg-muted px-1 rounded">skipPaths</code> get no span. With <code class="bg-muted px-1 rounded">skipHealthCheck</code> on (the default) that is <code class="bg-muted px-1 rounded">/health</code> and, in Spring and Jakarta, <code class="bg-muted px-1 rounded">/actuator/health</code>.</li>
+              <li>Code that Spring runs on its own executor, such as the body of a <code class="bg-muted px-1 rounded">Callable</code> controller method, runs on another thread without the request's span, scope or trace id. Logs and spans created there are not linked to the request. LogTide has no helper for this. Wrap the work with OpenTelemetry's <code class="bg-muted px-1 rounded">Context.current().wrap(callable)</code> (or <code class="bg-muted px-1 rounded">Context.taskWrapping(executor)</code>) while the request span is still current, and logs written inside it pick up the span ids.</li>
+              <li>With Jakarta <code class="bg-muted px-1 rounded">startAsync</code>, map <code class="bg-muted px-1 rounded">LogTideFilter</code> for <code class="bg-muted px-1 rounded">DispatcherType.ASYNC</code> too if logs written during the async dispatch should carry the trace.</li>
+              <li>Outgoing client spans exist only for OkHttp through <code class="bg-muted px-1 rounded">TraceparentInterceptor</code>.</li>
+              <li>The hooks are process-wide. If you call <code class="bg-muted px-1 rounded">create</code>, <code class="bg-muted px-1 rounded">createSdk</code> or <code class="bg-muted px-1 rounded">install</code> more than once, the last provider wins.</li>
+              <li>If a span is already active when a request arrives, the integrations use it and open no span of their own.</li>
+          </ul>
       </div>
   </div>
 

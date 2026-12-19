@@ -15,6 +15,7 @@ const headings = [
   { text: "Using the Facade", slug: "facade", depth: 2 },
   { text: "Log Channel", slug: "log-channel", depth: 2 },
   { text: "Request Middleware", slug: "middleware", depth: 2 },
+  { text: "Tracing", slug: "tracing", depth: 2 },
   { text: "Breadcrumb Integrations", slug: "breadcrumbs", depth: 2 },
   { text: "Best Practices", slug: "best-practices", depth: 2 }
 ];
@@ -22,7 +23,7 @@ const headings = [
 
 <DocsLayout
   title="Laravel SDK"
-  description="LogTide integration for Laravel 10/11/12 with zero-config auto-discovery, middleware, log channel, and Facade."
+  description="LogTide integration for Laravel 10/11/12 with zero-config auto-discovery, request and queue tracing, OpenTelemetry preset, log channel, and Facade."
   headings={headings}
 >
   <div class="flex items-center justify-between mb-4">
@@ -65,6 +66,7 @@ const headings = [
   </h2>
 
   <div class="mb-8">
+      <p class="mb-3 text-muted-foreground">Requires PHP 8.1+ and Laravel 10, 11 or 12. Current version: 0.9.1, which needs <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code> (installed automatically).</p>
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide-laravel`} />
   </div>
 
@@ -131,6 +133,9 @@ LOGTIDE_SERVICE=my-laravel-app        # default: APP_NAME
 LOGTIDE_ENVIRONMENT=production         # default: APP_ENV
 LOGTIDE_RELEASE=1.2.3
 LOGTIDE_TRACES_SAMPLE_RATE=1.0
+LOGTIDE_TRACE_DB_QUERIES=true          # database queries as spans
+LOGTIDE_TRACE_QUEUE=true               # queue jobs as spans (separate from breadcrumbs.queue)
+LOGTIDE_TRACE_QUEUE_CONTEXT=true       # jobs continue the trace of the request that queued them
 LOGTIDE_DEBUG=false`}
       />
 
@@ -149,12 +154,21 @@ return [
 
     // Batching
     'batch_size' => (int) env('LOGTIDE_BATCH_SIZE', 100),
+    // ms; checked when data is added and between queue jobs, there is no background timer (0 = off)
     'flush_interval' => (int) env('LOGTIDE_FLUSH_INTERVAL', 5000),
     'max_buffer_size' => (int) env('LOGTIDE_MAX_BUFFER_SIZE', 10000),
     'max_retries' => (int) env('LOGTIDE_MAX_RETRIES', 3),
 
     // Tracing
     'traces_sample_rate' => (float) env('LOGTIDE_TRACES_SAMPLE_RATE', 1.0),
+    'tracing' => [
+        // every database query becomes a CLIENT span (query text only, never bindings)
+        'db_queries' => (bool) env('LOGTIDE_TRACE_DB_QUERIES', true),
+        // every queue job becomes a CONSUMER span, independent of breadcrumbs.queue
+        'queue' => (bool) env('LOGTIDE_TRACE_QUEUE', true),
+        // jobs continue the trace of the request that dispatched them
+        'queue_context' => (bool) env('LOGTIDE_TRACE_QUEUE_CONTEXT', true),
+    ],
 
     // Privacy
     'send_default_pii' => (bool) env('LOGTIDE_SEND_DEFAULT_PII', false),
@@ -216,7 +230,7 @@ Logtide::withScope(function () {
     Logtide::captureLog(LogLevel::INFO, 'Checkout started');
 });
 
-// Tracing
+// Tracing, see the Tracing section
 $span = Logtide::startSpan('process.order', ['kind' => \\LogTide\\Enum\\SpanKind::INTERNAL]);
 // ... do work ...
 if ($span !== null) {
@@ -281,17 +295,190 @@ return [
   <div class="mb-8">
       <ul class="list-none pl-0 space-y-2 text-muted-foreground mb-6">
           <li>&#x2022; Creates an isolated scope (tags and breadcrumbs don't leak between requests)</li>
-          <li>&#x2022; Extracts incoming <code class="bg-muted px-1 rounded">traceparent</code> header for distributed tracing</li>
-          <li>&#x2022; Starts a SERVER span with HTTP attributes (method, URL, user agent)</li>
+          <li>&#x2022; Uses the incoming <code class="bg-muted px-1 rounded">traceparent</code> header as the parent of the request span</li>
+          <li>&#x2022; Starts a SERVER span named after the route, with HTTP attributes (method, URL, path, user agent). See <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a></li>
           <li>&#x2022; Captures 5xx responses as error log events</li>
           <li>&#x2022; Catches and reports uncaught exceptions</li>
-          <li>&#x2022; Injects <code class="bg-muted px-1 rounded">traceparent</code> into the response for trace correlation</li>
+          <li>&#x2022; Adds a <code class="bg-muted px-1 rounded">traceparent</code> header to the response with the span's own id</li>
       </ul>
 
       <p class="text-muted-foreground mb-4">
           Paths listed in <code class="bg-muted px-1 rounded">config('logtide.skip_paths')</code> are skipped
           (default: <code class="bg-muted px-1 rounded">/health</code>, <code class="bg-muted px-1 rounded">/healthz</code>).
       </p>
+  </div>
+
+  <h2
+      id="tracing"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Tracing
+  </h2>
+
+  <p class="text-muted-foreground mb-4">
+      Requests, database queries and queue jobs are traced without setup. Spans are exported to LogTide
+      as OTLP, and the trace explorer shows them together with the logs of the same trace.
+  </p>
+
+  <div class="mb-8 space-y-6">
+      <div>
+          <h3 id="opentelemetry-preset" class="text-lg font-semibold mb-3 scroll-mt-24">OpenTelemetry Preset</h3>
+          <p class="text-muted-foreground mb-3">
+              If you use the OpenTelemetry SDK (or its auto-instrumentation packages), call
+              <code class="bg-muted px-1 rounded">\LogTide\configureOpenTelemetry()</code> once in a service provider.
+              The middleware then adds the route, status and exceptions to the active OpenTelemetry span
+              instead of starting its own. Install the optional packages first:
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`composer require open-telemetry/api open-telemetry/sdk open-telemetry/exporter-otlp guzzlehttp/guzzle`}
+          />
+          <Code
+              lang="php"
+              theme="one-dark-pro"
+              code={`<?php
+// app/Providers/AppServiceProvider.php
+
+namespace App\\Providers;
+
+use Illuminate\\Support\\ServiceProvider;
+use function LogTide\\configureOpenTelemetry;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        configureOpenTelemetry([
+            'dsn' => config('logtide.dsn'),
+            'service' => config('logtide.service'),      // required by the preset
+            'environment' => config('logtide.environment'),
+            'release' => config('logtide.release'),
+            'traces_sample_rate' => config('logtide.traces_sample_rate'),
+        ]);
+    }
+}`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              The package already initializes the SDK from <code class="bg-muted px-1 rounded">config/logtide.php</code>, so
+              there is no separate <code class="bg-muted px-1 rounded">init()</code> call. The preset registers the global
+              tracer provider and the W3C propagator and exports to <code class="bg-muted px-1 rounded">/v1/otlp/traces</code>.
+              Pass the same sample rate as in the config: with the preset on, the preset's sampler decides which traces are exported.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="tracing-requests" class="text-lg font-semibold mb-3 scroll-mt-24">Requests</h3>
+          <p class="text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">LogTide\Laravel\LogtideMiddleware</code> is pushed on the global middleware stack.
+              For each request it:
+          </p>
+          <ul class="list-none pl-0 space-y-2 text-muted-foreground mb-4">
+              <li>&#x2022; Starts a SERVER span named <code class="bg-muted px-1 rounded">{'{METHOD} {route uri}'}</code>, for example <code class="bg-muted px-1 rounded">GET /api/v1/users/{'{id}'}</code>. Group prefixes are included, the raw path never is. A request that matched no route is named just <code class="bg-muted px-1 rounded">GET</code>. The path stays in <code class="bg-muted px-1 rounded">http.target</code> and the template is in <code class="bg-muted px-1 rounded">http.route</code>.</li>
+              <li>&#x2022; Makes a valid incoming <code class="bg-muted px-1 rounded">traceparent</code> the parent of the span, keeps an incoming <code class="bg-muted px-1 rounded">tracestate</code>, and follows the sampled flag of the caller.</li>
+              <li>&#x2022; Records exceptions on the span and sets the status to error. The final HTTP status decides: a 5xx response is an error, and the exception Laravel rendered into the response is recorded too. A 4xx, also when it was thrown as an exception such as a 404, keeps its <code class="bg-muted px-1 rounded">exception</code> event but is not an error, and neither is a request the client aborted.</li>
+              <li>&#x2022; Adds a <code class="bg-muted px-1 rounded">traceparent</code> header to the response, with the span's id and its real sampled flag.</li>
+          </ul>
+          <p class="text-sm text-muted-foreground">
+              Logs written during the request carry the ids of the span, so they show up in the trace.
+              Paths in <code class="bg-muted px-1 rounded">skip_paths</code> are not traced.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="tracing-database" class="text-lg font-semibold mb-3 scroll-mt-24">Database Queries</h3>
+          <p class="text-muted-foreground">
+              With a sampled active span, every query becomes a CLIENT span with <code class="bg-muted px-1 rounded">db.system</code>
+              and <code class="bg-muted px-1 rounded">db.query.text</code>. The text has placeholders, bindings are never sent.
+              Turn it off with <code class="bg-muted px-1 rounded">tracing.db_queries</code> or
+              <code class="bg-muted px-1 rounded">LOGTIDE_TRACE_DB_QUERIES=false</code>.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="tracing-queue" class="text-lg font-semibold mb-3 scroll-mt-24">Queue Jobs</h3>
+          <p class="text-muted-foreground mb-3">
+              Each job is a CONSUMER span named <code class="bg-muted px-1 rounded">{'queue.process {job}'}</code> with
+              <code class="bg-muted px-1 rounded">messaging.system</code>, <code class="bg-muted px-1 rounded">messaging.destination.name</code>
+              and <code class="bg-muted px-1 rounded">messaging.message.id</code>, in its own trace, also in a long running worker.
+              When a job is dispatched while a span is active, the trace context travels in the job payload
+              (the <code class="bg-muted px-1 rounded">logtide</code> key) and the job continues the trace of the request that queued it.
+              Turn that off with <code class="bg-muted px-1 rounded">tracing.queue_context</code>. Job spans are controlled by <code class="bg-muted px-1 rounded">tracing.queue</code> (<code class="bg-muted px-1 rounded">LOGTIDE_TRACE_QUEUE</code>, default on) and do not depend on <code class="bg-muted px-1 rounded">breadcrumbs.queue</code>, which only controls the queue breadcrumbs. A failed attempt, retried or not, ends
+              its span with the exception.
+          </p>
+          <p class="text-sm text-muted-foreground">
+              The worker flushes buffered logs and spans once <code class="bg-muted px-1 rounded">flush_interval</code> has passed, between jobs
+              and when it stops, so a quiet worker does not keep data in memory. There is no background timer. In your own long running command, call <code class="bg-muted px-1 rounded">\LogTide\LogtideSdk::getCurrentHub()->flushIfDue()</code> in the loop when the hub is a <code class="bg-muted px-1 rounded">\LogTide\State\Hub</code> (the default).
+          </p>
+      </div>
+
+      <div>
+          <h3 id="tracing-manual" class="text-lg font-semibold mb-3 scroll-mt-24">Manual Spans</h3>
+          <Code
+              lang="php"
+              theme="one-dark-pro"
+              code={`<?php
+
+use LogTide\\Enum\\SpanKind;
+use LogTide\\Enum\\SpanStatus;
+use LogTide\\Laravel\\LogtideFacade as Logtide;
+
+$span = Logtide::startSpan('charge.card', [
+    'kind' => SpanKind::INTERNAL,
+    'attributes' => ['order.id' => $order->id],
+]);
+
+try {
+    $gateway->charge($order);
+    $span?->setStatus(SpanStatus::OK);
+} catch (\\Throwable $e) {
+    $span?->recordException($e);
+    $span?->setStatus(SpanStatus::ERROR, $e->getMessage());
+    throw $e;
+} finally {
+    if ($span !== null) {
+        Logtide::finishSpan($span);
+    }
+}`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              The span becomes a child of the request span. To call another service in the same trace, send
+              <code class="bg-muted px-1 rounded">\LogTide\getTraceHeaders()</code> as the request headers.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="tracing-sampling" class="text-lg font-semibold mb-3 scroll-mt-24">Sampling</h3>
+          <p class="text-muted-foreground mb-3">
+              <code class="bg-muted px-1 rounded">LOGTIDE_TRACES_SAMPLE_RATE</code> (0.0 to 1.0, default 1.0) is applied once per trace,
+              to the root, using the trace id. Requests that arrive with a <code class="bg-muted px-1 rounded">traceparent</code> follow the
+              caller, and jobs follow the request that queued them. A kept trace is complete, a dropped one is not exported at all, so with a
+              rate of 0.1 you see about one trace in ten. Logs are still sent for dropped traces.
+              Sampled traces carry <code class="bg-muted px-1 rounded">ot=th:&lt;hex&gt;</code> in <code class="bg-muted px-1 rounded">tracestate</code>,
+              which lets LogTide estimate the real counts. The SDK samples first, then the project sampling rate in LogTide decides per trace, from the same part of the trace id. The share kept is roughly the lower of the two rates, not their product. See <a href="/docs/trace-sampling/" class="text-primary-readable hover:underline">Trace Sampling</a>.
+          </p>
+      </div>
+
+      <div>
+          <h3 id="tracing-upgrading" class="text-lg font-semibold mb-3 scroll-mt-24">Upgrading to 0.9</h3>
+          <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+              <li>&#x2022; Request spans are named <code class="bg-muted px-1 rounded">{'{METHOD} {route uri}'}</code>. They used to be <code class="bg-muted px-1 rounded">HTTP GET /raw/path</code>, one name per URL. Update dashboards and alerts that match the old names.</li>
+              <li>&#x2022; Database queries and queue jobs are now spans (<code class="bg-muted px-1 rounded">tracing.db_queries</code> and <code class="bg-muted px-1 rounded">tracing.queue</code>, both on by default). Expect more spans per trace, and more span volume.</li>
+              <li>&#x2022; Each queue job has its own trace. Before, all jobs of a worker ended up in one trace.</li>
+              <li>&#x2022; An incoming <code class="bg-muted px-1 rounded">traceparent</code> is now the parent of the request span, and sampling is decided once per trace instead of per span.</li>
+              <li>&#x2022; <code class="bg-muted px-1 rounded">flush_interval</code> is now honored. It was never read before. It is checked when data is added and between queue jobs, there is no background timer.</li>
+              <li>&#x2022; Turning off <code class="bg-muted px-1 rounded">breadcrumbs.queue</code> no longer turns off job spans. Use <code class="bg-muted px-1 rounded">tracing.queue</code> for that.</li>
+          </ul>
+      </div>
+
+      <div>
+          <h3 id="tracing-limits" class="text-lg font-semibold mb-3 scroll-mt-24">Known Limits</h3>
+          <ul class="list-none pl-0 space-y-2 text-sm text-muted-foreground">
+              <li>&#x2022; Context travels only in jobs dispatched while a span is active, for example during a request. A job dispatched from a command that has no span starts a new trace.</li>
+              <li>&#x2022; Outgoing HTTP calls are not spans. Pass <code class="bg-muted px-1 rounded">getTraceHeaders()</code> yourself, or use the OpenTelemetry instrumentation packages with the preset.</li>
+              <li>&#x2022; Query spans need an active sampled span, so queries outside a request, job or manual span are not traced.</li>
+          </ul>
+      </div>
   </div>
 
   <h2
@@ -311,13 +498,13 @@ return [
           <CardContent class="pt-4 text-sm">
               <ul class="space-y-2 list-none pl-0">
                   <li>
-                      <strong>Database Queries</strong>  -  Records <code class="bg-muted px-1 rounded">QueryExecuted</code> events as breadcrumbs with query, bindings, and duration
+                      <strong>Database Queries</strong>: Records <code class="bg-muted px-1 rounded">QueryExecuted</code> events as breadcrumbs with query, bindings, and duration
                   </li>
                   <li>
-                      <strong>Cache Events</strong>  -  Records cache hits, misses, writes, and deletes
+                      <strong>Cache Events</strong>: Records cache hits, misses, writes, and deletes
                   </li>
                   <li>
-                      <strong>Queue Jobs</strong>  -  Records job processing events with job class, queue name, and attempt count
+                      <strong>Queue Jobs</strong>: Records job processing events with job class, queue name, and attempt count. This toggle also controls queue spans, see <a href="#tracing" class="text-primary-readable hover:underline">Tracing</a>
                   </li>
               </ul>
           </CardContent>
