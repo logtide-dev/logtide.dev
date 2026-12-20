@@ -355,6 +355,19 @@ STORAGE_ENGINE=mongodb`}
         off the hourly trace totals described in <a href="#hourly-totals" class="text-primary-readable hover:underline">Hourly Totals</a>.
         <code>CLICKHOUSE_SPAN_TOTALS</code> is explained there too.
       </p>
+      <p class="text-sm text-muted-foreground mt-3">
+        <code>CLICKHOUSE_DAILY_PARTITIONS</code> keeps the logs and spans tables partitioned by day, so retention
+        drops whole days. Since 1.9.2 the spans are also sorted by project, hour and trace, so a short time range
+        reads only its hours. Existing tables are moved to this layout once, in the background after the upgrade,
+        while reads, writes and deletes go on (about 4 minutes for 31 million spans in our test). The move needs
+        free disk space of about twice the table. If the disk fills up, or the move makes no progress for 6 hours,
+        the copy is removed and the move is tried again a day later, with a warning in the logs. An interrupted
+        move continues by itself, also after a crash of ClickHouse. Tables changed by hand, or written under
+        another server time zone, are not moved, and the logs say why. Setting it to <code>false</code> keeps the
+        current layout and finishes or removes a move that had started. Do not roll back to 1.9.1 while
+        <code>spans_move_*</code> tables exist; the <a href="/changelog/v1-9/#v1-9-2" class="text-primary-readable hover:underline">1.9.2 changelog</a>
+        says what to do if it happened.
+      </p>
     </div>
 
     <div>

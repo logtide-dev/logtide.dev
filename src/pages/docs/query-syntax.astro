@@ -140,7 +140,8 @@ const keywords = [
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>-key:(a OR b)</code></td><td class="py-2 pr-4">not in</td><td class="py-2">Equal to none of the values, including logs without the key.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>key:*</code></td><td class="py-2 pr-4">exists</td><td class="py-2">The key is present.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>-key:*</code></td><td class="py-2 pr-4">not exists</td><td class="py-2">The key is absent.</td></tr>
-          <tr><td class="py-2 pr-4"><code>key:*text*</code></td><td class="py-2 pr-4">contains</td><td class="py-2">The value contains the text, ignoring case.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>key:*text*</code></td><td class="py-2 pr-4">contains</td><td class="py-2">The value contains the text, ignoring case.</td></tr>
+          <tr><td class="py-2 pr-4"><code>key:&gt;N</code> &middot; <code>key:&gt;=N</code> &middot; <code>key:&lt;N</code> &middot; <code>key:&lt;=N</code></td><td class="py-2 pr-4">compares</td><td class="py-2">The value, read as a number, is greater, greater or equal, less, or less or equal. Since 1.9.2.</td></tr>
         </tbody>
       </table>
     </div>
@@ -150,6 +151,23 @@ const keywords = [
       <code>ok:false</code> work as you would expect. Arrays and objects have no text form and
       never match an equals, in or contains clause. Excluding a contains match
       (<code>-path:*admin*</code>) is not supported and is reported as an error.
+    </p>
+
+    <h3 id="numeric-comparisons" class="text-lg font-semibold scroll-mt-24">Numeric comparisons</h3>
+    <p class="text-sm text-muted-foreground">
+      <code>http.response.status_code:&gt;=500</code> keeps the logs whose status code is 500 or more. Two
+      comparisons on one key make a range: <code>status:&gt;=500 status:&lt;600</code>. Numbers stored as text
+      (<code>"500"</code>) count; a value that is not a number never matches. Comparisons work in logs, traces,
+      Analyze, alerts (also in the metadata filters of a rule), saved views and MCP.
+    </p>
+    <p class="text-sm text-muted-foreground">
+      On the trace list <code>duration:&gt;500ms</code> compares the duration of the trace and
+      <code>spans:&gt;3</code> its number of spans; in Analyze and span alerts <code>duration</code> is the
+      duration of the span. Only <code>duration</code> takes a unit (<code>ns</code>, <code>us</code>,
+      <code>ms</code>, <code>s</code>, <code>m</code>, <code>h</code>); on any other key a unit is an error.
+      A comparison cannot be negated (write <code>status:&lt;500</code> instead of <code>-status:&gt;=500</code>),
+      put in a list or joined with <code>OR</code>. To look for the text <code>&gt;3</code> itself, quote it:
+      <code>key:"&gt;3"</code>.
     </p>
   </div>
 
@@ -435,7 +453,7 @@ path:*admin*`}
     </div>
 
     <p class="text-sm text-muted-foreground">
-      Numeric comparisons (<code>status:&gt;=500</code>) and nested parentheses are not supported.
+      Nested parentheses are not supported.
     </p>
   </div>
 
