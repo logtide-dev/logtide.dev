@@ -1,0 +1,168 @@
+---
+import Layout from '../layouts/Landing.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import StatusBadge from '../components/changelog/StatusBadge.astro';
+import { roadmapReleases, roadmapThemes, roadmapUpdated } from '../data/roadmap';
+
+const cloudPill =
+  'inline-flex shrink-0 items-center rounded-full border border-primary-readable/40 bg-primary/[0.08] px-2 py-px text-[11.5px] font-medium text-nav-active-foreground';
+
+const facts = [
+  {
+    label: 'open source',
+    title: 'In the core unless marked Cloud',
+    text: 'Detection, search, ingestion and analysis ship in the open source core, for self-hosted and cloud alike.',
+  },
+  {
+    label: 'no dates',
+    title: 'A version ships when it is ready',
+    text: 'Each release is large and has one theme. We would rather be late than ship it half done.',
+  },
+  {
+    label: 'order',
+    title: 'The further out, the less fixed',
+    text: 'The next release is settled. What comes after can move, and your feedback is what moves it.',
+  },
+];
+---
+
+<Layout
+  title="Roadmap | LogTide"
+  description="What is coming to LogTide: the next releases, what each one adds to logs, traces, metrics and the SIEM, and what stays in the open source core."
+  keywords={['logtide roadmap', 'log management roadmap', 'open source SIEM roadmap', 'observability roadmap']}
+  breadcrumbs={[
+    { name: 'Home', url: '/' },
+    { name: 'Roadmap', url: '/roadmap/' },
+  ]}
+>
+  <Header />
+  <main>
+    <section class="relative overflow-clip" aria-labelledby="hero-heading">
+      <div class="relative mx-auto max-w-[77.5rem] px-4 pt-16 sm:px-6 md:pt-28 lg:px-10">
+        <p class="font-mono text-xs text-primary-readable">roadmap</p>
+        <h1 id="hero-heading" class="mt-4 max-w-[760px] text-[clamp(2.75rem,1.6rem+4.4vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.032em]">
+          What comes in with the next tides
+        </h1>
+        <p class="mt-6 max-w-[600px] text-lg text-muted-foreground">
+          The releases we are working towards and what each one adds. What has already shipped is in the
+          <a href="/changelog/" class="font-medium text-primary-readable hover:underline">changelog</a>.
+        </p>
+        <nav class="mt-9 flex flex-wrap gap-2.5" aria-label="Releases on this page">
+          {roadmapReleases.map((release) => (
+            <a href={`#${release.id}`} class="rounded-full border border-foreground/[0.12] px-3.5 py-1.5 font-mono text-xs text-foreground/80 transition-colors hover:border-primary-readable/60 hover:text-primary-readable">
+              {release.tide} · {release.version}
+            </a>
+          ))}
+          <a href="#later" class="rounded-full border border-foreground/[0.12] px-3.5 py-1.5 font-mono text-xs text-foreground/80 transition-colors hover:border-primary-readable/60 hover:text-primary-readable">
+            on the horizon
+          </a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pt-14 sm:px-6 md:pt-20 lg:px-10" aria-label="How to read this roadmap">
+      <div class="elevate grid gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08] md:grid-cols-3">
+        {facts.map((fact) => (
+          <div class="flex min-w-0 flex-col gap-2 bg-card p-7 dark:bg-background">
+            <p class="font-mono text-xs text-primary-readable">{fact.label}</p>
+            <h2 class="text-[19px] font-semibold leading-snug tracking-[-0.015em]">{fact.title}</h2>
+            <p class="text-[15px] text-muted-foreground">{fact.text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    {roadmapReleases.map((release) => (
+      <section id={release.id} class="mx-auto max-w-[77.5rem] scroll-mt-24 px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby={`${release.id}-heading`}>
+        <div class="grid gap-x-14 gap-y-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+          <header class="lg:sticky lg:top-24 lg:self-start">
+            <p class="font-mono text-xs text-primary-readable">{release.tide}</p>
+            <p class="mt-3 flex items-center gap-3">
+              <span class="font-mono text-[2.5rem] font-semibold leading-none tracking-[-0.03em]">{release.version}</span>
+              <StatusBadge status={release.status} />
+            </p>
+            <h2 id={`${release.id}-heading`} class="mt-5 text-[clamp(1.5rem,1.2rem+1vw,1.875rem)] font-bold leading-tight tracking-[-0.02em]">
+              {release.title}
+            </h2>
+            <p class="mt-3 text-[15px] text-muted-foreground">{release.summary}</p>
+          </header>
+
+          <ul class="elevate m-0 grid list-none gap-px overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.08] p-0 sm:grid-cols-2">
+            {release.items.map((item) => (
+              <li class="flex min-w-0 flex-col gap-2 bg-card p-6 dark:bg-background">
+                <p class="flex items-center justify-between gap-3">
+                  <span class="font-mono text-xs text-primary-readable">{item.area}</span>
+                  {item.cloud && <span class={cloudPill}>Cloud</span>}
+                </p>
+                <h3 class="text-[17px] font-semibold leading-snug tracking-[-0.01em]">{item.title}</h3>
+                <p class="text-[14.5px] text-muted-foreground">{item.text}</p>
+              </li>
+            ))}
+            {release.items.length % 2 === 1 && <li class="hidden bg-card sm:block dark:bg-background" aria-hidden="true"></li>}
+          </ul>
+        </div>
+      </section>
+    ))}
+
+    <section id="later" class="mx-auto max-w-[77.5rem] scroll-mt-24 px-4 pt-20 sm:px-6 md:pt-28 lg:px-10" aria-labelledby="later-heading">
+      <div class="grid gap-x-14 gap-y-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <header class="lg:sticky lg:top-24 lg:self-start">
+          <p class="font-mono text-xs text-primary-readable">on the horizon</p>
+          <h2 id="later-heading" class="mt-3 text-[clamp(1.5rem,1.2rem+1vw,1.875rem)] font-bold leading-tight tracking-[-0.02em]">
+            Further out
+          </h2>
+          <p class="mt-3 text-[15px] text-muted-foreground">
+            Four themes for the releases after that. No version numbers yet: what is in each one, and in which order
+            they come, is still open.
+          </p>
+        </header>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          {roadmapThemes.map((theme) => (
+            <article class="rounded-2xl border border-dashed border-foreground/[0.16] p-6 md:p-7">
+              <h3 class="text-[19px] font-semibold leading-snug tracking-[-0.015em]">{theme.title}</h3>
+              <p class="mt-1.5 text-[14.5px] text-muted-foreground">{theme.summary}</p>
+              <ul class="m-0 mt-5 flex list-none flex-col gap-2.5 p-0 text-[14.5px] text-foreground/85">
+                {theme.items.map((item) => (
+                  <li class="flex items-start justify-between gap-3 border-t border-foreground/[0.08] pt-2.5">
+                    <span>{item.text}</span>
+                    {item.cloud && <span class={cloudPill}>Cloud</span>}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[77.5rem] px-4 pb-24 pt-20 sm:px-6 md:pb-36 md:pt-28 lg:px-10">
+      <div class="grid gap-x-16 gap-y-10 border-t border-foreground/[0.08] pt-12 md:grid-cols-2">
+        <div>
+          <h2 class="text-[clamp(1.875rem,1.3rem+1.8vw,2.75rem)] font-bold">Missing something?</h2>
+          <p class="mt-4 max-w-[520px] text-muted-foreground">
+            Tell us what you need and why. Requests with a real use case behind them are the ones that change the
+            order of this page.
+          </p>
+          <p class="mt-6 font-mono text-xs text-muted-foreground">last updated · {roadmapUpdated}</p>
+        </div>
+        <nav class="self-end border-t border-foreground/[0.08]" aria-label="Where to follow and discuss the roadmap">
+          <a href="https://github.com/logtide-dev/logtide/discussions" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-4 border-b border-foreground/[0.08] py-4 font-medium transition-colors hover:text-primary-readable">
+            Open a discussion on GitHub
+            <span class="text-primary-readable" aria-hidden="true">→</span>
+          </a>
+          <a href="https://github.com/logtide-dev/logtide/issues" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-4 border-b border-foreground/[0.08] py-4 font-medium transition-colors hover:text-primary-readable">
+            Browse open issues
+            <span class="text-primary-readable" aria-hidden="true">→</span>
+          </a>
+          <a href="/changelog/" class="flex items-center justify-between gap-4 border-b border-foreground/[0.08] py-4 font-medium transition-colors hover:text-primary-readable">
+            See what already shipped
+            <span class="text-primary-readable" aria-hidden="true">→</span>
+          </a>
+        </nav>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>
