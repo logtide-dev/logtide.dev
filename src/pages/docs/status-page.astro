@@ -70,8 +70,18 @@ const keywords = [
       <strong>status updates</strong> (the public communications about incidents, written by your
       team) and scheduled maintenance. Owners and admins can set the page title, description, logo
       URL and accent color, choose which monitors appear as components with a public display
-      name, group and order, and show monitor types. Visibility is a project setting: public,
-      password protected, members only or disabled.
+      name, group and order, and show monitor types. Turning off <strong>Show on page</strong> for a
+      monitor keeps it off the public page while it keeps being checked. Visibility is a project
+      setting: public, password protected, members only or disabled. A password protected page needs
+      a password of at least 8 characters.
+    </p>
+    <p>
+      The banner at the top never says "All systems operational" while a status update is open or a
+      maintenance is running: it shows the outage, the incident or the maintenance instead, and
+      "No status information yet" when there is nothing to report on. A component counts as down only
+      once its monitor reaches the failure threshold, and a certificate inside its warning window does
+      not count as down. Maintenance windows start and end on their own, with or without
+      <strong>Pause monitor checks</strong>; one limited to some components pauses only their monitors.
     </p>
     <p class="text-sm text-muted-foreground">
       Status updates are separate from the internal <a href="/docs/incidents/">incidents inbox</a>.

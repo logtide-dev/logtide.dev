@@ -18,6 +18,7 @@ const headings = [
   { text: "Environment Variables", slug: "environment-variables", depth: 2 },
   { text: "Auth-Free Mode", slug: "auth-free-mode", depth: 2 },
   { text: "Initial Admin Setup", slug: "initial-admin", depth: 2 },
+  { text: "Organization Roles", slug: "organization-roles", depth: 2 },
   { text: "Admin Settings", slug: "admin-settings", depth: 2 },
   { text: "User Management", slug: "user-management", depth: 2 },
   { text: "Troubleshooting", slug: "troubleshooting", depth: 2 },
@@ -932,6 +933,35 @@ backend:
               for production deployments.
           </p>
       </div>
+  </div>
+
+  <h2
+      id="organization-roles"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Organization Roles
+  </h2>
+
+  <div class="mb-12 space-y-4">
+      <p>
+          Every member of an organization is its owner, an admin or a member. This is separate from
+          the instance administrator described below. Since LogTide 1.9.3:
+      </p>
+      <ul class="list-disc list-inside space-y-2 ml-2 text-muted-foreground">
+          <li>
+              <strong>Owners and admins only:</strong> deleting, renaming or restoring a project, and
+              changing API keys, receivers, alert rules (including snooze), Sigma rules and their
+              exceptions, detection packs and monitors. The same applies to the API and to MCP with a
+              personal token.
+          </li>
+          <li>
+              <strong>Members</strong> still read everything and work on incidents, error groups,
+              saved searches and dashboards.
+          </li>
+      </ul>
+      <p class="text-muted-foreground">
+          The full table is under <strong>What each role can do</strong> on the Members settings page.
+      </p>
   </div>
 
   <h2

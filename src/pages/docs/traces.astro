@@ -489,7 +489,8 @@ OTEL_SERVICE_NAME=checkout-api`}
       under 0.05 per minute is shown as <code>&lt;0.1/min</code>. Clicking an operation goes to the
       trace list filtered by that operation and sorted by duration, and clears the service filter.
       Each row has a <strong>Create alert</strong> action that starts a <a href="#span-alerts">span
-      alert</a> on that operation.
+      alert</a> on that operation. The table lists up to 200 operations and says when it is the top
+      200 by request count.
     </p>
 
     <p>
@@ -498,7 +499,8 @@ OTEL_SERVICE_NAME=checkout-api`}
       Pointing at a service lights up its calls with their counts. Selecting it lists who it calls and
       who calls it, and <strong>View operations</strong> opens Operations for that service. The map can be
       zoomed and exported as a PNG. A call is drawn when its caller started inside the
-      range or up to one hour before it.
+      range or up to one hour before it. With several projects selected, services with the same name
+      are shown as one and calls between the projects are drawn.
     </p>
   </div>
 
@@ -569,6 +571,7 @@ OTEL_SERVICE_NAME=checkout-api`}
       and last activity, and opens on its turns: what was asked, which tools ran, what was answered, how
       long it took and what failed. From a turn you go to its trace, and the trace page says which turn
       it is, with links to the one before and the one after.
+      A conversation is one across the selected projects, and each turn shows its project.
     </p>
 
     <div class="overflow-x-auto">
@@ -781,6 +784,12 @@ curl -G "http://localhost:8080/api/v1/spans/aggregate" \\
 
     <h3 id="api-traces" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Traces</h3>
 
+    <p>
+      Since 1.9.3 every endpoint below except the two <code>:traceId</code> ones takes one
+      <code>projectId</code> or a comma-separated list of up to 500. No selection on the pages means
+      every project.
+    </p>
+
     <div class="overflow-x-auto">
       <table class="w-full text-sm border-collapse">
         <thead>
@@ -808,7 +817,8 @@ curl -G "http://localhost:8080/api/v1/spans/aggregate" \\
     <h3 id="api-spans" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Spans</h3>
 
     <p>
-      Span endpoints take exactly one project and require <code>from</code> and <code>to</code>, at
+      Span endpoints take one <code>projectId</code> or a comma-separated list of up to 500 (one
+      project before 1.9.3) and require <code>from</code> and <code>to</code>, at
       most 31 days apart. They share these filters:
     </p>
 

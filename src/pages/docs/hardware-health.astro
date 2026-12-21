@@ -184,7 +184,8 @@ const th = "py-2 pr-4 font-semibold";
         <strong>A host that goes completely dark shows as stale.</strong> If no <code>hw.*</code> data
         point arrives for more than 10 minutes, the host is marked <strong>stale</strong>. A stale host
         is shown but does not open an incident. To be told when a machine dies or loses power, pair
-        it with a <strong>heartbeat</strong> monitor from Uptime that the server pings on a schedule.
+        it with a <strong>heartbeat</strong> monitor from Uptime that the server pings on a schedule,
+        sending a project API key in the <code>X-API-Key</code> header.
       </li>
       <li>
         Not covered in this release: RAID controller tools (MegaCLI, storcli), UPS (NUT), Redfish,

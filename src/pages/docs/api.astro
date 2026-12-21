@@ -93,6 +93,20 @@ curl http://localhost:8080/api/v1/organizations \
       </div>
   </div>
 
+  <div class="mb-8 space-y-3 text-muted-foreground">
+      <p>
+          With a session token, changing projects (rename, delete, restore), API keys, receivers,
+          alert rules, Sigma rules, detection packs and monitors needs the organization owner or
+          admin role (1.9.3 and later). A member gets <code class="bg-muted px-1 rounded">403</code>.
+      </p>
+      <p>
+          Since 1.9.3 the read routes behind traces, AI conversations, sessions, Web Vitals and uptime
+          (monitors, status updates and maintenances) take a comma-separated
+          <code class="bg-muted px-1 rounded">projectId</code> list of up to 500 projects. A single id
+          works as before. An API key still reads only its own project.
+      </p>
+  </div>
+
   <h2
       id="ingestion"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
