@@ -154,8 +154,8 @@ docker compose up -d`} />
     </p>
     <p class="text-sm text-muted-foreground">
       Do not try to go back by editing the migrations table. 1.9 does not know the new destination
-      types: it would not send to them, and its API would return their stored settings, secrets
-      included, to members of the organization.
+      types: it would not send to them, and its API would return their stored settings to any member
+      of the organization. Without an encryption key that includes their tokens in clear.
     </p>
   </div>
 </DocsLayout>
