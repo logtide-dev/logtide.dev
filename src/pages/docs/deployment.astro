@@ -1180,15 +1180,98 @@ docker compose up -d`}
 
       <div>
           <h3 id="database-backup" class="text-lg font-semibold mb-3 scroll-mt-24">Database Backup</h3>
+          <p class="text-muted-foreground mb-4">
+              PostgreSQL with TimescaleDB cannot be copied with a plain SQL dump: it does not restore cleanly. Use a
+              custom format dump (<code>-Fc</code>). The commands assume the database user and name
+              <code>logtide</code>, and a Linux or macOS shell. <code>-T</code> keeps the terminal from altering the file.
+          </p>
           <Code
               lang="bash"
               theme="one-dark-pro"
-              code={`# Create backup
-docker compose exec postgres pg_dump -U logtide logtide > backup_$(date +%Y%m%d).sql
-
-# Restore from backup
-docker compose exec -T postgres psql -U logtide logtide < backup_20250115.sql`}
+              code={`# Back up: stop what writes, dump, start again
+docker compose stop backend worker
+docker compose exec -T postgres pg_dump -U logtide -Fc logtide > logtide_$(date +%Y%m%d).dump
+docker compose start backend worker`}
           />
+          <p class="text-muted-foreground my-4">
+              Restoring replaces the database with the content of the file. Use the same TimescaleDB image as the one
+              that made the backup.
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`# Restore
+docker compose stop backend worker
+docker compose exec -T postgres dropdb -U logtide --force logtide
+docker compose exec -T postgres createdb -U logtide logtide
+docker compose exec -T postgres psql -U logtide -d logtide \\
+  -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();"
+docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide_20261222.dump
+docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();"
+docker compose start backend worker`}
+          />
+
+          <h4 id="old-plain-backups" class="font-semibold mt-4 mb-2 scroll-mt-24">Backups made with the old command</h4>
+          <p class="text-muted-foreground">
+              Earlier versions of this page used <code>pg_dump</code> without <code>-Fc</code> and restored it with
+              <code>psql</code>. Restoring such a file into an empty database fails on the TimescaleDB tables, with
+              errors such as <code>ONLY option not supported on hypertable operations</code> and
+              <code>could not find hypertable</code>. Make a new backup with the commands above.
+          </p>
+          {/* PENDING upgrade rehearsal: say here what a plain SQL dump loses. */}
+      </div>
+
+      <div>
+          <h3 id="backup-logs" class="text-lg font-semibold mb-3 scroll-mt-24">Logs on ClickHouse or MongoDB</h3>
+          <p class="text-muted-foreground mb-4">
+              With <code>STORAGE_ENGINE=clickhouse</code> or <code>mongodb</code>, logs and other telemetry are not in
+              PostgreSQL. Back up both databases, with the backend and the worker stopped. For ClickHouse, copy its data
+              while it is stopped too:
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`# ClickHouse: back up
+docker compose --profile clickhouse stop backend worker clickhouse
+docker compose --profile clickhouse run --rm --no-deps -T --entrypoint tar clickhouse \\
+  -czf - -C /var/lib/clickhouse . > logtide-clickhouse.tar.gz
+docker compose --profile clickhouse start clickhouse backend worker
+
+# ClickHouse: restore (deletes the current ClickHouse data)
+docker compose --profile clickhouse stop backend worker clickhouse
+docker compose --profile clickhouse run --rm --no-deps -T --entrypoint sh clickhouse \\
+  -c 'rm -rf /var/lib/clickhouse/* && tar -xzf - -C /var/lib/clickhouse' < logtide-clickhouse.tar.gz
+docker compose --profile clickhouse start clickhouse backend worker`}
+          />
+          <p class="text-muted-foreground my-4">
+              For MongoDB, as set up by the Compose file, without authentication. Add your credentials if you turned it
+              on, and use your database name if it is not <code>logtide</code>.
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`# MongoDB: back up
+docker compose --profile mongodb stop backend worker
+docker compose --profile mongodb exec -T mongodb mongodump --db logtide --archive --gzip > logtide-mongodb.gz
+docker compose --profile mongodb start backend worker
+
+# MongoDB: restore (replaces the collections found in the file)
+docker compose --profile mongodb stop backend worker
+docker compose --profile mongodb exec -T mongodb mongorestore --archive --gzip --drop < logtide-mongodb.gz
+docker compose --profile mongodb start backend worker`}
+          />
+      </div>
+
+      <div>
+          <h3 id="backup-key" class="text-lg font-semibold mb-3 scroll-mt-24">Keep the .env With the Backup</h3>
+          <p class="text-muted-foreground">
+              A database backup does not contain <code>.env</code>. Keep a copy of it, stored safely. From 1.10 it holds
+              the <a href="/docs/encryption-key/" class="text-primary-readable hover:underline">encryption key</a>:
+              without that key the saved tokens in a restored database cannot be read.
+          </p>
+          <p class="text-muted-foreground mt-2">
+              Before upgrading to 1.10, see <a href="/docs/upgrade-1-10/#backup" class="text-primary-readable hover:underline">Upgrade to 1.10</a>.
+          </p>
       </div>
   </div>
 </DocsLayout>

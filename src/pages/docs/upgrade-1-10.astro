@@ -67,8 +67,10 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <Code lang="bash" theme="one-dark-pro" code={`docker compose stop backend worker
 docker compose exec -T postgres pg_dump -U logtide -Fc logtide > logtide-before-1.10.dump`} />
     <p>
-      Keep a copy of your <code>.env</code> too. If your logs are in ClickHouse or MongoDB, back up
-      that database as you usually do.
+      Keep a copy of your <code>.env</code> with the backup. If your logs are in ClickHouse or
+      MongoDB, PostgreSQL does not hold them: see
+      <a href="/docs/deployment/#backup-logs">backing up those databases</a>. A plain SQL dump made
+      with an older guide <a href="/docs/deployment/#old-plain-backups">does not restore cleanly</a>.
     </p>
   </div>
 
