@@ -72,7 +72,7 @@ docker compose exec -T postgres pg_dump -U logtide -Fc logtide > logtide-before-
       <a href="/docs/deployment/#backup-logs">backing up those databases</a>. On ClickHouse, nothing is
       written while you back up or restore: about a minute on a small install, and longer the larger
       the backup. A plain SQL dump made
-      with an older guide <a href="/docs/deployment/#old-plain-backups">does not restore cleanly</a>.
+      with an older guide <a href="/docs/deployment/#old-plain-backups">needs extra steps to restore</a>.
     </p>
   </div>
 

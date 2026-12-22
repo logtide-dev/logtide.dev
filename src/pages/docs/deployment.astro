@@ -1238,13 +1238,38 @@ docker compose start backend worker`}
           />
 
           <h4 id="old-plain-backups" class="font-semibold mt-4 mb-2 scroll-mt-24">Backups made with the old command</h4>
-          <p class="text-muted-foreground">
+          <p class="text-muted-foreground mb-4">
               Earlier versions of this page used <code>pg_dump</code> without <code>-Fc</code> and restored it with
-              <code>psql</code>. Restoring such a file into an empty database fails on the TimescaleDB tables, with
-              errors such as <code>ONLY option not supported on hypertable operations</code> and
-              <code>could not find hypertable</code>. Make a new backup with the commands above.
+              <code>psql</code> alone. Your old files are still good, but do not restore them that way:
           </p>
-          {/* PENDING upgrade rehearsal: say here what a plain SQL dump loses. */}
+          <ul class="list-disc list-inside space-y-2 ml-2 mb-4 text-muted-foreground">
+              <li>Into an empty database, <code>psql</code> alone reports errors and leaves data out: the rows of some TimescaleDB tables, and some indexes and constraints. Other tables look complete, so it is easy to miss.</li>
+              <li>Into a database that LogTide has already set up, it restores nothing.</li>
+          </ul>
+          <p class="text-muted-foreground mb-4">
+              Restore them into an empty database, between <code>timescaledb_pre_restore</code> and
+              <code>timescaledb_post_restore</code>, with the same TimescaleDB image as the one that made the file:
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`# Restore an old plain SQL backup. The first command checks that the file is complete.
+tail -n 10 backup_20250115.sql | grep -q "PostgreSQL database dump complete" &&
+docker compose stop backend worker &&
+docker compose exec -T postgres dropdb -U logtide --force logtide &&
+docker compose exec -T postgres createdb -U logtide logtide &&
+docker compose exec -T postgres psql -U logtide -d logtide \\
+  -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();" &&
+docker compose exec -T postgres psql -U logtide -d logtide < backup_20250115.sql
+
+# if psql printed no errors
+docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();"
+docker compose start backend worker`}
+          />
+          <p class="text-muted-foreground mt-4">
+              Keep a backup of the current database, or a copy of its volume, until LogTide has started and your logs
+              are there.
+          </p>
       </div>
 
       <div>
