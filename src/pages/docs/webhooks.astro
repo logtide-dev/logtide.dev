@@ -125,7 +125,7 @@ const keywords = [
   <div class="mb-8 space-y-4">
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li><strong>Retries</strong> - transient failures (network errors, timeouts, HTTP 5xx, 429) are retried with exponential backoff (<code>1s, 5s, 25s, 2m, 10m</code>), up to <code>WEBHOOK_MAX_ATTEMPTS</code> (default 5). Other 4xx responses and SSRF-blocked targets are terminal and not retried.</li>
-      <li><strong>Dead-letter queue</strong> - after the final failed attempt a delivery is marked <code>dead</code>. Dead and failed deliveries can be replayed from <strong>Settings → Notifications → Delivery log</strong>.</li>
+      <li><strong>Dead-letter queue</strong> - after the final failed attempt a delivery is marked <code>dead</code>. Dead deliveries can be sent again from <strong>Settings → Notifications → Delivery log</strong>.</li>
       <li><strong>Idempotency</strong> - each delivery carries a stable id, so a receiver can safely deduplicate on the envelope <code>id</code>.</li>
       <li><strong>Deduplication is time-bounded</strong> - re-enqueueing the same event (same organization, event type and event id) while a delivery for it is still in flight reuses that delivery instead of creating a second one. The window is <code>WEBHOOK_DEDUP_WINDOW_MS</code> (default 60s): anything older, or already delivered or dead-lettered, starts a new delivery. Sources that reuse an event id across occurrences - a monitor that goes down, recovers and goes down again, for example - therefore deliver every occurrence, while a genuine double-enqueue within the window still collapses into one.</li>
       <li><strong>Timeout</strong> - each attempt times out after <code>WEBHOOK_REQUEST_TIMEOUT_MS</code> (default 10s).</li>
@@ -906,8 +906,9 @@ function verify(secret, headers, rawBody) {
   <div class="mb-8 space-y-4">
     <p>
       Every delivery and each of its attempts are recorded in a bounded delivery log, browsable
-      under <strong>Settings → Notifications → Delivery log</strong> with a status filter. Failed and
-      dead-lettered deliveries can be replayed from there.
+      under <strong>Settings → Notifications → Delivery log</strong> with a status filter. Dead-lettered
+      deliveries, and from 1.10 delivered ones, can be sent again from there. See
+      <a href="/docs/notification-status/#send-again">Sending Again</a>.
     </p>
     <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
       <div class="flex items-start gap-3">

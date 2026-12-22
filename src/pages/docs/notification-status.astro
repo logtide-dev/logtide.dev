@@ -1,0 +1,74 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "In-App Notifications", slug: "in-app", depth: 2 },
+  { text: "Delivery Log", slug: "delivery-log", depth: 2 },
+  { text: "Sending Again", slug: "send-again", depth: 2 },
+  { text: "Where Destinations Are Used", slug: "destinations", depth: 2 },
+  { text: "Email Status", slug: "email", depth: 2 }
+];
+
+const keywords = [
+  "LogTide notifications",
+  "delivery log",
+  "resend webhook",
+  "SMTP test email"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Notifications and Delivery"
+  description="The in-app notification bell, the delivery log, sending a message again, where destinations are used and whether email works."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:bell-ring" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Notifications and Delivery</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    From 1.10 you can see what was sent, send it again, and find out why a destination or email stopped working.
+  </p>
+
+  <h2 id="in-app" class={h2}>In-App Notifications</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The bell in the header shows how many notifications you have not read. It asks for new ones about once a minute while the tab is visible, so no reload is needed.</p>
+    <p><strong>All notifications</strong> lists them, newest first, with filters by organization and type. <strong>Delete all</strong> deletes what matches the filters, or everything without filters. It cannot be undone.</p>
+  </div>
+
+  <h2 id="delivery-log" class={h2}>Delivery Log</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Settings → Notifications → Delivery log</strong> lists the messages sent to every destination except email, with filters by status and destination. A delivery is pending, delivered, retrying or a dead letter. <strong>Details</strong> shows each attempt and the last error. Secrets are removed from what is stored and shown.</p>
+  </div>
+
+  <h2 id="send-again" class={h2}>Sending Again</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Owners and admins can send a delivered message or a dead letter again. A dead letter goes back in line. A delivered one is copied to a new delivery.</p>
+    <p>It is refused when the delivery is still being sent, when the destination was deleted or disabled, or when its webhook address or routing key has changed since.</p>
+    <p class="text-sm text-muted-foreground">Through the API: <code>POST /api/v1/webhooks/deliveries/:id/replay</code>, at most 30 a minute.</p>
+  </div>
+
+  <h2 id="destinations" class={h2}>Where Destinations Are Used</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The destinations list shows for each one the rules and event type defaults that use it, when it last delivered, and the last error if nothing was delivered after it. Check this before you delete a destination. Email is sent directly, so it has no delivery history.</p>
+  </div>
+
+  <h2 id="email" class={h2}>Email Status</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Instance admins see on <strong>System Health</strong> whether SMTP is configured, the server and sender, the last successful send and the last failure with its error. <strong>Send test email</strong> sends a message to your own address, never to anyone else.</p>
+  </div>
+</DocsLayout>
