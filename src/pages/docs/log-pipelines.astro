@@ -1,0 +1,219 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Which Pipeline Runs", slug: "which-pipeline", depth: 2 },
+  { text: "Steps", slug: "steps", depth: 2 },
+  { text: "Order and Fields", slug: "order", depth: 2 },
+  { text: "Trying a Pipeline", slug: "preview", depth: 2 },
+  { text: "Time Limits", slug: "time-limits", depth: 2 },
+  { text: "When a Step Fails", slug: "failures", depth: 2 },
+  { text: "YAML", slug: "yaml", depth: 2 }
+];
+
+const keywords = [
+  "LogTide log pipelines",
+  "grok parsing",
+  "parse nginx logs",
+  "logfmt parser",
+  "GeoIP enrichment",
+  "log parsing before storage"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Log Pipelines"
+  description="Parse and enrich logs in LogTide before they are stored: built-in parsers, grok and GeoIP steps, preview on real logs, time limits and failures."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:git-branch" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Log Pipelines</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    A pipeline reads each new log, extracts fields from it and stores them as metadata. From 1.10
+    it runs before the log is stored, and on every storage engine: TimescaleDB, ClickHouse and
+    MongoDB.
+  </p>
+
+  <h2 id="overview" class={h2}>Overview</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Pipelines are under <strong>Settings → Pipelines</strong>. Organization owners and admins
+      create and change them. Members can read them and try them.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Pipelines run on logs, whatever way they arrive: the HTTP API, OTLP, webhook receivers or a log shipper. They do not run on spans or metrics.</li>
+      <li>They run on new logs only. Logs already stored are not changed.</li>
+      <li>Search, live tail, alerts, Sigma rules and error grouping see the extracted fields, because the fields are there when the log is stored.</li>
+      <li>The fields a pipeline adds do not count toward ingestion quotas.</li>
+      <li>Extracted fields go through <a href="/docs/pii-masking/#extracted-fields">PII masking</a> before they are stored.</li>
+    </ul>
+  </div>
+
+  <h2 id="which-pipeline" class={h2}>Which Pipeline Runs</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      A pipeline belongs to one project, or to the whole organization. A project pipeline runs
+      instead of the organization-wide pipeline for that project. The two are not chained. While
+      a project pipeline is disabled, the organization-wide one runs.
+    </p>
+    <p class="text-sm text-muted-foreground">
+      A change to a pipeline can take up to a minute to apply to new logs.
+    </p>
+  </div>
+
+  <h2 id="steps" class={h2}>Steps</h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Step</th>
+            <th class={th}>Settings</th>
+            <th class="py-2 font-semibold">What it does</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><code>parser</code></td><td class={td}><code>parser</code>: <code>nginx</code>, <code>apache</code>, <code>syslog</code>, <code>logfmt</code>, <code>odoo</code> or <code>json</code></td><td class="py-2">Reads the message in that format and adds the fields it finds. A message in another format adds nothing.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><code>grok</code></td><td class={td}><code>pattern</code>, optional <code>source</code></td><td class="py-2">Matches a pattern against the message, or against the field named in <code>source</code>.</td></tr>
+          <tr><td class={td}><code>geoip</code></td><td class={td}><code>field</code>, <code>target</code></td><td class="py-2">Looks up the IP address in <code>field</code> and stores the location under <code>target</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="grok" class="text-lg font-semibold scroll-mt-24">Grok patterns</h3>
+    <p>
+      Write <code>%&#123;NAME:field&#125;</code> to capture a field, and
+      <code>%&#123;NAME:field:int&#125;</code> or <code>:float</code> to store it as a number.
+      <code>%&#123;NAME&#125;</code> alone matches without capturing. Text outside
+      <code>%&#123;...&#125;</code> is a JavaScript regular expression.
+    </p>
+    <Code lang="text" theme="one-dark-pro" code={`%{METHOD:method} %{URIPATH:path} %{STATUS_CODE:status:int} %{NUMBER:duration:float}ms`} />
+    <p class="text-sm text-muted-foreground">
+      Pattern names: <code>INT</code>, <code>POSINT</code>, <code>NUMBER</code>, <code>WORD</code>,
+      <code>NOTSPACE</code>, <code>SPACE</code>, <code>DATA</code>, <code>GREEDYDATA</code>,
+      <code>IPV4</code>, <code>IPV6</code>, <code>IP</code>, <code>HOSTNAME</code>,
+      <code>URIPATH</code>, <code>URIPARAM</code>, <code>URI</code>, <code>QUOTEDSTRING</code>,
+      <code>QS</code>, <code>STATUS_CODE</code>, <code>HTTPDATE</code>,
+      <code>TIMESTAMP_ISO8601</code>, <code>USER</code> and <code>METHOD</code>.
+    </p>
+    <p class="text-sm text-muted-foreground">
+      If the log has no value in <code>source</code>, the step reads the message. If the value
+      there is an object or a list, the log is skipped.
+    </p>
+  </div>
+
+  <h2 id="order" class={h2}>Order and Fields</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Steps run from first to last. A later step can read a field that an earlier step extracted.</li>
+      <li>When two steps set the same field, the first one wins.</li>
+      <li>An extracted field replaces a metadata field of the same name that the log was sent with.</li>
+      <li>The message is never changed by a pipeline.</li>
+    </ul>
+  </div>
+
+  <h2 id="preview" class={h2}>Trying a Pipeline</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The <strong>Try it</strong> panel of a pipeline runs the steps of the form, saved or not.
+      It stores nothing.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Recent logs</strong> takes the latest logs of a project from the last 30 days: 20 by default, at most 50. For each log you see the fields that would be added or changed. For each step you see how many logs it matched. The current masking rules apply.</li>
+      <li><strong>Paste a log</strong> runs the steps on a message you type.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">
+      The preview on recent logs can run 20 times a minute for each user. A preview never
+      suspends a pattern for ingestion.
+    </p>
+  </div>
+
+  <h2 id="time-limits" class={h2}>Time Limits</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      A slow pattern must not stop ingestion. Grok patterns run on separate threads with these
+      limits. They are fixed.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Limit</th>
+            <th class={th}>Value</th>
+            <th class="py-2 font-semibold">Past it</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>One pattern on one value</td><td class={td}>100 ms</td><td class="py-2">The value gets no fields from the step, and the pattern is suspended for 10 minutes in your organization.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>All steps over one batch of logs</td><td class={td}>1 second</td><td class="py-2">The logs not reached yet get no fields from the remaining steps.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Waiting for a free thread</td><td class={td}>5 seconds</td><td class="py-2">The grok steps are skipped for that batch.</td></tr>
+          <tr><td class={td}>Batches in a row that run out of time</td><td class={td}>3</td><td class="py-2">The grok steps of that pipeline are suspended for 10 minutes. Editing a pattern lifts it.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">
+      A batch is the set of logs of one request. A backend process has 4 grok threads on machines
+      with more than 4 cores, and 2 otherwise.
+    </p>
+  </div>
+
+  <h2 id="failures" class={h2}>When a Step Fails</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The log is always stored. It only lacks the fields the failed step would have added. A
+      failing pipeline never makes an ingestion request fail.
+    </p>
+    <p>
+      The pipelines list and the pipeline page show the step failures of the last 24 hours, in
+      three kinds: <strong>errors</strong> (for example an invalid regular expression),
+      <strong>timeouts</strong> (a time limit, or a suspended pattern) and
+      <strong>skipped for lack of capacity</strong>. A log counts once for each step that failed
+      on it.
+    </p>
+  </div>
+
+  <h2 id="yaml" class={h2}>YAML</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      A pipeline can be written as YAML and imported. On the edit page the import replaces the
+      steps in the form, and nothing is stored until you save.
+    </p>
+    <Code
+      lang="yaml"
+      theme="one-dark-pro"
+      code={`name: api-logs
+description: Request lines of the API
+enabled: true
+steps:
+  - type: parser
+    parser: logfmt
+  - type: grok
+    source: request
+    pattern: "%{METHOD:method} %{URIPATH:path}"
+  - type: geoip
+    field: client_ip
+    target: geo`}
+    />
+  </div>
+</DocsLayout>

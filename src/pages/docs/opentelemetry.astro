@@ -11,6 +11,7 @@ import { Icon } from 'astro-icon/components';
 
 const headings = [
   { text: "Overview", slug: "overview", depth: 2 },
+  { text: "OTLP over gRPC", slug: "grpc", depth: 2 },
   { text: "Data Mapping", slug: "data-mapping", depth: 2 },
   { text: "Severity Mapping", slug: "severity-mapping", depth: 2 },
   { text: "Node.js Example", slug: "nodejs", depth: 2 },
@@ -114,6 +115,131 @@ const headings = [
               </p>
           </CardContent>
       </Card>
+  </div>
+
+  <h2
+      id="grpc"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      OTLP over gRPC
+  </h2>
+
+  <div class="mb-8 space-y-4 text-muted-foreground">
+      <p>
+          From 1.10 the backend also receives logs, traces and metrics over gRPC, on port
+          <code class="bg-muted px-1 rounded">4317</code>. It is on by default. It uses the same API keys,
+          allowed origins, rate limit and quotas as the HTTP endpoints. Send the key as
+          <code class="bg-muted px-1 rounded">x-api-key</code> or as
+          <code class="bg-muted px-1 rounded">authorization: Bearer</code> metadata.
+      </p>
+      <p>
+          <strong>With Docker Compose the port is not published.</strong> Services on the same Docker
+          network reach <code class="bg-muted px-1 rounded">backend:4317</code>. To send from outside,
+          uncomment the port under the backend service in <code class="bg-muted px-1 rounded">docker-compose.yml</code>.
+          A collector on the same host may already hold 4317: then use another host port.
+      </p>
+      <Code lang="yaml" theme="one-dark-pro" code={`services:
+  backend:
+    ports:
+      - "8080:8080"
+      - "4317:4317"   # or "14317:4317"`} />
+
+      <h3 id="grpc-collector" class="text-lg font-semibold text-foreground scroll-mt-24">Collector configuration</h3>
+      <Code lang="yaml" theme="one-dark-pro" code={`receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:5317
+      http:
+        endpoint: 127.0.0.1:5318
+
+processors:
+  batch: {}
+
+exporters:
+  otlp_grpc:
+    endpoint: your-server:4317
+    compression: gzip
+    tls:
+      insecure: true   # no TLS: use only on a private network
+    headers:
+      x-api-key: \${env:LOGTIDE_API_KEY}
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp_grpc]
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp_grpc]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp_grpc]`} />
+      <p class="text-sm">
+          Older Collector releases name this exporter <code class="bg-muted px-1 rounded">otlp</code>.
+          The receiver ports above are 5317 and 5318 so that a Collector on the LogTide host does not
+          collide with LogTide. Point your applications at the ports you choose.
+      </p>
+
+      <h3 id="grpc-tls" class="text-lg font-semibold text-foreground scroll-mt-24">TLS and proxies</h3>
+      <p>
+          Without settings the port speaks HTTP/2 without TLS. Keep it on a private network, or add TLS
+          in one of two ways: put a proxy in front that terminates TLS and forwards to the backend with
+          h2c, or give the backend a certificate. For Traefik the
+          <code class="bg-muted px-1 rounded">docker-compose.traefik.yml</code> overlay has the lines to
+          uncomment.
+      </p>
+
+      <div class="overflow-x-auto">
+          <table class="w-full text-sm border border-border rounded-lg">
+              <thead class="bg-muted">
+                  <tr>
+                      <th class="px-4 py-2 text-left border-b border-border">Variable</th>
+                      <th class="px-4 py-2 text-left border-b border-border">Default</th>
+                      <th class="px-4 py-2 text-left border-b border-border">Meaning</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">OTLP_GRPC_ENABLED</td><td class="px-4 py-2 border-b border-border">true</td><td class="px-4 py-2 border-b border-border">Set to false to not listen.</td></tr>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">OTLP_GRPC_PORT</td><td class="px-4 py-2 border-b border-border">4317</td><td class="px-4 py-2 border-b border-border">Port the backend listens on. With the Compose files leave it, and change the host side of the port mapping.</td></tr>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">OTLP_GRPC_TLS_CERT, OTLP_GRPC_TLS_KEY</td><td class="px-4 py-2 border-b border-border">unset</td><td class="px-4 py-2 border-b border-border">PEM files, both or none. Paths inside the container, so mount them.</td></tr>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">OTLP_GRPC_PUBLIC_URL</td><td class="px-4 py-2 border-b border-border">unset</td><td class="px-4 py-2 border-b border-border">Address shown in the setup instructions, when it is not the API host on the gRPC port.</td></tr>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">OTLP_GRPC_MAX_CONNECTIONS</td><td class="px-4 py-2 border-b border-border">500</td><td class="px-4 py-2 border-b border-border">Connections held at once.</td></tr>
+                  <tr><td class="px-4 py-2 font-mono text-xs">OTLP_GRPC_MAX_CONCURRENT_REQUESTS</td><td class="px-4 py-2">16</td><td class="px-4 py-2">Calls received at once. One project can hold three quarters of them.</td></tr>
+              </tbody>
+          </table>
+      </div>
+      <p>
+          A wrong setting, a certificate that cannot be read or a port already taken do not stop the
+          backend. It starts without gRPC, says why in its log and on the admin System Health page.
+      </p>
+
+      <h3 id="grpc-limits" class="text-lg font-semibold text-foreground scroll-mt-24">Limits and status codes</h3>
+      <p>
+          One export is at most 16 MB after decompression and 100,000 records. A connection holds at
+          most 16 calls at a time, and a message must arrive within 30 seconds.
+      </p>
+      <div class="overflow-x-auto">
+          <table class="w-full text-sm border border-border rounded-lg">
+              <thead class="bg-muted">
+                  <tr>
+                      <th class="px-4 py-2 text-left border-b border-border">gRPC status</th>
+                      <th class="px-4 py-2 text-left border-b border-border">When</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">UNAVAILABLE</td><td class="px-4 py-2 border-b border-border">The data could not be stored, or the server is busy. It carries a retry delay: exporters send again.</td></tr>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">RESOURCE_EXHAUSTED</td><td class="px-4 py-2 border-b border-border">Rate limit (with a retry delay), a used up quota or an export that is too large (without one, so it is not sent again).</td></tr>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">UNAUTHENTICATED</td><td class="px-4 py-2 border-b border-border">Missing or invalid API key.</td></tr>
+                  <tr><td class="px-4 py-2 border-b border-border font-mono text-xs">PERMISSION_DENIED</td><td class="px-4 py-2 border-b border-border">Origin or IP not in the allowlist of the key, or the organization may not send.</td></tr>
+                  <tr><td class="px-4 py-2 font-mono text-xs">INVALID_ARGUMENT</td><td class="px-4 py-2">The message cannot be read.</td></tr>
+              </tbody>
+          </table>
+      </div>
   </div>
 
   <h2
@@ -691,7 +817,7 @@ services:
       <p class="text-muted-foreground">
           A span with a trace id or a span id that is missing or made only of zeros is not stored, because
           the OpenTelemetry specification does not allow it. A span that failed PII masking is not stored
-          either. The request still succeeds, and the response says how many
+          either, nor is one the database refuses. The request still succeeds, and the response says how many
           spans were left out and why, in the standard <code class="bg-muted px-1 rounded">partialSuccess</code> field:
       </p>
 
@@ -818,11 +944,11 @@ span.end();`}
               <tbody>
                   <tr>
                       <td class="px-4 py-2 border-b border-border font-mono">200</td>
-                      <td class="px-4 py-2 border-b border-border text-muted-foreground">Success</td>
+                      <td class="px-4 py-2 border-b border-border text-muted-foreground">Accepted. Check <code class="bg-muted px-1 rounded">partialSuccess</code> for records that were not stored.</td>
                   </tr>
                   <tr>
                       <td class="px-4 py-2 border-b border-border font-mono">400</td>
-                      <td class="px-4 py-2 border-b border-border text-muted-foreground">Invalid request format</td>
+                      <td class="px-4 py-2 border-b border-border text-muted-foreground">The request cannot be read. Do not retry.</td>
                   </tr>
                   <tr>
                       <td class="px-4 py-2 border-b border-border font-mono">401</td>
@@ -830,15 +956,23 @@ span.end();`}
                   </tr>
                   <tr>
                       <td class="px-4 py-2 border-b border-border font-mono">429</td>
-                      <td class="px-4 py-2 border-b border-border text-muted-foreground">Rate limit exceeded</td>
+                      <td class="px-4 py-2 border-b border-border text-muted-foreground">Rate limit or quota exceeded. Retry later.</td>
                   </tr>
                   <tr>
-                      <td class="px-4 py-2 font-mono">500</td>
-                      <td class="px-4 py-2 text-muted-foreground">Server error</td>
+                      <td class="px-4 py-2 font-mono">503</td>
+                      <td class="px-4 py-2 text-muted-foreground">The data could not be stored (1.10 and later). It comes with <code class="bg-muted px-1 rounded">Retry-After</code>, and OTLP exporters send the batch again.</td>
                   </tr>
               </tbody>
           </table>
       </div>
+
+      <p class="text-muted-foreground mb-4">
+          A <code class="bg-muted px-1 rounded">partialSuccess</code> answer means the other records are stored.
+          OpenTelemetry clients do not send it again, and yours should not either. For logs the field is
+          <code class="bg-muted px-1 rounded">rejectedLogRecords</code> and <code class="bg-muted px-1 rounded">errorMessage</code> lists
+          the <a href="/docs/api/#ingestion-answers" class="text-primary-readable hover:underline">reasons</a>. For traces it is
+          <code class="bg-muted px-1 rounded">rejectedSpans</code>, for metrics <code class="bg-muted px-1 rounded">rejectedDataPoints</code>.
+      </p>
 
       <h3 id="common-issues" class="text-lg font-semibold mb-3 scroll-mt-24">Common Issues</h3>
 

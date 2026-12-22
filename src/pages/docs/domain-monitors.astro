@@ -1,0 +1,142 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Creating a Monitor", slug: "create", depth: 2 },
+  { text: "Domains That Need a Date", slug: "manual-date", depth: 2 },
+  { text: "Where the Date Comes From", slug: "source", depth: 2 },
+  { text: "Notices", slug: "notices", depth: 2 }
+];
+
+const keywords = [
+  "domain expiry monitoring",
+  "domain registration expiry alert",
+  "RDAP monitor",
+  "WHOIS expiry",
+  "LogTide uptime"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Domain Expiry Monitors"
+  description="Be warned before a domain registration expires: RDAP and WHOIS lookups, manual dates for extensions without one, thresholds and notices."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:calendar-clock" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Domain Expiry Monitors</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    A monitor of type <strong>Domain expiry</strong> warns you before a domain registration
+    expires. New in 1.10.
+  </p>
+
+  <h2 id="overview" class={h2}>Overview</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      A domain monitor has a date, not checks: no response time and no uptime. It is valid,
+      expiring, expired or unknown. An expired domain counts as down.
+    </p>
+  </div>
+
+  <h2 id="create" class={h2}>Creating a Monitor</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      In <strong>Uptime</strong>, create a monitor of type <strong>Domain expiry</strong> and enter
+      the domain, without scheme, port or path. A subdomain is reduced to the registered domain:
+      <code>www.shop.example.com</code> becomes <code>example.com</code>. Owners and admins can do
+      this.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Setting</th>
+            <th class={th}>Default</th>
+            <th class="py-2 font-semibold">Range</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Warn (days before)</td><td class={td}>30</td><td class="py-2">2 to 365</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Open an incident (days before)</td><td class={td}>7</td><td class="py-2">1 to 364, lower than the warning</td></tr>
+          <tr><td class={td}>Check interval</td><td class={td}>12 hours</td><td class="py-2">6 hours or longer</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="manual-date" class={h2}>Domains That Need a Date</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Some registries publish no expiry date. For these extensions you have to type it, and update
+      it after every renewal:
+    </p>
+    <p><code>.at</code> <code>.au</code> <code>.be</code> <code>.ch</code> <code>.de</code> <code>.es</code> <code>.eu</code> <code>.nl</code></p>
+    <p>
+      This includes domains such as <code>example.com.au</code>. The date means the end of that day
+      in UTC. Your registrar's control panel shows it.
+    </p>
+    <p>
+      For other extensions the date is optional. It is used only when the registry publishes none,
+      or has never given one. If LogTide finds that a registry publishes no date for your domain,
+      it asks owners and admins once to enter it. Until then no notice is sent for that domain.
+    </p>
+  </div>
+
+  <h2 id="source" class={h2}>Where the Date Comes From</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      LogTide asks the registry over RDAP, then over WHOIS. The monitor page shows the date, its
+      source and when it was read.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>The worker needs outbound HTTPS to <code>data.iana.org</code> and to the registries, and outbound TCP port 43 for WHOIS.</li>
+      <li>If a registry does not answer, the last date read is still used for 3 days.</li>
+      <li>One lookup of a domain is shared by all the monitors of it, so registries are not asked more than needed.</li>
+    </ul>
+  </div>
+
+  <h2 id="notices" class={h2}>Notices</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Notices go to the destinations of the monitor, or to the <strong>Uptime</strong> defaults.
+      See <a href="/docs/notification-routing/">Notification Routing</a>. Each phase is announced
+      once.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Phase</th>
+            <th class="py-2 font-semibold">What happens</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Warning</td><td class="py-2">Notice to the destinations. In-app notification to owners and admins.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Incident</td><td class="py-2">An <a href="/docs/incidents/">incident</a> is opened. PagerDuty and Jira Service Management are paged. All members get an in-app notification.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Expired</td><td class="py-2">The incident becomes critical and the monitor is down.</td></tr>
+          <tr><td class={td}>Renewed</td><td class="py-2">The incident is resolved and on-call alerts are closed.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">
+      Email needs SMTP. The request to enter a missing date goes only to owners and admins.
+      Webhook destinations receive <a href="/docs/webhooks/#event-types"><code>monitor.domain_expiry</code></a>.
+    </p>
+  </div>
+</DocsLayout>

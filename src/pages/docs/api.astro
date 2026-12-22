@@ -183,6 +183,99 @@ curl http://localhost:8080/api/v1/organizations \
 }`}
           />
       </div>
+
+      <p class="text-sm text-muted-foreground mt-3">
+          A <code class="bg-muted px-1 rounded">{'{"logs": [...]}'}</code> body holds 1 to 1,000 logs, and one log that does not
+          match the schema refuses the whole batch with <code class="bg-muted px-1 rounded">400</code>. A body that is a plain
+          array, or NDJSON sent to <code class="bg-muted px-1 rounded">/api/v1/ingest/single</code>, is different: logs that do not
+          match are left out and not listed, and the request is refused only when none matches.
+      </p>
+  </div>
+
+  <div class="mb-8 space-y-4">
+      <h3 id="ingestion-answers" class="text-lg font-semibold scroll-mt-24">Ingestion answers</h3>
+      <p class="text-muted-foreground">
+          From 1.10, LogTide answers success only for data it has stored (or, with the
+          <a href="/docs/async-buffer/" class="text-primary-readable hover:underline">async buffer</a>, handed to the buffer).
+          Before 1.10, a failed database write could be answered as accepted.
+      </p>
+
+      <div class="overflow-x-auto">
+          <table class="w-full text-sm border border-border rounded-lg">
+              <thead class="bg-muted">
+                  <tr>
+                      <th class="text-left p-3 border-b border-border">Answer</th>
+                      <th class="text-left p-3 border-b border-border">Meaning</th>
+                      <th class="text-left p-3 border-b border-border">What the client should do</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">200</td><td class="p-3 border-b border-border">Stored.</td><td class="p-3 border-b border-border">Nothing.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">200 with rejected</td><td class="p-3 border-b border-border">The other logs are stored, the listed ones are not.</td><td class="p-3 border-b border-border">Do not send the whole batch again, or the stored logs are stored twice. Look at the reason.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">400, 401, 403, 413</td><td class="p-3 border-b border-border">The request is refused.</td><td class="p-3 border-b border-border">Do not retry. Fix the request, the key or its allowed origins.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">429</td><td class="p-3 border-b border-border">Rate limit or quota.</td><td class="p-3 border-b border-border">Wait, then send again.</td></tr>
+                  <tr><td class="p-3 font-mono text-xs">503</td><td class="p-3">The data could not be stored now.</td><td class="p-3">Keep the batch and send it again after the seconds in <code class="bg-muted px-1 rounded">Retry-After</code> (5 for a storage failure).</td></tr>
+              </tbody>
+          </table>
+      </div>
+
+      <h4 class="font-semibold">Partly stored batch</h4>
+      <Code
+          lang="json"
+          theme="one-dark-pro"
+          code={`{
+"received": 2,
+"rejected": [
+  { "index": 1, "reason": "pii_masking_failed" }
+],
+"timestamp": "2026-12-22T10:30:02Z"
+}`}
+      />
+      <p class="text-sm text-muted-foreground">
+          <code class="bg-muted px-1 rounded">index</code> is the position of the log in the batch you sent, from 0.
+          It is missing for a record that a server extension created itself. The status stays
+          <code class="bg-muted px-1 rounded">200</code> also when every log is rejected, with
+          <code class="bg-muted px-1 rounded">received</code> at 0.
+      </p>
+      <div class="overflow-x-auto">
+          <table class="w-full text-sm border border-border rounded-lg">
+              <thead class="bg-muted">
+                  <tr>
+                      <th class="text-left p-3 border-b border-border">Reason</th>
+                      <th class="text-left p-3 border-b border-border">Meaning</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">pii_masking_failed</td><td class="p-3 border-b border-border">The log could not be masked, so it was not stored.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">storage_refused</td><td class="p-3 border-b border-border">The database cannot hold this log. Sending it again will not help.</td></tr>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">storage_failed</td><td class="p-3 border-b border-border">The database stored the others but not this one. You can send this log again.</td></tr>
+                  <tr><td class="p-3 font-mono text-xs">nested_too_deep</td><td class="p-3">The metadata has more than 100 levels of nesting.</td></tr>
+              </tbody>
+          </table>
+      </div>
+
+      <h4 class="font-semibold">Storage unavailable</h4>
+      <Code
+          lang="text"
+          theme="one-dark-pro"
+          code={`HTTP/1.1 503 Service Unavailable
+Retry-After: 5
+
+{
+  "statusCode": 503,
+  "error": "The data could not be stored, send it again later",
+  "code": "storage.unavailable"
+}`}
+      />
+      <ul class="list-disc list-inside space-y-2 ml-2 text-muted-foreground">
+          <li>Keep the data until you get a <code class="bg-muted px-1 rounded">200</code>. Retry with a growing delay if the answer stays <code class="bg-muted px-1 rounded">503</code>.</li>
+          <li>Send what piled up in batches of at most 1,000 logs. A bigger <code class="bg-muted px-1 rounded">{'{"logs": [...]}'}</code> batch gets <code class="bg-muted px-1 rounded">400</code> every time.</li>
+          <li>A retry can store a few records twice, for example when a connection to the database drops after the write.</li>
+      </ul>
+      <p class="text-muted-foreground">
+          The OTLP endpoints answer the same way. See
+          <a href="/docs/opentelemetry/#response-codes" class="text-primary-readable hover:underline">OpenTelemetry response codes</a>.
+      </p>
   </div>
 
   <h2
@@ -484,6 +577,7 @@ for (const evt of events) {
                   <code class="bg-muted px-1 rounded">429 Too Many Requests</code> - Rate limit exceeded
               </li>
               <li><code class="bg-muted px-1 rounded">500 Internal Server Error</code> - Server error</li>
+              <li><code class="bg-muted px-1 rounded">503 Service Unavailable</code> - Data could not be stored, or a log query took too long</li>
               <li><code class="bg-muted px-1 rounded">504 Gateway Timeout</code> - A trace or span query ran past the analytics time limit</li>
           </ul>
       </div>

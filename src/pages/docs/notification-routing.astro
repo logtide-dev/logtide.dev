@@ -14,6 +14,8 @@ const headings = [
   { text: "Email Fallback", slug: "email-fallback", depth: 2 },
   { text: "Routing Preview", slug: "routing-preview", depth: 2 },
   { text: "PagerDuty", slug: "pagerduty", depth: 2 },
+  { text: "Telegram, Pushover and ntfy", slug: "messaging", depth: 2 },
+  { text: "Jira Service Management", slug: "jira-service-management", depth: 2 },
   { text: "Alert Lifecycle", slug: "alert-lifecycle", depth: 2 }
 ];
 
@@ -78,6 +80,10 @@ const keywords = [
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Microsoft Teams</td><td class="py-2">Paste a Teams incoming webhook or Power Automate Workflows URL. Messages are sent as Adaptive Cards.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">PagerDuty</td><td class="py-2">Enter an Events API v2 routing key. See <a href="#pagerduty">PagerDuty</a>.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Discord</td><td class="py-2">Paste a Discord webhook URL. Messages are sent as embeds.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Telegram</td><td class="py-2">Bot token, chat ID and optional topic ID. See <a href="#messaging">Telegram, Pushover and ntfy</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Pushover</td><td class="py-2">User or group key and application token.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">ntfy</td><td class="py-2">Server URL, topic and optional access token.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Jira Service Management</td><td class="py-2">API key of an API integration. See <a href="#jira-service-management">Jira Service Management</a>.</td></tr>
           <tr><td class="py-2 pr-4">Webhook</td><td class="py-2">Any URL that passes SSRF protection. Receives the signed <a href="/docs/webhooks/#event-envelope">event envelope</a>. Method, custom headers, and bearer or basic authentication are configurable.</td></tr>
         </tbody>
       </table>
@@ -99,9 +105,9 @@ const keywords = [
 
   <div class="mb-8 space-y-4">
     <p>
-      Notifications belong to one of six event types: <strong>Alerts</strong>,
+      Notifications belong to one of seven event types: <strong>Alerts</strong>,
       <strong>Security detections</strong>, <strong>Security incidents</strong>,
-      <strong>Uptime</strong>, <strong>Errors</strong> and <strong>Hardware health</strong>. For each notification LogTide applies the
+      <strong>Uptime</strong>, <strong>Errors</strong>, <strong>Project health</strong> and <strong>Hardware health</strong>. For each notification LogTide applies the
       same three steps:
     </p>
 
@@ -212,8 +218,8 @@ const keywords = [
       <code>eventType</code> is one of <code>alert</code>, <code>sigma</code> (security
       detections), <code>incident</code> (security incidents), <code>error</code> and
       <code>monitoring</code> (uptime). <code>type</code> is <code>email</code>,
-      <code>webhook</code>, <code>slack</code>, <code>teams</code>, <code>discord</code> or
-      <code>pagerduty</code>. When nothing resolves, <code>destinations</code> is empty and
+      <code>webhook</code>, <code>slack</code>, <code>teams</code>, <code>discord</code>,
+      <code>pagerduty</code>, <code>telegram</code>, <code>pushover</code>, <code>ntfy</code> or <code>jsm</code>. When nothing resolves, <code>destinations</code> is empty and
       <code>fallback</code> is <code>"owners_admins_email"</code> if SMTP is configured, otherwise
       <code>null</code>. Pass up to 50 comma-separated <code>channelIds</code> to preview a
       selection; omit it to preview the organization defaults.
@@ -259,6 +265,68 @@ const keywords = [
     </p>
   </div>
 
+  <h2 id="messaging" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Telegram, Pushover and ntfy
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      These destinations are new in 1.10. They receive the same events as a webhook, including the
+      resolution of an alert. Their secrets are encrypted when the server has an
+      <a href="/docs/encryption-key/">encryption key</a>.
+    </p>
+
+    <h3 id="telegram" class="text-lg font-semibold scroll-mt-24">Telegram</h3>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Create a bot with BotFather and copy its token.</li>
+      <li>Add the bot to the chat. The <strong>Chat ID</strong> is the numeric id of the chat, or <code>@channelname</code>.</li>
+      <li>For a group with topics, set the <strong>Topic ID</strong>.</li>
+      <li>Log text that Telegram could turn into a mention, command or link is shown as code.</li>
+    </ul>
+
+    <h3 id="pushover" class="text-lg font-semibold scroll-mt-24">Pushover</h3>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Create an application in Pushover. Enter your user or group key and the application token.</li>
+      <li>Critical and high messages use priority 1, which passes quiet hours. Low and informational ones use -1. Emergency priority is not used.</li>
+      <li>The text is cut at 1,024 characters.</li>
+    </ul>
+
+    <h3 id="ntfy" class="text-lg font-semibold scroll-mt-24">ntfy</h3>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Enter the server, for example <code>https://ntfy.sh</code>, and the topic (letters, numbers, underscores and dashes, at most 64).</li>
+      <li>Add an access token for a protected topic. When you change the server, type the token again.</li>
+      <li>Priority follows the severity: critical 5, high 4, medium 3, low and informational 2. A resolution uses 3.</li>
+      <li>A server on a private address needs <code>MONITOR_ALLOW_PRIVATE_TARGETS=true</code>, like a private webhook.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">
+      Messages are retried like webhooks and appear in the <strong>Delivery log</strong>. Each
+      destination has a <strong>Test</strong> button.
+    </p>
+  </div>
+
+  <h2 id="jira-service-management" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Jira Service Management
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      For on-call teams. LogTide opens alerts in Jira Service Management and closes them when the
+      problem ends. In the Integrations page of an operations team, add an API integration and copy
+      its API key.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>It receives alert rules, uptime monitors, domain expiry, security incidents, project health, hardware health and errors (new, regressed or escalating groups).</li>
+      <li>Single security detections and repeated occurrences of an error are not sent.</li>
+      <li>Alerts are closed when the alert rule resolves, the monitor recovers, the domain is renewed, or the project or host is healthy again. Security incidents and errors are not closed by LogTide.</li>
+      <li>Priorities: critical P1, high P2, medium P3, low P4, informational P5.</li>
+      <li><strong>Test</strong> creates a low priority alert and closes it at once.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">
+      This is not the <a href="/docs/error-issues/">Jira issue tracker</a> integration, which creates
+      issues from errors.
+    </p>
+  </div>
+
   <h2 id="alert-lifecycle" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
     Alert Lifecycle
   </h2>
@@ -272,7 +340,7 @@ const keywords = [
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li><strong>Transition to firing</strong> - one notification when the rule starts firing, and an <a href="/docs/incidents/">incident</a> is opened. A sustained problem no longer produces a notification per minute.</li>
       <li><strong>Re-notify</strong> - set <code>renotify_minutes</code> (5 to 1,440) to repeat the notification at that interval while the rule keeps firing. Leave it empty to never repeat.</li>
-      <li><strong>Resolved</strong> - when the rule returns to OK, LogTide sends the <a href="/docs/webhooks/#alert-resolved"><code>alert.resolved</code></a> event to webhook, Slack, Teams and PagerDuty destinations, and resolves the incident. Nothing is sent by email or to the in-app panel for the resolution, and no resolved event is sent if the firing notification itself never went out (for example because the rule was snoozed the whole time).</li>
+      <li><strong>Resolved</strong> - when the rule returns to OK, LogTide sends the <a href="/docs/webhooks/#alert-resolved"><code>alert.resolved</code></a> event to every destination except email, and resolves the incident. Nothing is sent by email or to the in-app panel for the resolution, and no resolved event is sent if the firing notification itself never went out (for example because the rule was snoozed the whole time).</li>
       <li><strong>Snooze</strong> - mute a rule for 1 hour, 4 hours, 24 hours or until a date, up to 365 days (<code>POST /api/v1/alerts/:id/snooze</code> with <code>until</code>, <code>DELETE</code> to end it). A snoozed rule keeps evaluating and tracking its state but sends no triggers or re-notifications. Resolutions are still sent. If the rule is still firing when the snooze ends, you get one notification.</li>
     </ul>
 

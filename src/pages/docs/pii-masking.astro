@@ -1,0 +1,134 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Rules", slug: "rules", depth: 2 },
+  { text: "Extracted Fields", slug: "extracted-fields", depth: 2 },
+  { text: "Identifiers", slug: "identifiers", depth: 2 },
+  { text: "When Masking Cannot Run", slug: "failures", depth: 2 }
+];
+
+const keywords = [
+  "LogTide PII masking",
+  "redact sensitive data in logs",
+  "hash email addresses in logs",
+  "mask extracted fields",
+  "log identifiers masking"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="PII Masking"
+  description="How LogTide hides sensitive data before storing it, including the fields a log pipeline extracts and the identifiers used to correlate logs."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:shield-alert" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">PII Masking</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    Masking rules hide sensitive values before data is written to storage. From 1.10 they also
+    cover the fields a pipeline extracts and the identifiers LogTide keeps to correlate logs.
+  </p>
+
+  <h2 id="overview" class={h2}>Overview</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Rules are under <strong>Settings → PII masking</strong>. A rule applies to all projects of
+      the organization, or to one project. With no rule enabled, nothing is masked.
+    </p>
+  </div>
+
+  <h2 id="rules" class={h2}>Rules</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The built-in rules are disabled until you enable them: email addresses, credit card
+      numbers, US phone numbers, US social security numbers, IP addresses, API keys and
+      sensitive field names. You can also add your own rules, by regular expression or by field
+      name.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Action</th>
+            <th class="py-2 font-semibold">Stored value</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Mask</td><td class="py-2">Part of the value is hidden and part stays readable.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Redact</td><td class="py-2">The value is replaced by a label such as <code>[REDACTED_EMAIL]</code>.</td></tr>
+          <tr><td class={td}>Hash</td><td class="py-2">The value is replaced by a token such as <code>[HASH:1a2b3c4d5e6f7a8b]</code>. The same value gives the same token, so logs stay linked.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="extracted-fields" class={h2}>Extracted Fields</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      A <a href="/docs/log-pipelines/">pipeline</a> reads the log before masking, so that its
+      patterns match. The fields it extracts are masked before they are stored.
+    </p>
+    <p>
+      Applying the rules to each field is not enough. A rule such as
+      <code>password=\S+</code> hides the value in the message, but not in a field that holds the
+      value alone. So when masking changed the text a step read, a field is kept only if its
+      value is still readable in the masked text. If it is not, the field is stored as
+      <code>[REDACTED]</code> or as a masking label, or it is left out.
+    </p>
+    <p class="text-sm text-muted-foreground">
+      GeoIP fields are the exception: the location stays even when the IP address is masked. The
+      address itself is stored in its masked form.
+    </p>
+  </div>
+
+  <h2 id="identifiers" class={h2}>Identifiers</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      LogTide picks identifiers, such as request or user ids, out of each log to find related
+      logs. They follow the masking of the log:
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A value still readable in the masked log is kept.</li>
+      <li>A value replaced by a hash is kept as the hash token, so related logs are still found.</li>
+      <li>Any other hidden value is not kept, and a masking label never becomes an identifier.</li>
+    </ul>
+    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:alert-circle" class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">Identifiers stored before 1.10 are not changed</h4>
+          <p class="text-sm text-muted-foreground">
+            The upgrade does not rewrite them. An identifier that was stored in clear stays in
+            clear.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="failures" class={h2}>When Masking Cannot Run</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>If the rules cannot be read, nothing is stored and the request gets <code>503</code>. Send it again.</li>
+      <li>If one log cannot be masked, it is not stored. The response lists it with the reason <code>pii_masking_failed</code>. See <a href="/docs/api/#ingestion-answers">ingestion answers</a>.</li>
+      <li>If an extracted field cannot be masked, the field is left out and the log is stored.</li>
+    </ul>
+  </div>
+</DocsLayout>

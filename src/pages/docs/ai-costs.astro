@@ -1,0 +1,141 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "What a Span Needs", slug: "attributes", depth: 2 },
+  { text: "Reading a Cost", slug: "reading", depth: 2 },
+  { text: "Price List", slug: "prices", depth: 2 },
+  { text: "Your Own Prices", slug: "own-prices", depth: 2 }
+];
+
+const keywords = [
+  "LLM cost tracking",
+  "AI conversation cost",
+  "token price list",
+  "OpenTelemetry gen_ai cost",
+  "LogTide AI conversations"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="AI Costs"
+  description="The cost of AI conversations in LogTide: which span attributes are read, where the prices come from, how to set your own and what a partial cost means."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:circle-dollar-sign" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">AI Costs</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    From 1.10, <a href="/docs/traces/#conversations">AI Conversations</a> show what their model
+    calls cost, per conversation and per turn.
+  </p>
+
+  <h2 id="overview" class={h2}>Overview</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The cost is computed when you look at it, from the token counts on the spans and the price of
+      the model on the day of the call. It is in US dollars. It is an estimate for your own use, not
+      your provider's bill.
+    </p>
+  </div>
+
+  <h2 id="attributes" class={h2}>What a Span Needs</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The spans follow the OpenTelemetry GenAI conventions. Costs are counted for model calls
+      (<code>gen_ai.operation.name</code> of <code>chat</code>, <code>text_completion</code> or
+      <code>generate_content</code>) and for <code>embeddings</code>.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Attribute</th>
+            <th class="py-2 font-semibold">Used for</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><code>gen_ai.response.model</code>, else <code>gen_ai.request.model</code></td><td class="py-2">The model.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><code>gen_ai.provider.name</code>, else <code>gen_ai.system</code></td><td class="py-2">The provider.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><code>gen_ai.usage.input_tokens</code>, <code>gen_ai.usage.output_tokens</code></td><td class="py-2">The tokens. <code>prompt_tokens</code> and <code>completion_tokens</code> are read too.</td></tr>
+          <tr><td class={td}><code>gen_ai.usage.cache_read.input_tokens</code>, <code>gen_ai.usage.cache_write.input_tokens</code></td><td class="py-2">Cached input, priced apart. They are part of the input tokens. <code>cache_creation.input_tokens</code> is read too.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="reading" class={h2}>Reading a Cost</h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Shown</th>
+            <th class="py-2 font-semibold">Meaning</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><code>$0.42</code></td><td class="py-2">The cost of the calls.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><code>$0.42+</code></td><td class="py-2">The real cost is higher. A model has no price, some calls have no token counts, reasoning or audio tokens have no price of their own, or turns were lost to <a href="/docs/trace-sampling/">sampling</a>. The page says which.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><code>Price not set</code></td><td class="py-2">No price for the model. LogTide does not show zero for an unknown cost.</td></tr>
+          <tr><td class={td}><code>Unknown</code></td><td class="py-2">The calls carry no token counts.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">
+      In the conversation API the <code>cost</code> object has <code>usd</code>,
+      <code>partial</code>, <code>missingModels</code>, <code>unpricedTokens</code>,
+      <code>missingUsage</code>, <code>sampled</code> and <code>cacheOutsideInput</code>.
+      <code>usd</code> is null when nothing could be priced.
+    </p>
+  </div>
+
+  <h2 id="prices" class={h2}>Price List</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Each release ships with a price list. The worker also downloads the public list of
+      <a href="https://models.dev" target="_blank" rel="noopener noreferrer">models.dev</a> once a
+      day. The download sends nothing about you. To turn it off, for example on a network without
+      internet access:
+    </p>
+    <Code lang="bash" theme="one-dark-pro" code={`AI_PRICES_DOWNLOAD_ENABLED=false`} />
+    <p>
+      A new price applies from the day it is first seen, so past calls keep the price they had. A
+      model is matched by provider and name. A date, region or provider prefix in the name is
+      ignored when there is no exact match. When LogTide cannot tell which price applies, it sets
+      none. Models run on your own machines, for example with Ollama or vLLM, get no price from the
+      name of the model alone.
+    </p>
+  </div>
+
+  <h2 id="own-prices" class={h2}>Your Own Prices</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      <strong>Settings → AI prices</strong> lists the models called in the last 7 days with the
+      price in use. Owners and admins can set a price of their own for a model.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Prices are in US dollars per million tokens: input, output, cache read and cache write. An empty cache price costs as input.</li>
+      <li><strong>Applies from</strong> is today unless you choose a day. Calls before it keep the public price. If the public list never priced the model, your first price covers earlier calls too.</li>
+      <li>A price can have tiers that start above a number of input tokens, up to 8 in all.</li>
+      <li>Your price wins over the public one. Removing it removes all your prices for that model, and the public price applies again, also to past calls.</li>
+    </ul>
+  </div>
+</DocsLayout>

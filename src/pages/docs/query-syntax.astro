@@ -8,7 +8,8 @@ const headings = [
   { text: "Words and Phrases", slug: "words-and-phrases", depth: 2 },
   { text: "Field Clauses", slug: "field-clauses", depth: 2 },
   { text: "Negation and Missing Fields", slug: "negation", depth: 2 },
-  { text: "OR Groups", slug: "or-groups", depth: 2 },
+  { text: "OR and Groups", slug: "or-groups", depth: 2 },
+  { text: "Regular Expressions", slug: "regex", depth: 2 },
   { text: "Built-in Fields", slug: "built-in-fields", depth: 2 },
   { text: "Metadata Fields", slug: "metadata-fields", depth: 2 },
   { text: "Time and Scope", slug: "time-and-scope", depth: 2 },
@@ -26,13 +27,14 @@ const keywords = [
   "log query field filters",
   "search logs by metadata",
   "log search OR exclude phrase",
+  "log search regex",
   "LogTide logs API q parameter"
 ];
 ---
 
 <DocsLayout
   title="Query Syntax"
-  description="The LogTide log query language: words, phrases, field filters, negation, OR groups, metadata clauses, limits, and search on TimescaleDB, ClickHouse, MongoDB."
+  description="The LogTide log query language: words, phrases, field filters, negation, OR groups, regex, metadata clauses, limits, and search on TimescaleDB, ClickHouse, MongoDB."
   keywords={keywords}
   headings={headings}
 >
@@ -57,7 +59,9 @@ const keywords = [
     <p>
       A query is a list of clauses separated by whitespace. Every clause must match, so
       <code>timeout db</code> finds logs containing both words. Clauses are either free text
-      (matched against the log message) or <code>key:value</code> field filters.
+      (matched against the log message) or <code>key:value</code> field filters. From 1.10 clauses
+      can be grouped with parentheses, and a <a href="#regex">regular expression</a> can match
+      the message or a field.
     </p>
 
     <div class="overflow-x-auto">
@@ -73,6 +77,8 @@ const keywords = [
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>"connection refused"</code></td><td class="py-2">The message contains this exact phrase (case-insensitive).</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>-debug</code> &middot; <code>-"health check"</code></td><td class="py-2">Exclude logs matching the word or phrase.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>timeout OR refused</code></td><td class="py-2">Either word. <code>OR</code> must be uppercase.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>(service:api) OR (level:error)</code></td><td class="py-2">Either group matches. 1.10 and later.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>~("user [0-9]+")</code></td><td class="py-2">The message matches the regular expression. 1.10 and later.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>service:api</code></td><td class="py-2">Field equals value.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>-service:api</code></td><td class="py-2">Field does not equal value.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>level:(error OR critical)</code></td><td class="py-2">Field is one of the listed values.</td></tr>
@@ -187,23 +193,96 @@ const keywords = [
   </div>
 
   <h2 id="or-groups" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
-    OR Groups
+    OR and Groups
   </h2>
 
   <div class="mb-8 space-y-4">
     <p>
-      <code>OR</code> (uppercase) joins the two terms next to it into an any-of group. Groups are
-      AND-ed with the rest of the query, so <code>timeout OR refused db</code> means
-      <code>(timeout OR refused) AND db</code>. There are no nested parentheses.
+      <code>OR</code> (uppercase) binds tighter than a space, so <code>timeout OR refused db</code>
+      means <code>(timeout OR refused) AND db</code>. Without parentheses, <code>OR</code> joins
+      terms of one kind:
     </p>
 
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li>Between free-text terms: <code>timeout OR "connection reset"</code>.</li>
-      <li>Between values of one field: <code>env:prod OR env:staging</code> is the same as <code>env:(prod OR staging)</code>.</li>
-      <li>OR between clauses of different fields (<code>service:api OR level:error</code>) is an error with a hint. Run two searches, or use a list on a single field.</li>
-      <li>OR cannot join excluded terms (<code>-a OR -b</code>).</li>
-      <li>Parentheses are only valid as a value list after a key, like <code>key:(a OR b)</code>. Quote text that contains parentheses.</li>
+      <li>Words, phrases and message regexes: <code>timeout OR "connection reset"</code>.</li>
+      <li>Values and regexes of one field: <code>env:prod OR env:staging</code> is the same as <code>env:(prod OR staging)</code>.</li>
     </ul>
+
+    <p>
+      To join different conditions, put each side in parentheses. The parentheses are part of the
+      syntax from 1.10.
+    </p>
+    <Code
+      lang="text"
+      theme="one-dark-pro"
+      code={`(service:api) OR (level:error)
+(service:api level:error) OR (service:worker "job failed") env:prod
+-(service:api path:/health)`}
+    />
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><code>-(...)</code> excludes what the whole group matches.</li>
+      <li>Excluded terms and groups cannot be joined with <code>OR</code>.</li>
+      <li>A comparison cannot be joined with <code>OR</code> directly, but a group can: <code>(latency:&gt;500) OR (level:error)</code>.</li>
+      <li>A group starts with <code>(</code> at the start of a term. Put a space after its <code>)</code>. Parentheses inside a word are still an error: quote the text.</li>
+      <li>Up to 10 levels of nesting and 50 conditions.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">
+      Every query that was valid before 1.10 keeps its meaning.
+    </p>
+  </div>
+
+  <h2 id="regex" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Regular Expressions
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      <code>~("...")</code> matches the message and <code>key:~("...")</code> a field. Use
+      <code>~i(...)</code> to ignore case, and <code>-</code> in front to exclude. A field that the
+      log does not have never matches.
+    </p>
+    <Code
+      lang="text"
+      theme="one-dark-pro"
+      code={`~("user [0-9]+ failed")
+path:~i("^/api/v[0-9]+/") -~("healthcheck")
+~("timeout|deadline exceeded") service:worker`}
+    />
+    <p>The same subset works on every storage engine:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Literals, <code>.</code>, classes such as <code>[a-z]</code> and <code>[^0-9]</code>, groups <code>(...)</code> and <code>(?:...)</code>, <code>|</code>.</li>
+      <li>Repeats <code>*</code>, <code>+</code>, <code>?</code>, <code>&#123;n&#125;</code>, <code>&#123;n,&#125;</code>, <code>&#123;n,m&#125;</code>.</li>
+      <li><code>^</code> and <code>$</code> are the start and end of the whole value. <code>.</code> does not match a newline.</li>
+      <li><code>\b</code>, <code>\d</code>, <code>\w</code>, <code>\s</code> (ASCII), <code>\n</code>, <code>\t</code>, <code>\r</code> and escaped punctuation.</li>
+      <li>Not supported: lookahead, lookbehind, backreferences, named groups, inline flags and POSIX classes.</li>
+    </ul>
+    <p>
+      Inside the quotes only <code>\"</code> is read by the query language. Every other backslash
+      belongs to the regular expression.
+    </p>
+    <p>
+      At most 500 characters per regex, 5 regexes per query and 255 for one repeat count. A very
+      large pattern is refused.
+    </p>
+
+    <h3 id="regex-engines" class="text-lg font-semibold scroll-mt-24">Limits by storage engine</h3>
+    <p>
+      Some patterns could run for a very long time on one long value, and some databases cannot
+      stop them there. LogTide refuses those with an error.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>ClickHouse</strong> refuses a counted gap after text that can occur again, such as <code>error.&#123;0,50&#125;timeout</code>. Use <code>error.*timeout</code> or a smaller bound.</li>
+      <li><strong>MongoDB</strong> is stricter. A <code>*</code>, <code>+</code> or <code>&#123;n,&#125;</code> repeats one character or class, not a group. In general it needs before it a fixed character that it cannot match, or <code>^</code> at the start. Gaps such as <code>error.*timeout</code> work. Otherwise use a bounded repeat like <code>&#123;0,100&#125;</code>. The error says what to change.</li>
+      <li><strong>TimescaleDB</strong> accepts the whole subset.</li>
+    </ul>
+    <p>
+      A search has a 30 second time limit. A regex has to read every log that the other filters
+      leave, so narrow the time range or add a service.
+    </p>
+    <p>
+      In live tail the server matches the regex. If it takes too long on some logs they are left
+      out, and a warning says so.
+    </p>
   </div>
 
   <h2 id="built-in-fields" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -234,7 +313,8 @@ const keywords = [
     <p class="text-sm text-muted-foreground">
       Any other operator on a built-in field (<code>service:*api*</code>, <code>level:*</code>,
       <code>-trace:abc</code>) is a parse error, so the search bar, the API and live tail always
-      agree. Each built-in can appear once as a positive filter; use a list
+      agree. The one addition is a <a href="#regex">regex</a>, such as <code>service:~("^api-")</code>.
+      Outside groups, each built-in can appear once as a positive filter; use a list
       (<code>service:(api OR worker)</code>) for several values. Key names are case-sensitive.
     </p>
   </div>
@@ -319,6 +399,7 @@ path:*admin*`}
     <p>Only attribute clauses are accepted here:</p>
 
     <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Groups and regular expressions are not accepted here.</li>
       <li>Words, phrases and <code>OR</code> between words are an error (<em>Free text is not supported here, use key:value clauses</em>). Search the message of a log in the logs explorer instead.</li>
       <li>Built-in keys such as <code>service:</code>, <code>level:</code> or <code>trace:</code> are an error. Use the service and operation filters and the facets of the Traces page.</li>
       <li>An error carries the character position of the problem, in the app and in the API (<code>400</code> with <code>error</code> and <code>position</code>).</li>
@@ -358,9 +439,10 @@ path:*admin*`}
 
   <div class="mb-8 space-y-4">
     <p>
-      Only genuinely malformed input is rejected: an unclosed quote or parenthesis, an
-      <code>OR</code> without a term on both sides, an <code>OR</code> between different fields, an
-      unknown <code>level</code> value, or an operator a built-in field does not support. Each error
+      Malformed input is rejected: an unclosed quote or parenthesis, an
+      <code>OR</code> without a term on both sides, an <code>OR</code> between different fields
+      without parentheses, an unknown <code>level</code> value, an operator a built-in field does not
+      support, or a regex that is not supported or too expensive for the storage engine. Each error
       carries the character position of the problem. The UI underlines that token, and the API
       answers HTTP 400. For <code>service:api OR level:error</code> the response is:
     </p>
@@ -369,7 +451,7 @@ path:*admin*`}
       lang="json"
       theme="one-dark-pro"
       code={`{
-  "error": "OR can only join free-text terms, or values of the same field; use key:(a OR b)",
+  "error": "OR between different conditions needs parentheses: (service:api) OR (level:error)",
   "position": 12
 }`}
     />
@@ -443,6 +525,8 @@ path:*admin*`}
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Values in one list</td><td class="py-2">50</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Length of one value</td><td class="py-2">1,000 characters</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Length of a field key</td><td class="py-2">200 characters</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Conditions and nesting of a query with groups</td><td class="py-2">50 conditions, 10 levels</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Regular expressions</td><td class="py-2">5 per query, 500 characters each</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Histogram buckets</td><td class="py-2">At most 1,000. A wider range with a small <code>bucketSeconds</code> is rejected with HTTP 400; omit <code>bucketSeconds</code> to let LogTide pick a size.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Facet fields per request</td><td class="py-2">12</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Facet values per field</td><td class="py-2">50</td></tr>
@@ -452,9 +536,6 @@ path:*admin*`}
       </table>
     </div>
 
-    <p class="text-sm text-muted-foreground">
-      Nested parentheses are not supported.
-    </p>
   </div>
 
   <h2 id="storage-engines" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
@@ -464,8 +545,9 @@ path:*admin*`}
   <div class="mb-8 space-y-4">
     <p>
       The grammar, the field rules and the handling of missing keys are identical on all three
-      engines and pinned by a shared conformance suite. The differences are in how free-text words
-      are looked up:
+      engines and pinned by a shared conformance suite. They differ in which
+      <a href="#regex-engines">regular expressions</a> they refuse, and in how free-text words are
+      looked up:
     </p>
 
     <div class="overflow-x-auto">
@@ -485,8 +567,8 @@ path:*admin*`}
     </div>
 
     <p class="text-sm text-muted-foreground">
-      English stemming on TimescaleDB is the one documented difference. Quoted phrases are never
-      stemmed. See <a href="/docs/storage-engines/">Storage Engines</a> for
+      English stemming on TimescaleDB is the one difference in what a word search returns. Quoted
+      phrases are never stemmed. See <a href="/docs/storage-engines/">Storage Engines</a> for
       engine requirements.
     </p>
   </div>

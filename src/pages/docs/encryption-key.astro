@@ -1,0 +1,118 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Overview", slug: "overview", depth: 2 },
+  { text: "Creating the Key", slug: "create", depth: 2 },
+  { text: "What Needs It", slug: "what-needs-it", depth: 2 },
+  { text: "Losing or Changing It", slug: "lost", depth: 2 }
+];
+
+const keywords = [
+  "LOGTIDE_ENCRYPTION_KEY",
+  "LogTide encryption key",
+  "encrypt notification tokens",
+  "LogTide secrets"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Encryption Key"
+  description="LOGTIDE_ENCRYPTION_KEY encrypts the tokens of notification channels and issue trackers: how to create it, what needs it and what happens if it is lost."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:key-round" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Encryption Key</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    <code>LOGTIDE_ENCRYPTION_KEY</code> encrypts the tokens LogTide has to keep in order to call
+    other services. It is new in 1.10.
+  </p>
+
+  <h2 id="overview" class={h2}>Overview</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The tokens are encrypted with AES-256-GCM before they are written to the database. The key
+      stays in your configuration. A database backup alone does not contain it.
+    </p>
+  </div>
+
+  <h2 id="create" class={h2}>Creating the Key</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The key is 32 random bytes in base64:</p>
+    <Code lang="bash" theme="one-dark-pro" code={`openssl rand -base64 32`} />
+    <p>Put it in your <code>.env</code> and recreate the backend and the worker:</p>
+    <Code lang="bash" theme="one-dark-pro" code={`# .env
+LOGTIDE_ENCRYPTION_KEY=paste_the_output_here`} />
+    <Code lang="bash" theme="one-dark-pro" code={`docker compose up -d`} />
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>The backend and the worker need the same key. The Compose files of 1.10 pass it to both. An older <code>docker-compose.yml</code> does not: see <a href="/docs/upgrade-1-10/">Upgrade to 1.10</a>.</li>
+      <li>Any other value than 32 bytes in base64 stops the backend and the worker at startup.</li>
+      <li>The install script creates a key on a new installation. It never adds one to an existing <code>.env</code>.</li>
+    </ul>
+    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:alert-circle" class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">Keep a copy</h4>
+          <p class="text-sm text-muted-foreground">
+            Store the key somewhere safe, apart from the database backups.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="what-needs-it" class={h2}>What Needs It</h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class={th}>Feature</th>
+            <th class={th}>Without a key</th>
+            <th class="py-2 font-semibold">Encrypted with a key</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><a href="/docs/error-issues/">GitHub, Linear and Jira integrations</a></td><td class={td}>Cannot be connected.</td><td class="py-2">The token or API key.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Telegram, Pushover, ntfy and Jira Service Management destinations</td><td class={td}>Work, with the secrets stored in clear. The form says so.</td><td class="py-2">Bot token, user key and application token, access token, API key.</td></tr>
+          <tr><td class={td}>Webhook, Slack, Teams, Discord and PagerDuty destinations</td><td class={td}>As before.</td><td class="py-2">Nothing. Their URLs and keys are stored unencrypted, as before.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">
+      If you add a key later, open each Telegram, Pushover, ntfy and Jira Service Management
+      destination and save it again. That encrypts its secrets.
+    </p>
+  </div>
+
+  <h2 id="lost" class={h2}>Losing or Changing It</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Without the key that encrypted them, the tokens cannot be read. Nothing else is affected:
+      logs, traces, metrics and accounts do not depend on it.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Destinations show <strong>Reconnect</strong> and their messages are not sent. Edit each one and enter its secrets again.</li>
+      <li>Issue trackers show <strong>Reconnect</strong>. Give each one a new token.</li>
+      <li>There is no key rotation. Changing the key has the same effect as losing it.</li>
+      <li>If you put the old key back before entering the secrets again, the stored ones can be read again.</li>
+    </ul>
+  </div>
+</DocsLayout>

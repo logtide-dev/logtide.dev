@@ -1,0 +1,160 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Before You Start", slug: "before", depth: 2 },
+  { text: "Back Up", slug: "backup", depth: 2 },
+  { text: "Upgrade", slug: "upgrade", depth: 2 },
+  { text: "What Changes", slug: "changes", depth: 2 },
+  { text: "Going Back to 1.9", slug: "rollback", depth: 2 }
+];
+
+const keywords = [
+  "upgrade LogTide 1.10",
+  "LogTide upgrade guide",
+  "LogTide backup and restore",
+  "LogTide rollback"
+];
+
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Upgrade to 1.10"
+  description="How to upgrade a self-hosted LogTide to 1.10: back up first, new environment variables, changes in behaviour and how to go back."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:arrow-up-circle" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Upgrade to 1.10</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    For self-hosted installations on 1.9. The database is migrated automatically when the backend
+    starts.
+  </p>
+
+  <h2 id="before" class={h2}>Before You Start</h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:alert-circle" class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+        <div>
+          <h4 class="font-medium mb-1">Take a backup. You need it to go back.</h4>
+          <p class="text-sm text-muted-foreground">
+            1.9.3 does not start on a database that 1.10 has upgraded: it finds migrations it does
+            not know. Going back means restoring the backup.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="backup" class={h2}>Back Up</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      The commands assume the Compose file of the <a href="/docs/deployment/">deployment guide</a>,
+      with the database user and name <code>logtide</code>. Stop the backend and the worker so that
+      nothing is written while you copy:
+    </p>
+    <Code lang="bash" theme="one-dark-pro" code={`docker compose stop backend worker
+docker compose exec -T postgres pg_dump -U logtide -Fc logtide > logtide-before-1.10.dump`} />
+    <p>
+      Keep a copy of your <code>.env</code> too. If your logs are in ClickHouse or MongoDB, back up
+      that database as you usually do.
+    </p>
+  </div>
+
+  <h2 id="upgrade" class={h2}>Upgrade</h2>
+
+  <div class="mb-8 space-y-4">
+    <ol class="list-decimal list-inside space-y-2 ml-2">
+      <li>Get the 1.10 <code>docker-compose.yml</code>. The older file does not pass the new variables to the containers. If you changed your file, copy your changes over.</li>
+      <li>Set <a href="/docs/encryption-key/"><code>LOGTIDE_ENCRYPTION_KEY</code></a> in <code>.env</code>.</li>
+      <li>If you pin image versions, set them to 1.10.0.</li>
+      <li>Pull and start.</li>
+    </ol>
+    <Code lang="bash" theme="one-dark-pro" code={`cp docker-compose.yml docker-compose.yml.1.9
+curl -O https://raw.githubusercontent.com/logtide-dev/logtide/main/docker/docker-compose.yml
+
+# add to .env, with the output of: openssl rand -base64 32
+# LOGTIDE_ENCRYPTION_KEY=...
+# LOGTIDE_BACKEND_IMAGE=logtide/backend:1.10.0
+# LOGTIDE_FRONTEND_IMAGE=logtide/frontend:1.10.0
+
+docker compose pull
+docker compose up -d
+docker compose logs -f backend`} />
+    <p>
+      With several instances, do not create Telegram, Pushover, ntfy or Jira Service Management
+      destinations until all of them run 1.10. A 1.9 instance that restarts after the first 1.10
+      instance has started does not come back up.
+    </p>
+
+    <h3 id="variables" class="text-lg font-semibold scroll-mt-24">New variables</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Variable</th>
+            <th class="py-2 font-semibold">Effect</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>LOGTIDE_ENCRYPTION_KEY</code></td><td class="py-2">Optional. Needed for issue trackers, encrypts the tokens of the new destinations. A wrong value stops the backend and the worker.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>AI_PRICES_DOWNLOAD_ENABLED</code></td><td class="py-2">Default <code>true</code>: the worker downloads model prices from models.dev once a day. See <a href="/docs/ai-costs/#prices">AI Costs</a>.</td></tr>
+          <tr><td class="py-2 pr-4"><code>OTLP_GRPC_*</code></td><td class="py-2">See <a href="/docs/opentelemetry/#grpc">OTLP over gRPC</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="changes" class={h2}>What Changes</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Ingestion can answer 503.</strong> Data that cannot be stored is no longer reported as accepted. Check that your own HTTP clients retry it. See <a href="/docs/api/#ingestion-answers">ingestion answers</a>.</li>
+      <li><strong>Pipelines run before storage, on every engine.</strong> On ClickHouse and MongoDB, pipelines you had saved start to apply. Review them first, for example with <a href="/docs/log-pipelines/#preview">Try it</a>. Alerts and Sigma rules now see their fields.</li>
+      <li><strong>Masking covers extracted fields and identifiers.</strong> Identifiers already stored are <a href="/docs/pii-masking/#identifiers">not changed</a>.</li>
+      <li><strong>OTLP over gRPC is on.</strong> The backend listens on port 4317. With Docker Compose the port is not published. Without containers it opens on the host.</li>
+      <li><strong>Search has groups and regex.</strong> Queries that were valid before keep their meaning. See <a href="/docs/query-syntax/">Query Syntax</a>.</li>
+    </ul>
+  </div>
+
+  <h2 id="rollback" class={h2}>Going Back to 1.9</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Restore the backup. This removes everything written to PostgreSQL after it, including the logs
+      stored there since the upgrade.
+    </p>
+    <Code lang="bash" theme="one-dark-pro" code={`docker compose stop backend worker
+docker compose exec -T postgres dropdb -U logtide --force logtide
+docker compose exec -T postgres createdb -U logtide logtide
+docker compose exec -T postgres psql -U logtide -d logtide \\
+  -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();"
+docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide-before-1.10.dump
+docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();"
+
+# back to the 1.9 Compose file and images
+cp docker-compose.yml.1.9 docker-compose.yml
+# in .env: LOGTIDE_BACKEND_IMAGE=logtide/backend:1.9.3
+#          LOGTIDE_FRONTEND_IMAGE=logtide/frontend:1.9.3
+docker compose up -d`} />
+    <p>
+      Keep <code>LOGTIDE_ENCRYPTION_KEY</code> in your <code>.env</code> so you can upgrade again.
+    </p>
+    <p class="text-sm text-muted-foreground">
+      Do not try to go back by editing the migrations table. 1.9 does not know the new destination
+      types: it would not send to them, and its API would return their stored settings, secrets
+      included, to members of the organization.
+    </p>
+  </div>
+</DocsLayout>
