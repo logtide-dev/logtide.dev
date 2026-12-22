@@ -1216,24 +1216,23 @@ docker compose start backend worker`}
           />
           <p class="text-muted-foreground my-4">
               Restoring replaces the database with the content of the file. Use the same TimescaleDB image as the one
-              that made the backup. The first command checks that the file can be read, and nothing is deleted if it
-              cannot. It does not check all of the data, so keep a backup of the current database, or a copy of its
+              that made the backup. The first command reads the whole file, and nothing is deleted if that fails. Run
+              the commands as one chain: LogTide must not start on a restore that stopped halfway. If it does stop,
+              run them again with a good file. Keep a backup of the current database, or a copy of its
               volume, until LogTide has started and your logs are there.
           </p>
           <Code
               lang="bash"
               theme="one-dark-pro"
               code={`# Restore. The chain stops at the first command that fails.
-docker compose exec -T postgres pg_restore --list < logtide_20261222.dump > /dev/null &&
+docker compose exec -T postgres pg_restore -f /dev/null < logtide_20261222.dump &&
 docker compose stop backend worker &&
 docker compose exec -T postgres dropdb -U logtide --force logtide &&
 docker compose exec -T postgres createdb -U logtide logtide &&
 docker compose exec -T postgres psql -U logtide -d logtide \\
   -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();" &&
-docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide_20261222.dump
-
-# if pg_restore printed no errors
-docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();"
+docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide_20261222.dump &&
+docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();" &&
 docker compose start backend worker`}
           />
 

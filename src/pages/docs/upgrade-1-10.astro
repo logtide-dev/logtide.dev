@@ -147,16 +147,14 @@ docker compose logs -f backend`} />
       until LogTide 1.9 has started and your logs are there.
     </p>
     <Code lang="bash" theme="one-dark-pro" code={`# nothing is deleted if the dump cannot be read
-docker compose exec -T postgres pg_restore --list < logtide-before-1.10.dump > /dev/null &&
+docker compose exec -T postgres pg_restore -f /dev/null < logtide-before-1.10.dump &&
 docker compose stop backend worker &&
 docker compose exec -T postgres dropdb -U logtide --force logtide &&
 docker compose exec -T postgres createdb -U logtide logtide &&
 docker compose exec -T postgres psql -U logtide -d logtide \\
   -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();" &&
-docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide-before-1.10.dump
-
-# if pg_restore printed no errors
-docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();"
+docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide-before-1.10.dump &&
+docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();" &&
 
 # back to the 1.9 Compose file and images
 cp docker-compose.yml.1.9 docker-compose.yml
