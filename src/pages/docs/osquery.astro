@@ -1,0 +1,125 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "What You Need", slug: "need", depth: 2 },
+  { text: "Set It Up", slug: "setup", depth: 2 },
+  { text: "Test It", slug: "test", depth: 2 },
+  { text: "Detections", slug: "detections", depth: 2 }
+];
+
+const keywords = [
+  "osquery LogTide",
+  "osquery Fluent Bit",
+  "ship osquery results",
+  "osquery Sigma rules"
+];
+
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="osquery"
+  description="Send osquery results to LogTide with Fluent Bit, read their fields with a log pipeline and write detection rules on them."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:database" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">osquery</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    osquery writes the results of its scheduled queries to a file. Fluent Bit sends each line to LogTide, and a log pipeline turns it into fields. There is no special receiver.
+  </p>
+
+  <h2 id="need" class={h2}>What You Need</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A Linux server with osquery and Fluent Bit.</li>
+      <li>A LogTide 1.10 project and its API key.</li>
+      <li>The files in <a href="https://github.com/logtide-dev/logtide/tree/main/integrations/osquery"><code>integrations/osquery</code></a> of the LogTide repository: <code>osquery.conf</code>, <code>fluent-bit.conf</code> and <code>pipeline.yaml</code>.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">These files are a starting point. The pipeline is checked against the result format that osquery documents. We have not tried the whole setup with a running osquery.</p>
+  </div>
+
+  <h2 id="setup" class={h2}>Set It Up</h2>
+
+  <div class="mb-8 space-y-4">
+    <h3 id="queries" class="text-lg font-semibold mb-3 scroll-mt-24">Queries</h3>
+    <p><code>osquery.conf</code> schedules four queries: listening ports and logged in users every 5 minutes, users and crontab every hour. It writes to <code>/var/log/osquery/osqueryd.results.log</code>. Copy it to <code>/etc/osquery/osquery.conf</code>. If you already have a configuration, add the queries to it instead. Then restart <code>osqueryd</code>.</p>
+
+    <h3 id="fluent-bit" class="text-lg font-semibold mb-3 scroll-mt-24">Fluent Bit</h3>
+    <p><code>fluent-bit.conf</code> reads that file and sends to <code>/api/v1/ingest/single</code> with the service <code>osquery</code>. It needs four variables in the environment of Fluent Bit:</p>
+    <Code
+      lang="bash"
+      theme="one-dark-pro"
+      code={`LOGTIDE_API_HOST=logtide.example.com
+LOGTIDE_API_PORT=443
+LOGTIDE_API_KEY=your-project-api-key
+HOSTNAME=web-01`}
+    />
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A service started by systemd often has no <code>HOSTNAME</code>. Set it.</li>
+      <li>The file uses TLS. For a LogTide without HTTPS, set <code>tls Off</code> and the port of your API.</li>
+      <li>Create <code>/var/lib/fluent-bit</code>, where Fluent Bit remembers how far it has read.</li>
+      <li>It reads only lines written after it first starts.</li>
+    </ul>
+
+    <h3 id="pipeline" class="text-lg font-semibold mb-3 scroll-mt-24">Pipeline</h3>
+    <p>In LogTide, open <strong>Settings → Pipelines</strong> and create a pipeline. Under <strong>Applies to</strong>, choose the project that receives osquery. Then choose <strong>Import pipeline from YAML</strong> and paste <code>pipeline.yaml</code>:</p>
+    <Code
+      lang="yaml"
+      theme="one-dark-pro"
+      code={`name: osquery results
+description: Fields of osquery scheduled query results
+enabled: true
+steps:
+  - type: parser
+    parser: json`}
+    />
+    <p>The fields <code>name</code>, <code>action</code>, <code>hostIdentifier</code> and <code>columns.*</code> then appear in the metadata of each log. A project pipeline <a href="/docs/log-pipelines/#which-pipeline">runs instead of the organization-wide one</a>. If the project already has a pipeline, add the JSON parser step to it.</p>
+  </div>
+
+  <h2 id="test" class={h2}>Test It</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>First check the key and the pipeline, without osquery. Send one result by hand:</p>
+    <Code
+      lang="bash"
+      theme="one-dark-pro"
+      code={`curl -X POST https://logtide.example.com/api/v1/ingest/single \\
+  -H "X-API-Key: $LOGTIDE_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"service":"osquery","level":"info","message":"{\\"name\\":\\"users\\",\\"action\\":\\"added\\",\\"columns\\":{\\"username\\":\\"test-user\\"}}"}'`}
+    />
+    <p>Search for the service <code>osquery</code>. The log must have <code>name</code>, <code>action</code> and <code>columns.username</code> in its metadata.</p>
+    <p>Then check the whole path. With Fluent Bit running, open a port on the server, for example with <code>python3 -m http.server 8899</code>, and leave it open. A result for <code>listening_ports</code> with the action <code>added</code> should arrive within about 6 minutes. If it does not, check that <code>osqueryd.results.log</code> grows, then read the log of Fluent Bit.</p>
+  </div>
+
+  <h2 id="detections" class={h2}>Detections</h2>
+
+  <div class="space-y-4">
+    <p><strong>osquery results make no detection and open no incident by themselves.</strong> They are logs. To be warned about them, write a Sigma rule or an alert. For example, a new account on a server:</p>
+    <Code
+      lang="yaml"
+      theme="one-dark-pro"
+      code={`title: osquery reports a new user account
+logsource:
+  service: osquery
+detection:
+  selection:
+    name: users
+    action: added
+  condition: selection
+level: medium`}
+    />
+    <p>Import it under <strong>Security → Rules → Import rule</strong>. See <a href="/docs/detection-rules/">Detection Rules</a>, and <a href="/docs/incident-grouping/">Incident Grouping</a> for when detections open an incident.</p>
+    <p class="text-sm text-muted-foreground">The first time a query runs, osquery reports every row as added. Import the rule after that first run, or expect one detection for each existing account.</p>
+  </div>
+</DocsLayout>

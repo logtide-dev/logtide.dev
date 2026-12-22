@@ -1,0 +1,170 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Code } from 'astro:components';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "What You Need", slug: "need", depth: 2 },
+  { text: "Set It Up", slug: "setup", depth: 2 },
+  { text: "Test It", slug: "test", depth: 2 },
+  { text: "What Becomes a Detection", slug: "detections", depth: 2 },
+  { text: "What Opens No Incident Alone", slug: "quiet", depth: 2 },
+  { text: "When Delivery Fails", slug: "delivery", depth: 2 }
+];
+
+const keywords = [
+  "Wazuh LogTide integration",
+  "Wazuh custom integration",
+  "Wazuh alerts incidents",
+  "Wazuh webhook"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Wazuh"
+  description="Send Wazuh 4 alerts to LogTide: the integration script, the receiver, which alerts become detections and when they open an incident."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:shield-alert" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Wazuh</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    From 1.10, a Wazuh manager can send its alerts to LogTide. Every alert is stored as a log. Alerts from level 7 up are also detections, grouped into incidents.
+  </p>
+
+  <h2 id="need" class={h2}>What You Need</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Wazuh 4.</strong> We tested the integration with a Wazuh 4.14 server.</li>
+      <li><strong>Wazuh 5 is not supported.</strong> It has no integratord, the service that runs this script.</li>
+      <li>A LogTide address that the Wazuh manager can reach.</li>
+      <li>The two files in <a href="https://github.com/logtide-dev/logtide/tree/main/integrations/wazuh"><code>integrations/wazuh</code></a> of the LogTide repository: <code>custom-logtide</code> (the script) and <code>ossec-integration.xml</code> (the settings).</li>
+    </ul>
+  </div>
+
+  <h2 id="setup" class={h2}>Set It Up</h2>
+
+  <div class="mb-8 space-y-4">
+    <ol class="list-decimal list-inside space-y-2 ml-2">
+      <li>In LogTide, open <strong>Project Settings → Webhook Receivers</strong> and create a receiver of type <strong>Wazuh</strong>. Copy its URL. It is shown once.</li>
+      <li>On the Wazuh manager, copy the script to <code>/var/ossec/integrations/</code>. Keep the name <code>custom-logtide</code>.</li>
+    </ol>
+    <Code
+      lang="bash"
+      theme="one-dark-pro"
+      code={`cp custom-logtide /var/ossec/integrations/custom-logtide
+chown root:wazuh /var/ossec/integrations/custom-logtide
+chmod 750 /var/ossec/integrations/custom-logtide`}
+    />
+    <ol start="3" class="list-decimal list-inside space-y-2 ml-2">
+      <li>Add this to <code>/var/ossec/etc/ossec.conf</code>, with the URL of your receiver.</li>
+    </ol>
+    <Code
+      lang="xml"
+      theme="one-dark-pro"
+      code={`<ossec_config>
+  <integration>
+    <name>custom-logtide</name>
+    <hook_url>https://logtide.example.com/api/v1/receivers/RECEIVER_ID/TOKEN</hook_url>
+    <level>7</level>
+    <alert_format>json</alert_format>
+    <!-- seconds per attempt and extra attempts for one alert -->
+    <timeout>5</timeout>
+    <retries>2</retries>
+  </integration>
+</ossec_config>`}
+    />
+    <ol start="4" class="list-decimal list-inside space-y-2 ml-2">
+      <li>Restart the manager: <code>systemctl restart wazuh-manager</code>.</li>
+    </ol>
+    <p>The URL holds the token of the receiver. Treat <code>ossec.conf</code> as a file with a secret. The script does not print or log the URL.</p>
+    <p><code>&lt;level&gt;</code> decides what Wazuh sends. The receiver has its own lowest level for detections. If you want alerts below 7, lower <code>&lt;level&gt;</code>.</p>
+    <p>The script checks the TLS certificate of LogTide. For a private certificate authority, add it to the certificate store of the manager's system.</p>
+  </div>
+
+  <h2 id="test" class={h2}>Test It</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Without sending anything:</strong> the receiver dialog has a <strong>Try a message</strong> box. Paste one alert in JSON, for example one line of <code>/var/ossec/logs/alerts/alerts.json</code>. It shows the log and the detection that the alert would make. Nothing is saved.</p>
+    <p><strong>From the manager:</strong> save one alert to a file and run the script on it, as the <code>wazuh</code> user. The second argument is not used.</p>
+    <Code
+      lang="bash"
+      theme="one-dark-pro"
+      code={`tail -n 1 /var/ossec/logs/alerts/alerts.json > /tmp/alert.json
+sudo -u wazuh /var/ossec/integrations/custom-logtide /tmp/alert.json "" "https://logtide.example.com/api/v1/receivers/RECEIVER_ID/TOKEN"
+echo $?`}
+    />
+    <p><code>0</code> means that LogTide accepted the alert. On failure the script prints the reason and writes it to <code>/var/ossec/logs/integrations.log</code>. A URL typed in a shell stays in its history.</p>
+    <p><strong>End to end:</strong> wait for an alert of level 7 or higher, or cause one on a test agent. Then check:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>the recent events of the receiver show it as <code>processed</code>,</li>
+      <li>a search for the service <code>wazuh</code> finds the log,</li>
+      <li>the alert is under <strong>Security → Detections</strong>.</li>
+    </ul>
+  </div>
+
+  <h2 id="detections" class={h2}>What Becomes a Detection</h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Wazuh level</th><th class={th}>Severity</th><th class={th}>Level of the log</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>0 to 3</td><td class={td}>informational</td><td class={td}>info</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>4 to 6</td><td class={td}>low</td><td class={td}>info</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>7 to 11</td><td class={td}>medium</td><td class={td}>warn</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>12 to 14</td><td class={td}>high</td><td class={td}>error</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>15 and above</td><td class={td}>critical</td><td class={td}>critical</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Every alert is one log, with the service <code>wazuh</code>.</li>
+      <li>An alert at the lowest level or above is also a detection. The level is 7, and you can set it from 0 to 16 in the receiver.</li>
+      <li>Configuration assessment (SCA) results are logs only, at any level. The first assessment of an agent sends many of them at level 7. Raise <code>&lt;level&gt;</code> or turn SCA off if you do not want them.</li>
+      <li>A message without a rule id and a rule level is skipped.</li>
+      <li>A detection keeps the rule id, the description as title, and the MITRE ATT&amp;CK tactics and techniques of the alert.</li>
+      <li>The same alert sent twice is stored once.</li>
+    </ul>
+    <p>The log has the fields <code>User</code>, <code>SourceIp</code>, <code>SourcePort</code>, <code>DestinationIp</code>, <code>DestinationPort</code>, <code>TargetFilename</code> and <code>hostname</code> when the alert says them. Windows events and web access alerts also get the field names that Sigma rules use. The rest of the alert is under <code>wazuh</code> in the metadata. <a href="/docs/pii-masking/">PII masking</a> applies as to any log.</p>
+    <p class="text-sm text-muted-foreground">These logs are ordinary logs. Your Sigma rules read them too, so one event can give a Wazuh detection and a detection of your rule.</p>
+  </div>
+
+  <h2 id="quiet" class={h2}>What Opens No Incident Alone</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A detection does not always open an incident. The thresholds are in <a href="/docs/incident-grouping/#opening">Incident Grouping</a>. For example, one medium alert opens nothing, and five in an hour for the same group do.</p>
+    <p><strong>Changed files</strong> (alerts with the group <code>syscheck</code>) below level 12 are treated apart, because one package update changes files on every machine:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>They open no incident alone, however many there are and on however many machines.</li>
+      <li>They count with other detections of the same group towards a threshold, and they join an open incident.</li>
+      <li>A group is shared between different rules only for a public address. File alerts usually have none, so in practice they are not added up with other alerts.</li>
+      <li>In the risk score of an entity, all of them together count as one rule and add at most 50 points.</li>
+    </ul>
+    <p>From level 12 up, a changed file counts like any other alert. To have a file alert open incidents, raise the level of its rule in Wazuh.</p>
+  </div>
+
+  <h2 id="delivery" class={h2}>When Delivery Fails</h2>
+
+  <div class="space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>The script tries again after a network error or a 5xx answer: by default 2 more times, within 25 seconds.</li>
+      <li>It does not keep an alert to send it later. An alert that was not delivered is only in Wazuh. It is listed in <code>integrations.log</code>.</li>
+      <li>After a failed delivery, for the next 60 seconds each alert gets one short attempt, so that alerts do not queue up in Wazuh.</li>
+      <li>An alert larger than 250 KB has its long values cut before it is sent.</li>
+      <li>A receiver with more than 1,000 events waiting to be processed answers 429.</li>
+    </ul>
+  </div>
+</DocsLayout>

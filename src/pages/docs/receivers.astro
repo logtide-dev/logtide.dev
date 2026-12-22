@@ -158,7 +158,8 @@ Content-Type: application/json`}
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>401 Unauthorized</code></td><td class="py-2">Token does not match the receiver.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>403 Forbidden</code></td><td class="py-2">Receiver is disabled.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>404 Not Found</code></td><td class="py-2">Unknown receiver id.</td></tr>
-          <tr><td class="py-2 pr-4"><code>413 Payload Too Large</code></td><td class="py-2">Serialized payload exceeds 256 KB.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>413 Payload Too Large</code></td><td class="py-2">Serialized payload exceeds 256 KB.</td></tr>
+          <tr><td class="py-2 pr-4"><code>429 Too Many Requests</code></td><td class="py-2">More than 1,000 events of this receiver are waiting to be processed. Send it again later.</td></tr>
         </tbody>
       </table>
     </div>
@@ -266,6 +267,11 @@ Content-Type: application/json`}
       Payloads without <code>_model</code> are marked <code>skipped</code>. For Odoo server logs
       (tracebacks, slow requests, cron) see the <a href="/integrations/odoo/">Odoo integration</a>.
     </p>
+
+    <h3 id="wazuh" class="text-lg font-semibold mb-3 scroll-mt-24 flex items-center gap-2">
+      <Icon name="lucide:shield-alert" class="w-4 h-4" /> Wazuh
+    </h3>
+    <p class="text-sm text-muted-foreground">Takes the alerts of a Wazuh 4 manager, as logs and detections. See the <a href="/docs/wazuh/">Wazuh guide</a>.</p>
 
     <h3 id="generic-json" class="text-lg font-semibold mb-3 scroll-mt-24 flex items-center gap-2">
       <Icon name="lucide:braces" class="w-4 h-4" /> Generic JSON
