@@ -45,7 +45,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
       <li>A LogTide 1.10 project and its API key.</li>
       <li>The files in <a href="https://github.com/logtide-dev/logtide/tree/main/integrations/osquery"><code>integrations/osquery</code></a> of the LogTide repository: <code>osquery.conf</code>, <code>fluent-bit.conf</code> and <code>pipeline.yaml</code>.</li>
     </ul>
-    <p class="text-sm text-muted-foreground">These files are a starting point. The pipeline is checked against the result format that osquery documents. We have not tried the whole setup with a running osquery.</p>
+    <p class="text-sm text-muted-foreground">We tried this setup with osqueryd 5.24.1 and Fluent Bit 4.2.2 in a Linux container, with queries on users, crontab, listening ports and processes, and a snapshot query. The query on logged in users was not exercised.</p>
   </div>
 
   <h2 id="setup" class={h2}>Set It Up</h2>
@@ -55,7 +55,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <p><code>osquery.conf</code> schedules four queries: listening ports and logged in users every 5 minutes, users and crontab every hour. It writes to <code>/var/log/osquery/osqueryd.results.log</code>. Copy it to <code>/etc/osquery/osquery.conf</code>. If you already have a configuration, add the queries to it instead. Then restart <code>osqueryd</code>.</p>
 
     <h3 id="fluent-bit" class="text-lg font-semibold mb-3 scroll-mt-24">Fluent Bit</h3>
-    <p><code>fluent-bit.conf</code> reads that file and sends to <code>/api/v1/ingest/single</code> with the service <code>osquery</code>. It needs four variables in the environment of Fluent Bit:</p>
+    <p><code>fluent-bit.conf</code> reads that file and <code>/var/log/osquery/osqueryd.snapshots.log</code>, where queries with <code>"snapshot": true</code> write, and sends to <code>/api/v1/ingest/single</code> with the service <code>osquery</code>. It needs four variables in the environment of Fluent Bit:</p>
     <Code
       lang="bash"
       theme="one-dark-pro"
@@ -65,10 +65,12 @@ LOGTIDE_API_KEY=your-project-api-key
 HOSTNAME=web-01`}
     />
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li>A service started by systemd often has no <code>HOSTNAME</code>. Set it.</li>
+      <li><code>HOSTNAME</code> is required: without it Fluent Bit does not start. A service started by systemd often has none.</li>
       <li>The file uses TLS. For a LogTide without HTTPS, set <code>tls Off</code> and the port of your API.</li>
       <li>Create <code>/var/lib/fluent-bit</code>, where Fluent Bit remembers how far it has read.</li>
-      <li>It reads only lines written after it first starts.</li>
+      <li>Lines already in the files when Fluent Bit first starts are not sent. A file created later is found within 10 seconds and read from its beginning.</li>
+      <li>The time of each log is the time the query ran, from the <code>unixTime</code> of osquery.</li>
+      <li>A snapshot line over 256 KB is skipped.</li>
     </ul>
 
     <h3 id="pipeline" class="text-lg font-semibold mb-3 scroll-mt-24">Pipeline</h3>
@@ -83,7 +85,8 @@ steps:
   - type: parser
     parser: json`}
     />
-    <p>The fields <code>name</code>, <code>action</code>, <code>hostIdentifier</code> and <code>columns.*</code> then appear in the metadata of each log. A project pipeline <a href="/docs/log-pipelines/#which-pipeline">runs instead of the organization-wide one</a>. If the project already has a pipeline, add the JSON parser step to it.</p>
+    <p>The fields <code>name</code>, <code>action</code>, <code>hostIdentifier</code> and <code>columns.*</code> then appear in the metadata of each log. osquery writes the values of columns as text, such as <code>"port": "22"</code>. They are under <code>columns</code> in the metadata, for example <code>columns.username</code>. The host is the <code>HOSTNAME</code> that you set, and <code>hostIdentifier</code> is what osquery calls the machine. The level is always info.</p>
+    <p>A project pipeline <a href="/docs/log-pipelines/#which-pipeline">runs instead of the organization-wide one</a>. If the project already has a pipeline, add the JSON parser step to it.</p>
   </div>
 
   <h2 id="test" class={h2}>Test It</h2>
@@ -116,10 +119,12 @@ detection:
   selection:
     name: users
     action: added
-  condition: selection
+  first_run:
+    counter: 0
+  condition: selection and not first_run
 level: medium`}
     />
     <p>Import it under <strong>Security → Rules → Import rule</strong>. It is saved as a <a href="/docs/detection-rules/#states">draft</a>, so move it to test or production. See <a href="/docs/detection-rules/">Detection Rules</a>, and <a href="/docs/incident-grouping/">Incident Grouping</a> for when detections open an incident.</p>
-    <p class="text-sm text-muted-foreground">The first time a query runs, osquery reports every row as added. Import the rule after that first run, or expect one detection for each existing account.</p>
+    <p class="text-sm text-muted-foreground">The first run of a query reports every row as added, with <code>counter</code> 0. The rule leaves those out. An account that exists before <code>osqueryd</code> has ever run is part of that first run.</p>
   </div>
 </DocsLayout>
