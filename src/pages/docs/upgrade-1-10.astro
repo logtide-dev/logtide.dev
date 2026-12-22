@@ -7,6 +7,7 @@ const headings = [
   { text: "Before You Start", slug: "before", depth: 2 },
   { text: "Back Up", slug: "backup", depth: 2 },
   { text: "Upgrade", slug: "upgrade", depth: 2 },
+  { text: "How Long It Takes", slug: "how-long", depth: 2 },
   { text: "What Changes", slug: "changes", depth: 2 },
   { text: "Going Back to 1.9", slug: "rollback", depth: 2 }
 ];
@@ -122,6 +123,20 @@ docker compose logs -f backend`} />
     </div>
   </div>
 
+  <h2 id="how-long" class={h2}>How Long It Takes</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      One example, not a promise: an installation on a busy server, with TimescaleDB, 5 million logs,
+      2 million spans and 3 million detections.
+    </p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>The database migrations took about 16 seconds. For about 14 of them, the security tables and sign-in waited.</li>
+      <li>With the commands on this page, nothing could be written for about 2.5 minutes, most of it the backup.</li>
+      <li>No record that LogTide had confirmed was lost.</li>
+    </ul>
+  </div>
+
   <h2 id="changes" class={h2}>What Changes</h2>
 
   <div class="mb-8 space-y-4">
@@ -162,6 +177,10 @@ docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide-befor
 docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();" &&
 cp docker-compose.yml.1.9 docker-compose.yml &&
 docker compose up -d`} />
+    <p>
+      If the restore is interrupted, do not start LogTide. Run the whole restore again with a good
+      file, from <code>dropdb</code> on.
+    </p>
     <p>
       Keep <code>LOGTIDE_ENCRYPTION_KEY</code> in your <code>.env</code> so you can upgrade again.
     </p>

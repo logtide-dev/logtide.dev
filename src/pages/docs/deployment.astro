@@ -1217,8 +1217,7 @@ docker compose start backend worker`}
           <p class="text-muted-foreground my-4">
               Restoring replaces the database with the content of the file. Use the same TimescaleDB image as the one
               that made the backup. The first command reads the whole file, and nothing is deleted if that fails. Run
-              the commands as one chain: LogTide must not start on a restore that stopped halfway. If it does stop,
-              run them again with a good file. Keep a backup of the current database, or a copy of its
+              the commands as one chain. Keep a backup of the current database, or a copy of its
               volume, until LogTide has started and your logs are there.
           </p>
           <Code
@@ -1235,6 +1234,12 @@ docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide_20261
 docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();" &&
 docker compose start backend worker`}
           />
+
+          <h4 id="interrupted-restore" class="font-semibold mt-4 mb-2 scroll-mt-24">If a restore is interrupted</h4>
+          <p class="text-muted-foreground">
+              Do not start LogTide. A restore that stopped halfway leaves a nearly empty database, on which the backend
+              may not start. Run the whole restore again with a good file, from <code>dropdb</code> on.
+          </p>
 
           <h4 id="old-plain-backups" class="font-semibold mt-4 mb-2 scroll-mt-24">Backups made with the old command</h4>
           <p class="text-muted-foreground mb-4">
