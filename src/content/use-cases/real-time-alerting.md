@@ -33,7 +33,7 @@ faqs:
   - question: "How does LogTide help reduce alert fatigue for on-call engineers?"
     answer: "LogTide recommends alerting on error rates within a time window rather than on every individual error, and supports per-service scoping so alerts only fire when a meaningful volume of errors accumulates. Combining tiered severity levels with deduplication within the alert time window prevents the same issue from generating dozens of duplicate notifications."
   - question: "What is Sigma rule support in LogTide alerting?"
-    answer: "LogTide has built-in support for Sigma detection rules, an open standard for log-based threat detection. You can import Sigma rules directly through the LogTide dashboard to detect patterns such as brute force login attempts or suspicious privilege escalation, without writing custom alerting logic from scratch."
+    answer: "LogTide has built-in support for Sigma detection rules, an open standard for log-based threat detection. You can import Sigma rules directly through the LogTide dashboard to detect single events such as a suspicious command or a privilege change. Each log is checked on its own, so anything that needs a count, such as a brute force attempt, is an alert rule with a threshold."
   - question: "Can LogTide route critical alerts to PagerDuty and lower-priority alerts to Slack?"
     answer: "Yes. Create a PagerDuty destination and a Slack destination and attach them to different alert rules (critical rules to PagerDuty, the rest to Slack), or point a rule at a generic webhook and route it yourself. The alert payload includes the alert name, service, threshold, current count, and sample log entries to give responders immediate context."
 ---
@@ -77,12 +77,9 @@ Effective alerting has three properties:
 LogTide provides two alerting mechanisms:
 
 1. **Alert Rules** - Threshold-based alerts on log volume, error rates, or patterns
-2. **Sigma Detection Rules** - Pattern-based security detection (brute force, anomalies)
+2. **Sigma Detection Rules** - Security detections on single events (a suspicious command, a role change)
 
-Both support:
-- Email notifications
-- Webhook notifications (Slack, PagerDuty, Teams, etc.)
-- Configurable time windows and thresholds
+Both can notify by email and webhooks (Slack, PagerDuty, Teams, etc.). Only alert rules have time windows and thresholds: a Sigma rule checks each log on its own.
 
 ## Implementation
 
@@ -146,7 +143,7 @@ Here are the alert rules every production system should have:
   "name": "Health Check Failures",
   "enabled": true,
   "service": "health",
-  "searchQuery": "critical health check failure",
+  "query": "critical health check failure",
   "threshold": 3,
   "timeWindow": 5,
   "emailRecipients": ["oncall@company.com"],
@@ -231,26 +228,28 @@ app.post('/logtide-alert', async (req, res) => {
 app.listen(3001);
 ```
 
-### 5. Sigma Rules for Security Alerts
+### 5. Counting Events: an Alert Rule, Not a Sigma Rule
 
-LogTide's built-in Sigma support detects security patterns:
+A Sigma rule in LogTide checks each log on its own. It cannot count events or look at a time window: `count()`, `near` and `timeframe` are not evaluated. Before 1.10 LogTide accepted such rules and ignored the count, so they fired on every matching log. From 1.10 they are refused.
 
-```yaml
-# Brute force detection
-title: Brute Force Login Attempt
-status: stable
-level: high
-logsource:
-  category: authentication
-detection:
-  selection:
-    message|contains: "login failed"
-  timeframe: 5m
-  condition: selection | count() > 10
-tags:
-  - attack.credential_access
-  - attack.t1110
+For "more than 10 failed logins in 5 minutes", create an alert rule. It fires when the number of matching logs reaches the threshold:
+
+```json
+{
+  "organizationId": "your-org-id",
+  "projectId": "your-project-id",
+  "name": "Many failed logins",
+  "level": ["debug", "info", "warn", "error", "critical"],
+  "query": "\"login failed\"",
+  "threshold": 11,
+  "timeWindow": 5,
+  "emailRecipients": ["security@company.com"]
+}
 ```
+
+A log alert counts all matching logs together. It cannot count separately for each IP address or user.
+
+Use a Sigma rule when one event is enough:
 
 ```yaml
 # Privilege escalation
@@ -290,7 +289,7 @@ Don't treat all errors the same:
 // ❌ BAD: Alert on cause (too specific, many false positives)
 {
   "name": "Database Error",
-  "searchQuery": "ECONNREFUSED",
+  "query": "ECONNREFUSED",
   "threshold": 1,
   "timeWindow": 1
 }
@@ -432,8 +431,8 @@ p4 -> email -> weekly { class: flow }
     - [ ] Alert fatigue audit quarterly
     - [ ] On-call handoff process documented
 
-- [ ] **Security Alerts (Sigma)**
-    - [ ] Brute force detection enabled
+- [ ] **Security Alerts**
+    - [ ] Threshold alert rule for failed logins
     - [ ] Privilege escalation monitoring
     - [ ] Suspicious IP detection
     - [ ] After-hours admin activity

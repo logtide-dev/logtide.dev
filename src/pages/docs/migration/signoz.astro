@@ -466,25 +466,52 @@ channels:
           </CardContent>
       </Card>
 
-      <p class="mb-4">Example Sigma rule for detecting suspicious activity:</p>
+      <p class="mb-4">
+          A Sigma rule in LogTide checks each log on its own. It cannot count events or look at a time
+          window: <code class="bg-muted px-1 rounded">count()</code>, <code class="bg-muted px-1 rounded">near</code> and
+          <code class="bg-muted px-1 rounded">timeframe</code> are not evaluated. Before 1.10 such a rule was accepted and fired
+          on every matching log. From 1.10 it is refused.
+      </p>
+
+      <p class="mb-4">Use a Sigma rule when one event is enough:</p>
 
       <Code
           lang="yaml"
           theme="one-dark-pro"
-          code={`title: Multiple Failed Login Attempts
+          code={`title: Admin Role Assigned
 status: stable
-level: medium
+level: high
 logsource:
-  category: authentication
-  product: custom
+  category: audit
 detection:
   selection:
-      message|contains: "login failed"
-  timeframe: 5m
-  condition: selection | count() > 10
+      action: "role.update"
+      new_state|contains: "admin"
+  condition: selection
 tags:
-  - attack.credential_access
-  - attack.t1110`}
+  - attack.privilege_escalation
+  - attack.t1078`}
+      />
+
+      <p class="my-4">
+          For a count, such as more than 10 failed logins in 5 minutes, create an
+          <a href="/docs/api/#alerts" class="text-primary-readable hover:underline">alert rule</a> with a threshold. It counts all
+          matching logs together, not separately for each IP address or user.
+      </p>
+
+      <Code
+          lang="json"
+          theme="one-dark-pro"
+          code={`{
+  "organizationId": "your-org-id",
+  "projectId": "your-project-id",
+  "name": "Many failed logins",
+  "level": ["debug", "info", "warn", "error", "critical"],
+  "query": "\\"login failed\\"",
+  "threshold": 11,
+  "timeWindow": 5,
+  "emailRecipients": ["security@company.com"]
+}`}
       />
   </div>
 

@@ -36,7 +36,7 @@ faqs:
   - question: "Can I see what happens to network packets with LogTide?"
     answer: "Yes, via firewall logging: enable logging on your nftables/iptables rules (or your OPNsense/pfSense box) and forward those entries to LogTide. You get a searchable record of accepted and dropped connections, source IPs, ports, protocols, and can alert on patterns like port scans or repeated hits on your exposed services."
   - question: "Is a SIEM overkill for a homelab?"
-    answer: "Not if you expose anything to the internet. LogTide's built-in Sigma rules detect SSH brute force, web scanning, and anomalous authentication out of the box, exactly the noise an exposed homelab service attracts daily. Since the SIEM is included rather than a paid add-on, the only cost is the logs' disk space."
+    answer: "Not if you expose anything to the internet. LogTide's Sigma rules flag single events such as a failed login or a request from a known scanner, and threshold alert rules tell you when such events pile up. Since the SIEM is included rather than a paid add-on, the only cost is the logs' disk space."
   - question: "Why not just use Grafana Loki or Promtail for a homelab?"
     answer: "Loki is a fine choice if you already run Grafana and only need label-based queries. LogTide gives you full-text and field-based search, alerting, and security detection in one application and one database without needing the Grafana stack, and the live tail works out of the box. For homelabs the deciding factor is usually wanting one application instead of assembling several."
 ---
@@ -164,15 +164,15 @@ If a BSD firewall fronts your network, point its remote syslog at the Fluent Bit
 ### What you get
 
 - A searchable history of every dropped probe against your WAN - by source IP, port, and time
-- Alert rules like *"more than 50 drops from one IP in 5 minutes"* (port scan) or *"any accepted connection to a port that isn't 80/443"*
+- Alert rules like *"more than 50 dropped connections in 5 minutes"* (port scan) or *"any accepted connection to a port that isn't 80/443"*
 - Correlation between a firewall accept and what your reverse proxy and application logged seconds later - one timeline instead of three
 
 ## Step 4: The exposed service gets the SIEM treatment
 
-Anything public-facing attracts scanners within hours. Ship your reverse proxy logs ([nginx](/integrations/nginx/) or Traefik) and auth logs, then let LogTide's built-in detection work:
+Anything public-facing attracts scanners within hours. Ship your reverse proxy logs ([nginx](/integrations/nginx/) or Traefik) and auth logs, then combine detection rules with alert rules:
 
-- **SSH brute force**: Sigma rules flag repeated `Failed password` bursts - useful even if you only expose SSH through a VPN, as a canary
-- **Web scanning**: bursts of 404s and probes for `/wp-admin`, `/.env`, `/phpmyadmin` against a site that has none of them
+- **SSH brute force**: an alert rule on `"Failed password"` with a threshold fires on a burst - useful even if you only expose SSH through a VPN, as a canary
+- **Web scanning**: a threshold alert on 404s, and a Sigma rule for single probes of `/wp-admin`, `/.env` or `/phpmyadmin` on a site that has none of them
 - **AdGuard DNS anomalies**: ship AdGuard Home's query log and alert on lookups to known-bad domains from your own LAN - the cheapest malware tripwire there is
 
 Set up [real-time alerts](/use-cases/real-time-alerting/) to Discord, Slack, a webhook or email, and the homelab tells *you* when something's wrong, instead of you finding out three weeks later in a forgotten log file.

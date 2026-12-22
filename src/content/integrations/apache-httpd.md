@@ -523,7 +523,7 @@ Any occurrence triggers an alert for WAF events.
 service:apache AND status:401
 ```
 
-Threshold: >20 failures in 1 minute from the same `remote_addr`.
+Threshold: more than 20 failures in 1 minute. The alert counts all matching logs together, not per `remote_addr`; to watch one address, add `remote_addr:<address>` to the query.
 
 ### Directory Traversal Attempts
 

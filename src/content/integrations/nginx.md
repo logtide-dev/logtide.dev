@@ -401,7 +401,7 @@ Requests taking longer than 2 seconds.
 service:nginx AND status:404
 ```
 
-Set threshold: >100 in 1 minute from same IP
+Set threshold: more than 100 in 1 minute. The alert counts all matching logs together, not per IP address.
 
 ### Unusual User Agents
 

@@ -549,6 +549,13 @@ action.email.to = team@example.com`}
           </CardContent>
       </Card>
 
+      <p class="mb-4">
+          A Sigma rule in LogTide checks each log on its own. It does not count events or look at a
+          time window. A search that counts, such as a correlation search with a threshold, becomes an
+          <a href="/docs/api/#alerts" class="text-primary-readable hover:underline">alert rule</a>. A log alert counts all
+          matching logs together, not separately for each field value.
+      </p>
+
       <p class="mb-4">Example Sigma rule for detecting suspicious PowerShell:</p>
 
       <Code

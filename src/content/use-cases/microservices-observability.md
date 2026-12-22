@@ -434,30 +434,13 @@ Repeat this pattern for each service, changing the `SERVICE_NAME` and image. See
 
 ### 7. Cross-Service Alerting
 
-Set up alerts that detect problems spanning multiple services:
+Set up [alert rules](/docs/api/#alerts) for the signs of a cascade. An alert rule counts matching logs; it cannot count how many services they come from, so give each important service its own rule.
 
-```yaml
-# Cascade failure: multiple services erroring simultaneously
-- name: cascade-failure
-  query: 'level:error AND time:>5m | group by service | count > 10'
-  threshold: 3
-  window: 5m
-  severity: critical
-
-# Downstream latency spike
-- name: downstream-latency-spike
-  query: 'message:"Downstream call completed" AND duration_ms:>3000'
-  threshold: 10
-  window: 5m
-  severity: warning
-
-# Service unreachable
-- name: service-unreachable
-  query: 'message:"Downstream call failed" AND error_code:ECONNREFUSED'
-  threshold: 3
-  window: 2m
-  severity: critical
-```
+| Alert | Service | Query | Levels | Threshold | Window |
+|---|---|---|---|---|---|
+| Error burst | `order-service` | (none) | error, critical | 10 | 5 minutes |
+| Slow downstream calls | (all) | `"Downstream call completed" duration_ms:>3000` | all | 10 | 5 minutes |
+| Service unreachable | (all) | `"Downstream call failed" error_code:ECONNREFUSED` | all | 3 | 2 minutes |
 
 ## Real-World Example: E-Commerce Platform
 

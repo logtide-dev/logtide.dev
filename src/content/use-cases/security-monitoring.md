@@ -28,7 +28,7 @@ keywords:
   - "audit logging"
 faqs:
   - question: "How does LogTide detect security threats like brute force attacks?"
-    answer: "LogTide applies detection rules to incoming log streams in real time, so when your application logs failed login events with source IP, a rule that counts login_failed events grouped by IP over a five-minute window will fire an alert as soon as the threshold is crossed. Built-in Sigma rule support means you can also import community-maintained threat detection rules without writing custom logic."
+    answer: "LogTide has two tools. A threshold alert rule counts the logs that match a query over a time window, for example failed logins in five minutes. It counts them all together, not separately for each IP address. Sigma rules, including community ones, check each log on its own and flag single suspicious events; they cannot count."
   - question: "Is LogTide a viable open-source SIEM alternative?"
     answer: "LogTide provides core SIEM capabilities including real-time threat detection, Sigma rule support, structured audit trails, and alerting to Slack, Teams, PagerDuty, email or webhooks, with no per-event security pricing. Self-hosted, your security logs stay on infrastructure you control; LogTide Cloud is the EU-hosted option."
   - question: "What types of security events can LogTide monitor?"
@@ -459,64 +459,48 @@ export function detectMaliciousInput(req: Request, res: Response, next: NextFunc
 
 ## Detection Rules
 
+LogTide offers two kinds, and they do different things:
+
+- A **log alert rule** counts the logs that match a query in a time window and fires at a threshold. It counts all matching logs together: it cannot count per IP address or per user, and it cannot join two kinds of event.
+- A **Sigma rule** checks each log on its own. It does not evaluate `count()`, `near` or `timeframe`.
+
+If you need a count per IP address, count in your application, as the rate limiter above does, and log one event when the limit is passed.
+
 ### Brute Force Attack
 
-```
-service:security AND security_event:login_failed
-| window 5m
-| group by source_ip
-| count > 10
-```
-
-Alert: "Brute force attack detected from {source_ip}"
+An alert rule on `security_event:login_failed`, threshold 11, window 5 minutes. For a count per IP address, alert on the `brute_force_detected` event that the login code above logs, with threshold 1.
 
 ### Account Takeover Attempt
 
-```
-service:security AND security_event:login_success AND new_device_login
-| join (security_event:password_reset_requested) on user_id
-| within 24h
-```
-
-Alert: "Possible account takeover for user {user_id}"
+LogTide cannot join a login with an earlier password reset. Detect this in your application and log it as one event, then alert on that event.
 
 ### Privilege Escalation
 
-```
-service:security AND security_event:role_changed
-| where metadata.new_role = "admin"
-```
+A Sigma rule, because one event is enough:
 
-Alert: "User {target_id} promoted to admin by {user_id}"
+```yaml
+title: User Promoted to Admin
+level: high
+logsource:
+  category: audit
+detection:
+  selection:
+    security_event: role_changed
+    new_role: admin
+  condition: selection
+```
 
 ### API Abuse
 
-```
-service:security AND security_event:rate_limit_exceeded
-| window 1h
-| group by source_ip
-| count > 50
-```
-
-Alert: "Sustained API abuse from {source_ip}"
+An alert rule on `security_event:rate_limit_exceeded`, threshold 51, window 60 minutes.
 
 ### Impossible Travel
 
-```
-service:security AND security_event:impossible_travel
-```
-
-Alert: "Impossible travel detected for user {user_id}"
+Detect it in your application and log `security_event: impossible_travel`. An alert rule with threshold 1, or a Sigma rule, reports it.
 
 ### Off-Hours Admin Activity
 
-```
-service:security AND severity:high
-| where hour >= 22 OR hour <= 6
-| where user_role = "admin"
-```
-
-Alert: "Admin activity outside business hours"
+LogTide rules cannot filter by time of day. Add a field such as `off_hours: true` when you log the action, and match it with a Sigma rule.
 
 ## Real-Time Alerting
 

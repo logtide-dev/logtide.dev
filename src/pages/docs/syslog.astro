@@ -1167,7 +1167,7 @@ fluent-bit:
 
       <Card>
           <CardHeader>
-              <CardTitle class="text-base">Example: Detect SSH Brute Force</CardTitle>
+              <CardTitle class="text-base">Example: Detect SSH Authentication Failures</CardTitle>
           </CardHeader>
           <CardContent>
               <Code
@@ -1186,6 +1186,12 @@ detection:
   condition: selection
 level: medium`}
               />
+              <p class="text-sm text-muted-foreground mt-3">
+                  This rule matches every single failure. A Sigma rule cannot count them. To be told about
+                  many failures in a short time, create an
+                  <a href="/docs/api/#alerts" class="text-primary-readable underline">alert rule</a> with the query
+                  <code class="bg-muted px-1 rounded">"Failed password"</code>, a threshold and a time window.
+              </p>
           </CardContent>
       </Card>
 

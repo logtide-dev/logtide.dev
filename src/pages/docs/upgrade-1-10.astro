@@ -124,6 +124,7 @@ docker compose logs -f backend`} />
       <li><strong>Pipelines run before storage, on every engine.</strong> On ClickHouse and MongoDB, pipelines you had saved start to apply. Review them first, for example with <a href="/docs/log-pipelines/#preview">Try it</a>. Alerts and Sigma rules now see their fields.</li>
       <li><strong>Masking covers extracted fields and identifiers.</strong> Identifiers already stored are <a href="/docs/pii-masking/#identifiers">not changed</a>.</li>
       <li><strong>OTLP over gRPC is on.</strong> The backend listens on port 4317. With Docker Compose the port is not published. Without containers it opens on the host.</li>
+      <li><strong>Sigma rules that count are refused.</strong> A rule with <code>count()</code>, <code>near</code> or <code>timeframe</code> was never evaluated that way: it fired on every matching log. After the upgrade LogTide checks your rules, switches off the ones it cannot evaluate and tells owners and admins which. Replace a count with an alert rule with a threshold. Rules whose results may change record detections for 24 hours without opening incidents or sending alerts.</li>
       <li><strong>Search has groups and regex.</strong> Queries that were valid before keep their meaning. See <a href="/docs/query-syntax/">Query Syntax</a>.</li>
     </ul>
   </div>
