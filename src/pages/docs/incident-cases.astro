@@ -1,0 +1,90 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Case Fields", slug: "fields", depth: 2 },
+  { text: "What Is Sent for TLP:RED", slug: "red", depth: 2 },
+  { text: "CSV Export", slug: "export", depth: 2 }
+];
+
+const keywords = [
+  "incident priority",
+  "TLP 2.0 labels",
+  "TLP:RED notifications",
+  "export incidents CSV"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Priority, TLP and Export"
+  description="Incident priority, TLP labels and case reference in LogTide: what each notification says for a TLP:RED incident, and the CSV export."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:tag" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Priority, TLP and Export</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    From 1.10 an incident has a priority, a TLP label and a case reference, and the incident list can be exported as CSV.
+  </p>
+
+  <h2 id="fields" class={h2}>Case Fields</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The fields are on the incident page. The list can be filtered and sorted by priority and TLP.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Field</th><th class={th}>Values</th><th class={th}>Notes</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>Priority</strong></td><td class={td}>P1 to P4</td><td class={td}>Until someone chooses one it follows the severity: critical P1, high P2, medium P3, anything else P4.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>TLP</strong></td><td class={td}>RED, AMBER+STRICT, AMBER, GREEN, CLEAR, or not set</td><td class={td}>The labels of TLP 2.0. Only RED changes what LogTide sends.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Case reference</strong></td><td class={td}>Up to 500 characters</td><td class={td}>A ticket number or a link.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">When incidents are merged, the incident that stays takes the strictest TLP label.</p>
+  </div>
+
+  <h2 id="red" class={h2}>What Is Sent for TLP:RED</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>For a TLP:RED incident, what leaves LogTide says only that an incident changed, with a link to it. The title is <code>TLP:RED incident</code> and the text <code>An incident changed. Open it in LogTide for the details.</code> The label is checked again when a message is sent, so raising it also holds for retries and for sending a delivery again.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Outlet</th><th class={th}>What it receives</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Email</td><td class={td}>A restricted email with the message and the link, without the incident details.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Webhook, Slack, Teams, Discord</td><td class={td}>An <code>incident.updated</code> event, also when the notice was about an alert, a monitor or a host. <code>data</code> has <code>title</code>, <code>message</code>, <code>severity</code> set to <code>unknown</code>, <code>tlp</code>, <code>incident_id</code> when known, <code>link</code> and <code>organization</code>.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>PagerDuty</td><td class={td}>A trigger has the title as summary, severity <code>error</code> and the link. Acknowledge and resolve carry only the keys.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Telegram, Pushover, ntfy, Jira Service Management</td><td class={td}>The title, the text and the link, with severity high.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>CSV export</td><td class={td}>One row with id, TLP, the restricted title and the link. The other columns are empty.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Email digest</td><td class={td}>Counts only, without names, rules or monitors of RED incidents. RED incidents of the period are listed as links.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>MCP</td><td class={td}>The incident in full, with its label and an instruction not to copy it elsewhere. An MCP client is someone who already has access.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">Inside LogTide nothing is hidden: pages and in-app notifications show the incident to the members who can see it.</p>
+    <p class="text-sm text-muted-foreground">TLP:RED limits what LogTide itself sends. It does not change who in your organization can open the incident.</p>
+  </div>
+
+  <h2 id="export" class={h2}>CSV Export</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Export CSV</strong> on the Incidents page downloads the whole filtered list, not only the page on screen, up to 10,000 incidents. Any member can export. Each export is recorded in the audit log.</p>
+    <p>Columns: id, tlp, title, link, priority, severity, status, source, project, assignee, services, case reference, detections, created, last event and resolved. A text that a spreadsheet would read as a formula gets an apostrophe in front.</p>
+    <p>Through the API: <code>GET /api/v1/incidents/export</code> with <code>organizationId</code> and the filters of the list, with a session token. The <code>x-total-count</code> header says how many incidents match. At most 20 requests a minute.</p>
+  </div>
+</DocsLayout>
