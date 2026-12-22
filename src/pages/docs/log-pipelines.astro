@@ -116,6 +116,13 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
       If the log has no value in <code>source</code>, the step reads the message. If the value
       there is an object or a list, the log is skipped.
     </p>
+    <h3 id="limits" class="text-lg font-semibold scroll-mt-24">Limits</h3>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A pipeline takes at most 50 steps.</li>
+      <li>A grok pattern is at most 4,096 characters, a field name 256, the description 4,096.</li>
+      <li>A YAML file is at most 256 KB.</li>
+      <li>A pipeline saved earlier with more than 50 steps is shown whole and runs its first 50. Shorten it to save it again.</li>
+    </ul>
   </div>
 
   <h2 id="order" class={h2}>Order and Fields</h2>

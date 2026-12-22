@@ -606,7 +606,7 @@ API_KEY_SECRET=your_32_character_secret_key_here
           <h3 id="trust-proxy" class="text-lg font-semibold mb-3 scroll-mt-24">Client IP Behind a Proxy</h3>
           <p class="text-sm text-muted-foreground mb-3">
               By default (<code class="bg-muted px-1 rounded">TRUST_PROXY=false</code>) the backend sees the proxy as the client, so the audit log shows the proxy address
-              for every request and all users share the login, registration and password reset rate limits.
+              for every request. All clients then share the limits that count by address: sign-in, registration, password reset and requests without a valid API key or session. IP allowlists of API keys see the proxy too.
               Tell the backend how many proxies sit in front of it:
           </p>
           <Code
