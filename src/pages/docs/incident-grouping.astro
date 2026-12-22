@@ -1,0 +1,95 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Who the Attacker Is", slug: "who", depth: 2 },
+  { text: "When an Incident Opens", slug: "opening", depth: 2 },
+  { text: "What Joins It", slug: "joining", depth: 2 },
+  { text: "Notices", slug: "notices", depth: 2 }
+];
+
+const keywords = [
+  "security incident grouping",
+  "group detections by attacker",
+  "Sigma incidents",
+  "alert fatigue"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Incident Grouping"
+  description="How LogTide turns Sigma detections into security incidents: one incident per attacker, when one opens, campaigns, quiet rules and notices."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:users-round" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Incident Grouping</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    From 1.10, detections of Sigma rules are grouped into security incidents by attacker, not one by one.
+  </p>
+
+  <h2 id="who" class={h2}>Who the Attacker Is</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>LogTide reads addresses, users and hosts from the log of each detection, from the usual field names such as <code>client.ip</code>, <code>src_ip</code>, <code>user</code> or <code>host</code>. It groups by the first of these it finds: a public address, a private address, a user, a host, then the service.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A public address is the attacker: its detections go into one incident, whatever the rule.</li>
+      <li>A private address, a user, a host or a service is often a proxy or the victim, so the rule is part of the group too.</li>
+      <li>Each project is grouped on its own.</li>
+      <li>Values hidden by PII masking are not used. Hashed values are.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">A log can carry the address of your own proxy or NAT. Owners and admins can list those addresses or ranges, up to 200, with <code>PUT /api/v1/siem/settings</code> and <code>&#123;"proxyIps": [...]&#125;</code>, so that they identify nobody.</p>
+  </div>
+
+  <h2 id="opening" class={h2}>When an Incident Opens</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>For one group, within one hour:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Detections</th><th class={th}>Result</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>1 critical</td><td class={td}>An incident opens.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>3 high or critical</td><td class={td}>An incident opens.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>High or critical from 2 different rules</td><td class={td}>An incident opens.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>5 medium or higher</td><td class={td}>An incident opens.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Low or informational</td><td class={td}>They never open an incident.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Detections that do not reach a threshold stay as detections. A rule that fires from 5 different public addresses within an hour makes one incident for the rule, a campaign, instead of one for each address.</p>
+  </div>
+
+  <h2 id="joining" class={h2}>What Joins It</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A new detection of the group joins an open or acknowledged incident if it comes less than 24 hours after the last one and the incident is less than 7 days old.</li>
+      <li>A detection with the same trace id as one in the incident can join it too, up to 10 entities.</li>
+      <li>After an incident is resolved, the next activity opens a new incident that links to the previous one.</li>
+      <li>Marking an incident as false positive keeps its rules quiet for that group for 24 hours. The detections are still recorded.</li>
+    </ul>
+  </div>
+
+  <h2 id="notices" class={h2}>Notices</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A new incident is announced once.</li>
+      <li>When the severity rises or new high rules appear, one update is sent. Updates of one incident are collected for 5 minutes.</li>
+      <li>When more than 10 new incidents open in an hour, you get a summary instead of one message each: at most one an hour, or one every 10 minutes if one is critical.</li>
+    </ul>
+  </div>
+</DocsLayout>

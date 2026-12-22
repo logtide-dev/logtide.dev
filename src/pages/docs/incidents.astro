@@ -78,7 +78,7 @@ const keywords = [
         <tbody class="text-muted-foreground">
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Alert</td><td class="py-2 pr-4"><code>alert</code></td><td class="py-2">An alert rule starts firing. While it keeps firing, new triggers update the same incident.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Monitor</td><td class="py-2 pr-4"><code>monitor</code></td><td class="py-2">An uptime monitor reaches its failure threshold and is reported down.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4">Security</td><td class="py-2 pr-4"><code>sigma</code></td><td class="py-2">Detections are grouped into a security incident, with MITRE tags, IP reputation and geo data.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Security</td><td class="py-2 pr-4"><code>sigma</code></td><td class="py-2">Detections are <a href="/docs/incident-grouping/">grouped by attacker</a> into security incidents, with MITRE tags, IP reputation and geo data.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Hardware</td><td class="py-2 pr-4"><code>hardware</code></td><td class="py-2">A host in <a href="/docs/hardware-health/">Monitor → Hardware</a> turns warning or critical. Resolved when the host is healthy again.</td></tr>
           <tr><td class="py-2 pr-4">Manual</td><td class="py-2 pr-4"><code>manual</code></td><td class="py-2">A member creates one, for example through <code>POST /api/v1/siem/incidents</code>.</td></tr>
         </tbody>
