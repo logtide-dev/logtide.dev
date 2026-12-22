@@ -69,7 +69,9 @@ docker compose exec -T postgres pg_dump -U logtide -Fc logtide > logtide-before-
     <p>
       Keep a copy of your <code>.env</code> with the backup. If your logs are in ClickHouse or
       MongoDB, PostgreSQL does not hold them: see
-      <a href="/docs/deployment/#backup-logs">backing up those databases</a>. A plain SQL dump made
+      <a href="/docs/deployment/#backup-logs">backing up those databases</a>. On ClickHouse, nothing is
+      written while you back up or restore: about a minute on a small install, and longer the larger
+      the backup. A plain SQL dump made
       with an older guide <a href="/docs/deployment/#old-plain-backups">does not restore cleanly</a>.
     </p>
   </div>
@@ -95,9 +97,9 @@ docker compose pull
 docker compose up -d
 docker compose logs -f backend`} />
     <p>
-      With several instances, do not create Telegram, Pushover, ntfy or Jira Service Management
-      destinations until all of them run 1.10. A 1.9 instance that restarts after the first 1.10
-      instance has started does not come back up.
+      Do not create new destinations until every API and worker runs 1.10: a 1.9 API shows their
+      tokens to every member. A 1.9 instance that restarts after the first 1.10 instance has
+      started does not come back up.
     </p>
 
     <h3 id="variables" class="text-lg font-semibold scroll-mt-24">New variables</h3>

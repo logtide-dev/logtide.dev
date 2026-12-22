@@ -1256,7 +1256,8 @@ docker compose start backend worker`}
           <p class="text-muted-foreground mb-4">
               With <code>STORAGE_ENGINE=clickhouse</code> or <code>mongodb</code>, logs and other telemetry are not in
               PostgreSQL. Back up both databases, with the backend and the worker stopped. For ClickHouse, copy its data
-              while it is stopped too:
+              while it is stopped too. Nothing is written during a backup or a restore: about a minute on a small
+              install, and it grows with the size of the backup.
           </p>
           <Code
               lang="bash"
