@@ -8,6 +8,11 @@ const headings = [
   { text: "Log Source Mappings", slug: "log-sources", depth: 2 },
   { text: "Field Names", slug: "fields", depth: 2 },
   { text: "Exceptions", slug: "exceptions", depth: 2 },
+  { text: "Rule States", slug: "states", depth: 2 },
+  { text: "Trying a Rule", slug: "trying", depth: 2 },
+  { text: "Sample Logs", slug: "samples", depth: 2 },
+  { text: "From Test to Production", slug: "promotion", depth: 2 },
+  { text: "Versions", slug: "versions", depth: 2 },
   { text: "Sync Results", slug: "sync", depth: 2 }
 ];
 
@@ -26,7 +31,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
 
 <DocsLayout
   title="Detection Rules"
-  description="Sigma rules in LogTide: which rules can run and which can match, log source mappings, field names, exceptions and the results of a sync."
+  description="Sigma rules in LogTide: which rules can run and which can match, log source mappings, field names, exceptions, testing rules, versions and sync results."
   keywords={keywords}
   headings={headings}
 >
@@ -117,7 +122,65 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
       </table>
     </div>
     <p>Comparisons ignore case. A condition on a field the log does not have never matches. <code>entity.ip</code>, <code>entity.user</code> and <code>entity.host</code> stand for the addresses, users and hosts LogTide finds in the log. An exception can have a reason and an expiry date.</p>
+    <p>You can start an exception from a match of the preview or from a sample log. The form is filled with what it finds there, such as the service, the address and the user. Check the conditions before you save.</p>
     <p><strong>Security → Exceptions</strong> lists all of them. Owners and admins can edit them there, and delete several at once with an undo.</p>
+  </div>
+
+  <h2 id="states" class={h2}>Rule States</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Draft</strong>: does not run yet.</li>
+      <li><strong>Test</strong>: runs and records what it finds. It opens no incident and notifies nobody.</li>
+      <li><strong>Production</strong>: runs, opens incidents and notifies.</li>
+      <li><strong>Off</strong>: does not run.</li>
+    </ul>
+    <p>A rule that you import in the interface is saved as a draft. Move it to test or production to run it. A rule imported through the API starts in production, unless the request sends another <code>state</code>.</p>
+    <p class="text-sm text-muted-foreground">An alert rule linked to a Sigma rule is paused while the rule is not in production.</p>
+  </div>
+
+  <h2 id="trying" class={h2}>Trying a Rule</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The preview runs a rule on stored logs of the last 24 hours, 7 days or 30 days. It records nothing. It shows the number of matches and the newest 20 of them.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>It reads the newest logs first: at most 50,000, or 150,000 for 30 days.</li>
+      <li>It stops after 30 seconds. When it stops early or reaches the limit, it says that the scan is partial.</li>
+      <li>It can run 6 times a minute.</li>
+      <li>Unsaved edits of a rule can be previewed before you save them.</li>
+    </ul>
+    <p>You can do this before the import too. The <strong>Import rule</strong> window can preview the rule, or try it on one log that you paste, as text or JSON. Nothing is stored.</p>
+  </div>
+
+  <h2 id="samples" class={h2}>Sample Logs</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A sample log says that the rule must match it, or must not. LogTide tries the samples again after every change, and marks the ones that do not behave as expected. A failing sample never blocks saving.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Paste a log, or save one from a match.</li>
+      <li>A rule keeps at most 20 samples, each up to 64 KiB.</li>
+      <li>You can try the samples on unsaved edits.</li>
+      <li>Samples that did not fit in the time available are marked not tried yet.</li>
+      <li>Personal data in a pasted log is masked before it is saved. For a rule of the whole organization, only the organization's <a href="/docs/pii-masking/">masking rules</a> apply, not those of a project.</li>
+    </ul>
+  </div>
+
+  <h2 id="promotion" class={h2}>From Test to Production</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The page of a rule in test shows what it did there: how long it has been in test, its matches, the services they came from and how many incidents would have been opened. You can also list the matches made in test. They are kept for 30 days.</p>
+    <p>A rule goes to production only when somebody moves it there. Before that, LogTide shows these figures. It also warns when the rule cannot match your logs as they are now. You can still move it. When you move several rules at once, figures are shown for the first 200 in test.</p>
+  </div>
+
+  <h2 id="versions" class={h2}>Versions</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>LogTide keeps the last 50 versions of a rule, from its first change on. Each shows who made it and when, and what changed.</p>
+    <p>An owner or admin can restore a version of a custom rule. The rule takes that text again, with its name, severity and logic. Its state stays as it is, and the restore is kept as a new version.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A version holds the text of the rule only. State, channels, exceptions and samples are not part of it.</li>
+      <li>Rules from SigmaHQ, a repository or a detection pack cannot be restored.</li>
+    </ul>
   </div>
 
   <h2 id="sync" class={h2}>Sync Results</h2>
