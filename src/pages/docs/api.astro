@@ -186,9 +186,11 @@ curl http://localhost:8080/api/v1/organizations \
 
       <p class="text-sm text-muted-foreground mt-3">
           A <code class="bg-muted px-1 rounded">{'{"logs": [...]}'}</code> body holds 1 to 1,000 logs, and one log that does not
-          match the schema refuses the whole batch with <code class="bg-muted px-1 rounded">400</code>. A body that is a plain
-          array, or NDJSON sent to <code class="bg-muted px-1 rounded">/api/v1/ingest/single</code>, is different: logs that do not
-          match are left out and not listed, and the request is refused only when none matches.
+          match the schema refuses the whole batch with <code class="bg-muted px-1 rounded">400</code>. A plain array sent to
+          <code class="bg-muted px-1 rounded">/api/v1/ingest</code>, and NDJSON or a single log sent to
+          <code class="bg-muted px-1 rounded">/api/v1/ingest/single</code>, are different: each log is taken on its own. The invalid
+          ones are listed in <code class="bg-muted px-1 rounded">rejected</code> and the others are stored. The request is refused with
+          <code class="bg-muted px-1 rounded">400</code> only when none is valid.
       </p>
   </div>
 
@@ -246,6 +248,7 @@ curl http://localhost:8080/api/v1/organizations \
                   </tr>
               </thead>
               <tbody>
+                  <tr><td class="p-3 border-b border-border font-mono text-xs">invalid</td><td class="p-3 border-b border-border">The log does not match the schema. <code class="bg-muted px-1 rounded">detail</code> says which field and why. Fix it before sending it again.</td></tr>
                   <tr><td class="p-3 border-b border-border font-mono text-xs">pii_masking_failed</td><td class="p-3 border-b border-border">The log could not be masked, so it was not stored.</td></tr>
                   <tr><td class="p-3 border-b border-border font-mono text-xs">storage_refused</td><td class="p-3 border-b border-border">The database cannot hold this log. Sending it again will not help.</td></tr>
                   <tr><td class="p-3 border-b border-border font-mono text-xs">storage_failed</td><td class="p-3 border-b border-border">The database stored the others but not this one. You can send this log again.</td></tr>
