@@ -1187,7 +1187,7 @@ detection:
 level: medium`}
               />
               <p class="text-sm text-muted-foreground mt-3">
-                  This rule matches every single failure. A Sigma rule cannot count them. To be told about
+                  This rule reads logs of the service <code class="bg-muted px-1 rounded">sshd</code> with product <code class="bg-muted px-1 rounded">linux</code>: see <a href="/docs/detection-rules/#log-sources" class="text-primary-readable underline">log source mappings</a>. It matches every single failure. A Sigma rule cannot count them. To be told about
                   many failures in a short time, create an
                   <a href="/docs/api/#alerts" class="text-primary-readable underline">alert rule</a> with the query
                   <code class="bg-muted px-1 rounded">"Failed password"</code>, a threshold and a time window.

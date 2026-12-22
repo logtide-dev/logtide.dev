@@ -1,0 +1,124 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Rules That Cannot Run", slug: "supported", depth: 2 },
+  { text: "Rules That Can or Cannot Match", slug: "can-match", depth: 2 },
+  { text: "Log Source Mappings", slug: "log-sources", depth: 2 },
+  { text: "Field Names", slug: "fields", depth: 2 },
+  { text: "Exceptions", slug: "exceptions", depth: 2 },
+  { text: "Sync Results", slug: "sync", depth: 2 }
+];
+
+const keywords = [
+  "Sigma rules LogTide",
+  "Sigma logsource mapping",
+  "Sigma field names",
+  "Sigma exceptions",
+  "SigmaHQ sync"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Detection Rules"
+  description="Sigma rules in LogTide: which rules can run and which can match, log source mappings, field names, exceptions and the results of a sync."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:shield-check" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Detection Rules</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    Sigma rules run on your logs as they arrive. From 1.10 LogTide says whether each rule can run and whether it can match anything you send.
+  </p>
+
+  <h2 id="supported" class={h2}>Rules That Cannot Run</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A Sigma rule in LogTide checks each log on its own. A rule that needs more than that, or a feature LogTide does not have, is marked <strong>Not supported</strong>, says why, and stays off:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>time windows (<code>timeframe</code>) and aggregations such as <code>| count()</code> and <code>near</code>;</li>
+      <li>Sigma correlation rules and filter rules;</li>
+      <li>the modifiers <code>|neq</code>, <code>|fieldref</code>, <code>|expand</code> and the time part modifiers such as <code>|hour</code>, and unknown modifiers;</li>
+      <li>regular expressions that use constructs LogTide cannot run, are longer than allowed or could take too long;</li>
+      <li>a condition that names a selection that does not exist, an empty selection or an invalid address range.</li>
+    </ul>
+    <p>To count events, use a <a href="/docs/api/#alerts">log alert</a> with a threshold. After the upgrade to 1.10 LogTide checks the rules you have, switches off those it cannot run and notifies owners and admins.</p>
+  </div>
+
+  <h2 id="can-match" class={h2}>Rules That Can or Cannot Match</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A rule can be valid and still never fire, because no log has the fields it reads. For each project LogTide looks at samples of the logs of the last seven days and shows:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Shown</th><th class={th}>Meaning</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>Can match</strong></td><td class={td}>A service sends the right kind of logs with the fields the rule reads.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Missing fields</strong></td><td class={td}>The right kind of logs arrive, but they lack fields the rule reads. The page lists them.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>No matching logs</strong></td><td class={td}>No service is known to send what the rule reads.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Not supported</strong></td><td class={td}>The rule cannot run.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">The rules list can be filtered by this state.</p>
+  </div>
+
+  <h2 id="log-sources" class={h2}>Log Source Mappings</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A Sigma rule says which logs it reads in <code>logsource</code> (product, category, service). Without a mapping, LogTide compares <code>service</code> with the service name of the log, <code>product</code> with the <code>product</code> metadata field, and <code>category</code> with the <code>category</code> metadata field or the service name. Most logs do not carry these.</p>
+    <p>Under <strong>Security → Log sources</strong>, tab <strong>Services</strong>, an owner or admin says what a service sends. The service can be a name or a pattern with <code>*</code>. LogTide suggests mappings for nginx, Apache, web access logs, sshd, auditd, Sysmon, CloudTrail and PostgreSQL. A suggestion does nothing until you confirm it.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Preview</strong> shows which rules would wake up and what they would have recorded. Nothing is saved.</li>
+      <li>A new mapping has a quiet period of 24 hours by default. The rules it wakes record detections but open no incident and notify nobody. You can end it early, or choose none.</li>
+      <li>A mapping only adds: rules that matched before still match.</li>
+      <li>An organization can have up to 1,000 mappings.</li>
+    </ul>
+  </div>
+
+  <h2 id="fields" class={h2}>Field Names</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>SigmaHQ rules use names such as <code>c-ip</code> or <code>CommandLine</code>. On mapped web server, process, auditd and CloudTrail sources, LogTide already reads common names for them, such as <code>client_ip</code> or <code>process.command_line</code>. A field with the exact name always wins.</p>
+    <p>If your logs use another name, add it under <strong>Field names</strong>. New names stay quiet for 24 hours.</p>
+  </div>
+
+  <h2 id="exceptions" class={h2}>Exceptions</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>An exception silences one rule for known good activity. It has 1 to 5 conditions, and all must match:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Operator</th><th class={th}>Matches</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><code>equals</code></td><td class={td}>The field is the value.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><code>contains</code></td><td class={td}>The field holds the text.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><code>in</code></td><td class={td}>The field is one of up to 50 values.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><code>cidr</code></td><td class={td}>The field is an address in one of the ranges.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Comparisons ignore case. A condition on a field the log does not have never matches. <code>entity.ip</code>, <code>entity.user</code> and <code>entity.host</code> stand for the addresses, users and hosts LogTide finds in the log. An exception can have a reason and an expiry date.</p>
+    <p><strong>Security → Exceptions</strong> lists all of them. Owners and admins can edit them there, and delete several at once with an undo.</p>
+  </div>
+
+  <h2 id="sync" class={h2}>Sync Results</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Each synchronization with SigmaHQ is kept. <strong>Sync results</strong> under Detection rules lists its errors, warnings and unsupported rules, with a search and a CSV download. The last 30 synchronizations of an organization are kept.</p>
+  </div>
+</DocsLayout>
