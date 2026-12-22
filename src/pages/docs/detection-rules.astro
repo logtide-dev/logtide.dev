@@ -44,7 +44,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
   <h2 id="supported" class={h2}>Rules That Cannot Run</h2>
 
   <div class="mb-8 space-y-4">
-    <p>A Sigma rule in LogTide checks each log on its own. A rule that needs more than that, or a feature LogTide does not have, is marked <strong>Not supported</strong>, says why, and stays off:</p>
+    <p>A Sigma rule in LogTide checks each log on its own. A new rule that needs more than that, or a feature LogTide does not have, is marked <strong>Not supported</strong>, says why, and stays off:</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>time windows (<code>timeframe</code>) and aggregations such as <code>| count()</code> and <code>near</code>;</li>
       <li>Sigma correlation rules and filter rules;</li>
@@ -52,7 +52,11 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
       <li>regular expressions that use constructs LogTide cannot run, are longer than allowed or could take too long;</li>
       <li>a condition that names a selection that does not exist, an empty selection or an invalid address range.</li>
     </ul>
-    <p>To count events, use a <a href="/docs/api/#alerts">log alert</a> with a threshold. After the upgrade to 1.10 LogTide checks the rules you have, switches off those it cannot run and notifies owners and admins.</p>
+    <p>To count events, use a <a href="/docs/api/#alerts">log alert</a> with a threshold.</p>
+
+    <h3 id="ignores-the-count" class="text-lg font-semibold scroll-mt-24">Existing rules with a count or a time window</h3>
+    <p>Rules with <code>count()</code> or <code>timeframe</code> that you had before 1.10 are not switched off. They keep running as before, on every matching log. They are marked <strong>ignores the count</strong>, and a notice asks the owner to decide: replace the rule with an alert rule, change it, or keep it as it is.</p>
+    <p class="text-sm text-muted-foreground">After the upgrade to 1.10, existing rules with other unsupported features are switched off, and owners and admins are told which.</p>
   </div>
 
   <h2 id="can-match" class={h2}>Rules That Can or Cannot Match</h2>

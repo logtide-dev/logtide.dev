@@ -230,7 +230,7 @@ app.listen(3001);
 
 ### 5. Counting Events: an Alert Rule, Not a Sigma Rule
 
-A Sigma rule in LogTide checks each log on its own. It cannot count events or look at a time window: `count()`, `near` and `timeframe` are not evaluated. Before 1.10 LogTide accepted such rules and ignored the count, so they fired on every matching log. From 1.10 they are refused.
+A Sigma rule in LogTide checks each log on its own. It cannot count events or look at a time window: `count()`, `near` and `timeframe` are not evaluated. Such a rule fires on every matching log. From 1.10 new rules like this are refused; rules you already have keep running and are marked "ignores the count".
 
 For "more than 10 failed logins in 5 minutes", create an alert rule. It fires when the number of matching logs reaches the threshold:
 

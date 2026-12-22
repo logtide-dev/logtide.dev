@@ -469,8 +469,9 @@ channels:
       <p class="mb-4">
           A Sigma rule in LogTide checks each log on its own. It cannot count events or look at a time
           window: <code class="bg-muted px-1 rounded">count()</code>, <code class="bg-muted px-1 rounded">near</code> and
-          <code class="bg-muted px-1 rounded">timeframe</code> are not evaluated. Before 1.10 such a rule was accepted and fired
-          on every matching log. From 1.10 it is refused.
+          <code class="bg-muted px-1 rounded">timeframe</code> are not evaluated. Such a rule fires on every matching log. From
+          1.10 new rules like this are refused, and rules you already have keep running and are marked
+          "ignores the count".
       </p>
 
       <p class="mb-4">Use a Sigma rule when one event is enough:</p>
