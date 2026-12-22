@@ -702,6 +702,16 @@ const headings = [
           </table>
       </div>
 
+      <h3 id="failed-sign-ins" class="text-lg font-semibold scroll-mt-24">Failed Sign-ins</h3>
+      <p class="text-muted-foreground">
+          From 1.10, failed sign-ins slow down the next ones. These limits are fixed.
+      </p>
+      <ul class="list-disc list-inside space-y-2 ml-2 text-muted-foreground">
+          <li>After 5 failures from one address for one account, that address waits before it can try again. The wait starts at 15 seconds and doubles, up to 15 minutes. A successful sign-in clears it.</li>
+          <li>After 20 failures in 15 minutes over all addresses, each answer for that account takes 2 seconds more, and its owner is told at most once a day.</li>
+          <li>The account is not locked. A right password from an address without failures works.</li>
+      </ul>
+
       <Card class="border-blue-500/30 bg-blue-500/5">
           <CardHeader>
               <div class="flex items-start gap-3">

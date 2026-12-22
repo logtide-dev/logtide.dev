@@ -226,6 +226,7 @@ curl http://localhost:8080/api/v1/organizations \
           One request takes at most 100,000 logs, as an array, a wrapped array or NDJSON. More gets <code class="bg-muted px-1 rounded">413</code>.
           The <code class="bg-muted px-1 rounded">{'{"logs": [...]}'}</code> form takes at most 1,000. To send smaller batches, set
           <code class="bg-muted px-1 rounded">batch.max_events</code> in the HTTP sink of Vector. In Fluent Bit, use smaller chunks or flush more often.
+          A JSON body over 1 MB that holds more than 2,000,000 objects and arrays also gets <code class="bg-muted px-1 rounded">413</code>.
       </p>
 
       <h4 class="font-semibold">Partly stored batch</h4>
@@ -249,8 +250,8 @@ curl http://localhost:8080/api/v1/organizations \
       <p class="text-sm text-muted-foreground">
           For an array, NDJSON or a single log, <code class="bg-muted px-1 rounded">rejected</code> lists the first 100 invalid logs.
           <code class="bg-muted px-1 rounded">rejectedCount</code> is the total, and is there only when more were rejected than listed. A request
-          with 10,000 or more invalid logs, when they are more than nine in ten, is not read further. The logs
-          not read are counted as rejected.
+          whose first 10,000 logs are all invalid is not read further, and the rest are counted as rejected.
+          Otherwise it is read to the end and every valid log is stored.
       </p>
       <div class="overflow-x-auto">
           <table class="w-full text-sm border border-border rounded-lg">
