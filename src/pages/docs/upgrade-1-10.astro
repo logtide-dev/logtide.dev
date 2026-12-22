@@ -146,7 +146,12 @@ docker compose logs -f backend`} />
       stored there since the upgrade. Keep a backup of the upgraded database, or a copy of its volume,
       until LogTide 1.9 has started and your logs are there.
     </p>
-    <Code lang="bash" theme="one-dark-pro" code={`# nothing is deleted if the dump cannot be read
+    <Code lang="bash" theme="one-dark-pro" code={`# First set the 1.9 images in .env. It changes nothing until the last line.
+#   LOGTIDE_BACKEND_IMAGE=logtide/backend:1.9.3
+#   LOGTIDE_FRONTEND_IMAGE=logtide/frontend:1.9.3
+
+# One chain: nothing is deleted if the dump cannot be read, and 1.9 does not
+# start on a restore that stopped halfway.
 docker compose exec -T postgres pg_restore -f /dev/null < logtide-before-1.10.dump &&
 docker compose stop backend worker &&
 docker compose exec -T postgres dropdb -U logtide --force logtide &&
@@ -155,11 +160,7 @@ docker compose exec -T postgres psql -U logtide -d logtide \\
   -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();" &&
 docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide-before-1.10.dump &&
 docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();" &&
-
-# back to the 1.9 Compose file and images
-cp docker-compose.yml.1.9 docker-compose.yml
-# in .env: LOGTIDE_BACKEND_IMAGE=logtide/backend:1.9.3
-#          LOGTIDE_FRONTEND_IMAGE=logtide/frontend:1.9.3
+cp docker-compose.yml.1.9 docker-compose.yml &&
 docker compose up -d`} />
     <p>
       Keep <code>LOGTIDE_ENCRYPTION_KEY</code> in your <code>.env</code> so you can upgrade again.
