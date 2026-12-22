@@ -71,7 +71,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
           <tr class="border-b border-border/50"><td class={td}>PagerDuty</td><td class={td}>A trigger has the title as summary, severity <code>error</code> and the link. Acknowledge and resolve carry only the keys.</td></tr>
           <tr class="border-b border-border/50"><td class={td}>Telegram, Pushover, ntfy, Jira Service Management</td><td class={td}>The title, the text and the link, with severity high.</td></tr>
           <tr class="border-b border-border/50"><td class={td}>CSV export</td><td class={td}>One row with id, TLP, the restricted title and the link. The other columns are empty.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}>Email digest</td><td class={td}>Counts only, without names, rules or monitors of RED incidents. RED incidents of the period are listed as links.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Email digest</td><td class={td}>Nothing of a RED incident is named or broken down. RED security incidents opened or resolved in the period are listed as links, at most 10. Totals of detections and monitor checks still include them.</td></tr>
           <tr class="border-b border-border/50"><td class={td}>MCP</td><td class={td}>The incident in full, with its label and an instruction not to copy it elsewhere. An MCP client is someone who already has access.</td></tr>
         </tbody>
       </table>
