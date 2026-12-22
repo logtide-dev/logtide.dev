@@ -7,9 +7,14 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "node scripts/check-engravings.mjs && astro check && astro build && pagefind --site dist",
+    "build": "node scripts/check-engravings.mjs && astro check && astro build && node scripts/check-build-output.mjs && pagefind --site dist",
     "preview": "astro preview",
     "astro": "astro"
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "astro@5.18.0": "patches/astro@5.18.0.patch"
+    }
   },
   "dependencies": {
     "@astrojs/check": "^0.9.6",
