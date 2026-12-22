@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  astro@5.18.0:
+    hash: 649776ba43f472d532028da46e409a988e82a4822fb0615c70fcc10dd74b09ff
+    path: patches/astro@5.18.0.patch
+
 importers:
 
   .:
@@ -31,10 +36,10 @@ importers:
         version: 1.2.66
       astro:
         specifier: ^5.0.0
-        version: 5.18.0(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2)
+        version: 5.18.0(patch_hash=649776ba43f472d532028da46e409a988e82a4822fb0615c70fcc10dd74b09ff)(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2)
       astro-d2:
         specifier: ^0.9.0
-        version: 0.9.0(astro@5.18.0(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2))
+        version: 0.9.0(astro@5.18.0(patch_hash=649776ba43f472d532028da46e409a988e82a4822fb0615c70fcc10dd74b09ff)(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2))
       astro-icon:
         specifier: ^1.1.5
         version: 1.1.5
@@ -2306,7 +2311,6 @@ packages:
   tar@7.5.2:
     resolution: {integrity: sha512-7NyxrTE4Anh8km8iEy7o0QYPs+0JKBTj5ZaqHg6B39erLg0qYXN3BijtShwbsNSvQ+LN75+KV+C4QR/f6Gwnpg==}
     engines: {node: '>=18'}
-    deprecated: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   thenify-all@1.6.0:
     resolution: {integrity: sha512-RNxQH/qI8/t3thXJDwcstUO4zeqo64+Uy/+sNVRBx4Xn2OX+OZ9oP+iJnNFqplFra2ZUVeKCSa2oVWi3T4uVmA==}
@@ -2648,7 +2652,6 @@ packages:
   whatwg-encoding@3.1.1:
     resolution: {integrity: sha512-6qN4hJdMwfYBtE3YBTTHhoeuUrDBPZmbQaxWAqSALV/MeEnR5z1xd8UKud2RAkFoPkmB+hli1TZSnyi84xz1vQ==}
     engines: {node: '>=18'}
-    deprecated: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 
   whatwg-mimetype@4.0.0:
     resolution: {integrity: sha512-QaKxh0eNIi2mE9p2vEdzfagOKHCcj1pJ56EEHGQOVxp8r9/iszLUUV7v89x9O1p/T+NlTM5W7jW6+cz4Fq1YVg==}
@@ -3601,10 +3604,10 @@ snapshots:
 
   array-iterate@2.0.1: {}
 
-  astro-d2@0.9.0(astro@5.18.0(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2)):
+  astro-d2@0.9.0(astro@5.18.0(patch_hash=649776ba43f472d532028da46e409a988e82a4822fb0615c70fcc10dd74b09ff)(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2)):
     dependencies:
       '@terrastruct/d2': 0.1.33
-      astro: 5.18.0(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2)
+      astro: 5.18.0(patch_hash=649776ba43f472d532028da46e409a988e82a4822fb0615c70fcc10dd74b09ff)(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2)
       hast-util-from-html: 2.0.3
       hast-util-to-html: 9.0.5
       unist-util-visit: 5.0.0
@@ -3617,7 +3620,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  astro@5.18.0(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2):
+  astro@5.18.0(patch_hash=649776ba43f472d532028da46e409a988e82a4822fb0615c70fcc10dd74b09ff)(@types/node@25.0.8)(jiti@1.21.7)(rollup@4.55.1)(typescript@5.9.3)(yaml@2.8.2):
     dependencies:
       '@astrojs/compiler': 2.13.0
       '@astrojs/internal-helpers': 0.7.5

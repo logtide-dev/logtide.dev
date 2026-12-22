@@ -5,6 +5,7 @@ WORKDIR /app
 
 # Copy package files (packageManager field pins the pnpm version used by corepack)
 COPY package.json pnpm-lock.yaml ./
+COPY patches ./patches
 
 # Enable pnpm via corepack (version from package.json "packageManager")
 RUN corepack enable && corepack prepare --activate

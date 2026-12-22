@@ -1,0 +1,86 @@
+diff --git a/dist/content/loaders/glob.js b/dist/content/loaders/glob.js
+index ee921c4..59b2478 100644
+--- a/dist/content/loaders/glob.js
++++ b/dist/content/loaders/glob.js
+@@ -123,6 +123,7 @@ function glob(globOptions) {
+             });
+           } catch (error) {
+             logger.error(`Error rendering ${entry}: ${error.message}`);
++            if (!watcher) throw error;
+           }
+           store.set({
+             id,
+diff --git a/dist/content/mutable-data-store.js b/dist/content/mutable-data-store.js
+index d8ec675..9c3b24a 100644
+--- a/dist/content/mutable-data-store.js
++++ b/dist/content/mutable-data-store.js
+@@ -7,7 +7,6 @@ import { IMAGE_IMPORT_PREFIX } from "./consts.js";
+ import { ImmutableDataStore } from "./data-store.js";
+ import { contentModuleToId } from "./utils.js";
+ const SAVE_DEBOUNCE_MS = 500;
+-const MAX_DEPTH = 10;
+ class MutableDataStore extends ImmutableDataStore {
+   #file;
+   #assetsFile;
+@@ -192,33 +191,24 @@ ${lines.join(",\n")}]);
+       this.#maybeResolveSavePromise();
+     }, SAVE_DEBOUNCE_MS);
+   }
+-  #writing = /* @__PURE__ */ new Set();
+-  #pending = /* @__PURE__ */ new Set();
+-  async #writeFileAtomic(filePath, data, depth = 0) {
+-    if (depth > MAX_DEPTH) {
+-      return;
+-    }
++  // One write at a time per file, in call order, so the newest data always lands
++  // last and awaiting a call means its data is on disk.
++  #writes = /* @__PURE__ */ new Map();
++  #writeFileAtomic(filePath, data) {
+     const fileKey = filePath.toString();
+-    if (this.#writing.has(fileKey)) {
+-      this.#pending.add(fileKey);
+-      return;
+-    }
+-    this.#writing.add(fileKey);
+-    const tempFile = filePath instanceof URL ? new URL(`${filePath.href}.tmp`) : `${filePath}.tmp`;
+-    try {
++    const previous = this.#writes.get(fileKey) ?? Promise.resolve();
++    const write = previous.catch(() => {
++    }).then(async () => {
++      const tempFile = filePath instanceof URL ? new URL(`${filePath.href}.tmp`) : `${filePath}.tmp`;
+       const oldData = await fs.readFile(filePath, "utf-8").catch(() => "");
+       if (oldData === data) {
+         return;
+       }
+       await fs.writeFile(tempFile, data);
+       await fs.rename(tempFile, filePath);
+-    } finally {
+-      this.#writing.delete(fileKey);
+-      if (this.#pending.has(fileKey)) {
+-        this.#pending.delete(fileKey);
+-        await this.#writeFileAtomic(filePath, data, depth + 1);
+-      }
+-    }
++    });
++    this.#writes.set(fileKey, write);
++    return write;
+   }
+   scopedStore(collectionName) {
+     return {
+@@ -314,11 +304,12 @@ ${lines.join(",\n")}]);
+    * This includes any in-progress debounced saves for the data store, asset imports, and module imports.
+    */
+   async waitUntilSaveComplete() {
+-    if (!this.#savePromise) {
+-      return Promise.resolve();
++    if (this.#savePromise) {
++      await this.#saveToDiskNow();
++      await this.#savePromise;
+     }
+-    await this.#saveToDiskNow();
+-    return this.#savePromise;
++    // A debounced save may still be writing after its timer is gone.
++    await Promise.all(this.#writes.values());
+   }
+   toString() {
+     return devalue.stringify(this._collections);

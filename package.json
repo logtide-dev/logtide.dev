@@ -11,6 +11,11 @@
     "preview": "astro preview",
     "astro": "astro"
   },
+  "pnpm": {
+    "patchedDependencies": {
+      "astro@5.18.0": "patches/astro@5.18.0.patch"
+    }
+  },
   "dependencies": {
     "@astrojs/check": "^0.9.6",
     "@astrojs/sitemap": "^3.7.0",
