@@ -416,7 +416,7 @@ A fintech company exposes a payments API to 200+ partners, processing 2 million 
 1. Alert: "p99 latency > 2000ms on POST /v1/payments"
 
 2. Query: Recent slow requests
-   route:/v1/payments AND durationMs:>2000 AND time:>30m
+   route:/v1/payments AND durationMs:>2000      (time range: last 30 minutes)
 
 3. Discovery: 80% of slow requests from consumer "key:a1b2c3d4..."
    They're sending 500-item batch requests (normal is 10-20)
@@ -435,61 +435,36 @@ A fintech company exposes a payments API to 200+ partners, processing 2 million 
 
 ## Query Patterns for API Monitoring
 
+Set the time range with the time picker. Log search filters logs: it does not group them or compute averages and percentiles. To compare values, open the counts of a field next to the results, or use [trace analysis](/docs/traces/#analyze) for latency and error rates per route.
+
 ```
-# Top endpoints by request volume
-service:api AND time:>1h | group by route | count | sort desc
+# API requests; see the counts of route, consumer or apiVersion
+service:api
 
-# Endpoints with highest error rate
-service:api AND time:>1h
-  | group by route | ratio(statusCode:>=500) | sort desc
+# Server errors
+service:api AND statusCode:>=500
 
-# Slowest endpoints by p99
-event:api.latency_report AND time:>1h | sort by p99_ms desc
+# Latency reports over 2 seconds
+event:api.latency_report AND p99_ms:>2000
 
-# Consumers hitting rate limits most
-event:api.rate_limit_exceeded AND time:>24h
-  | group by consumer | count | sort desc
+# Consumers hitting rate limits
+event:api.rate_limit_exceeded
 
-# API version adoption
-service:api AND time:>7d | group by apiVersion | count
-
-# Large response payloads (optimization targets)
-service:api AND responseSize:>1000000 AND time:>24h
-  | group by route | avg(responseSize) | sort desc
+# Large response payloads
+service:api AND responseSize:>1000000
 ```
 
 ## Alerting Configuration
 
-```yaml
-# High error rate on any endpoint
-- name: api-error-rate
-  query: 'service:api AND statusCode:>=500 AND time:>5m'
-  threshold: 50
-  window: 5m
-  severity: critical
+These are [log alert rules](/docs/api/#alerts). A log alert fires when the number of matching logs reaches the threshold in the time window. It counts all of them together.
 
-# Latency spike
-- name: api-latency-spike
-  query: 'event:api.latency_report AND p99_ms:>2000'
-  threshold: 1
-  window: 5m
-  severity: warning
+| Alert | Query | Threshold | Window |
+|---|---|---|---|
+| Server errors | `service:api statusCode:>=500` | 50 | 5 minutes |
+| Latency spike | `event:api.latency_report p99_ms:>2000` | 1 | 5 minutes |
+| Rate limit abuse | `event:api.rate_limit_exceeded` | 100 | 10 minutes |
 
-# Rate limit abuse
-- name: api-rate-limit-abuse
-  query: 'event:api.rate_limit_exceeded AND time:>10m'
-  threshold: 100
-  window: 10m
-  severity: warning
-
-# Zero traffic (API may be down)
-- name: api-zero-traffic
-  query: 'service:api AND time:>5m'
-  threshold: 0
-  condition: equals
-  window: 5m
-  severity: critical
-```
+A log alert cannot fire on zero logs. To hear when the API stops logging, create a log heartbeat monitor in Uptime.
 
 ## API Monitoring Checklist
 

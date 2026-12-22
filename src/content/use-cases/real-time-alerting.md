@@ -35,7 +35,7 @@ faqs:
   - question: "What is Sigma rule support in LogTide alerting?"
     answer: "LogTide has built-in support for Sigma detection rules, an open standard for log-based threat detection. You can import Sigma rules directly through the LogTide dashboard to detect single events such as a suspicious command or a privilege change. Each log is checked on its own, so anything that needs a count, such as a brute force attempt, is an alert rule with a threshold."
   - question: "Can LogTide route critical alerts to PagerDuty and lower-priority alerts to Slack?"
-    answer: "Yes. Create a PagerDuty destination and a Slack destination and attach them to different alert rules (critical rules to PagerDuty, the rest to Slack), or point a rule at a generic webhook and route it yourself. The alert payload includes the alert name, service, threshold, current count, and sample log entries to give responders immediate context."
+    answer: "Yes. Create a PagerDuty destination and a Slack destination and attach them to different alert rules (critical rules to PagerDuty, the rest to Slack), or point a rule at a generic webhook and route it yourself. The alert payload includes the alert name, the threshold, the number of matching logs and a link to LogTide, where the responder reads the logs."
 ---
 
 Good alerting tells you about problems before your users do. Bad alerting wakes you up at 3 AM for nothing. This guide shows how to build effective log-based alerting with LogTide that catches real issues without alert fatigue.

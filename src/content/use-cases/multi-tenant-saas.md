@@ -532,9 +532,8 @@ tenant_id:acme-corp AND duration_ms:>1000
 
 **"How many projects did each enterprise tenant create this month?"**
 ```
-tenant_plan:enterprise AND message:"Project created"
-| group by tenant_id
-| count
+tenant_plan:enterprise AND "Project created"
+# set the time range to the month, then see the counts of tenant_id
 ```
 
 **"Find all errors for a specific user's session"**

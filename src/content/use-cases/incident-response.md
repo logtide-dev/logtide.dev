@@ -393,17 +393,17 @@ The on-call engineer investigates in LogTide:
 
 **"What's happening right now?"**
 ```
-level:error AND time:>5m
+level:error        (time range: last 5 minutes)
 ```
 
 **"Which services are affected?"**
 ```
-level:error AND time:>15m | group by service
+level:error        (then see the counts of service next to the results)
 ```
 
 **"What changed recently?"**
 ```
-service:audit AND action:deployment.* AND time:>1h
+service:audit AND action:*deployment*        (time range: last hour)
 ```
 
 ### Phase 3: Investigation (10-20 minutes)
@@ -415,7 +415,7 @@ trace_id:abc-123-def
 
 **Find the root cause:**
 ```
-service:payment-api AND level:error AND time:>30m
+service:payment-api AND level:error        (time range: last 30 minutes)
 ```
 
 **Check if it's a known pattern:**

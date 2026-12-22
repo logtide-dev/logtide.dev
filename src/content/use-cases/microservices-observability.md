@@ -462,7 +462,7 @@ An e-commerce company with 8 microservices (Express, Fastify, FastAPI, Go) handl
 1. Alert fires: "order-service error rate > 5%"
 
 2. Query recent errors:
-   service:order-service AND level:error AND time:>15m
+   service:order-service AND level:error      (time range: last 15 minutes)
 
 3. Find common error: "Downstream call failed: inventory-service"
    → trace_id: 8f3a-b2c1-d4e5
@@ -484,23 +484,23 @@ An e-commerce company with 8 microservices (Express, Fastify, FastAPI, Go) handl
 
 ## Cross-Service Query Patterns
 
+Set the time range with the time picker. Log search does not group logs or compute percentiles: compare the counts of a field next to the results, and use [trace analysis](/docs/traces/#analyze) for latency per service.
+
 ```
 # Trace a single request across all services
 trace_id:8f3a-b2c1-d4e5
 
-# Error rate by service (last hour)
-level:error AND time:>1h | group by service | sort by count desc
+# Errors; see the counts of service
+level:error
 
-# Services with elevated p99 latency
-message:"Request completed" AND time:>30m
-  | group by service | percentile(duration_ms, 99)
+# Slow requests
+"Request completed" AND duration_ms:>3000
 
-# Detect retry storms
-target_service:inventory-service AND time:>10m
-  | group by trace_id | count > 3
+# Calls to one service; see the counts of trace_id to spot retries
+target_service:inventory-service
 
-# Find all callers of a service
-target_service:payment-service | group by service
+# Callers of a service; see the counts of service
+target_service:payment-service
 ```
 
 ## Observability Checklist

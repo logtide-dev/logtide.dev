@@ -375,7 +375,7 @@ A platform team managing 30 microservices across 15 repositories needs visibilit
 1. Production alert: "Order service error rate > 5%"
 
 2. Query: What was the last deploy?
-   event:deploy.completed AND environment:production AND time:>2h
+   event:deploy.completed AND environment:production      (time range: last 2 hours)
    → order-service v2.4.1 deployed 45 min ago
 
 3. Query: What changed in that release?
@@ -392,33 +392,25 @@ A platform team managing 30 microservices across 15 repositories needs visibilit
 
 **Result:** Incident correlation time dropped from 30+ minutes to 5 minutes. Compliance audits are now automated exports from LogTide.
 
-## Dashboard Query Patterns
+## Query Patterns
+
+Set the time range with the time picker. Log search filters logs: it does not group them or compute averages and ratios. To compare values, open the counts of a field, such as `repository`, next to the results.
 
 ```
-# All deployments to production this week
-event:deploy.completed AND environment:production AND time:>7d | sort desc
+# Deployments to production
+event:deploy.completed AND environment:production
 
-# Failed deployments by repository
-event:deploy.failure AND time:>30d | group by repository
+# Failed deployments; see the counts of repository
+event:deploy.failure
 
-# Average deploy duration by environment
-event:deploy.success AND time:>30d | group by environment | avg(duration_seconds)
+# Rollbacks
+event:deploy.rollback
 
-# Deployment frequency (DORA metric)
-event:deploy.completed AND environment:production AND time:>30d
-  | group by date(timestamp) | count
+# Builds, passed and failed
+event:(build.success OR build.failure)
 
-# Change failure rate (DORA metric)
-# rollbacks / total deploys
-event:deploy.rollback AND time:>30d | count
-
-# Build success rate by repository
-(event:build.success OR event:build.failure) AND time:>30d
-  | group by repository | ratio(event:build.success)
-
-# Flaky test detection
-event:tests.completed AND failed:>0 AND time:>14d
-  | group by pipeline_id
+# Test runs with failures; see the counts of pipeline_id
+event:tests.completed AND failed:>0
 ```
 
 ## CI/CD Logging Checklist
