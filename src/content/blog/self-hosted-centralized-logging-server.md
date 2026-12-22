@@ -282,7 +282,7 @@ See the [OpenTelemetry guide](/docs/opentelemetry/) for SDK examples, and the [V
 
 ### 5. Receive syslog from devices
 
-For routers, firewalls and hypervisors, the compose file includes a Fluent Bit service behind the `logging` profile that listens on port 514 (UDP and TCP, RFC 3164):
+For routers, firewalls and hypervisors, the compose file includes a Fluent Bit service behind the `logging` profile that listens on port 514 (UDP and TCP, RFC 5424 or RFC 3164):
 
 ```bash
 # in .env: FLUENT_BIT_API_KEY=lp_xxx  and  SYSLOG_TZ_OFFSET=1

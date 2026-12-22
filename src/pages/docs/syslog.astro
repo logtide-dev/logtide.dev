@@ -41,8 +41,13 @@ const headings = [
               </p>
               <p class="text-sm text-muted-foreground">
                   This guide is based on real-world configurations tested with Proxmox,
-                  ESXi, UniFi, and various network devices. Works with both
-                  <strong>RFC 3164</strong> (traditional) and <strong>RFC 5424</strong> (modern) syslog formats.
+                  ESXi, UniFi, and various network devices. Each line on port 514, UDP and TCP, is read as
+                  <strong>RFC 5424</strong>, as the rsyslog forward format (RFC 3339 time, no version) or as
+                  <strong>RFC 3164</strong>. There is nothing to set. A line that none of them matches arrives
+                  whole, with the service <code class="bg-muted px-1 rounded">syslog</code> and the level of its
+                  <code class="bg-muted px-1 rounded">&lt;pri&gt;</code>. Structured data, message id and process id
+                  are in the metadata (<code class="bg-muted px-1 rounded">structured_data</code>,
+                  <code class="bg-muted px-1 rounded">msgid</code>, <code class="bg-muted px-1 rounded">procid</code>).
               </p>
           </div>
       </div>
@@ -113,6 +118,11 @@ const headings = [
           Add syslog inputs to your Fluent Bit configuration. Create these files
           in your LogTide directory alongside <code class="bg-muted px-1 rounded">docker-compose.yml</code>.
       </p>
+      <p class="text-muted-foreground">
+          Over TCP, one line is one message. Octet counting (RFC 6587) is not read, and messages sent that way are lost.
+          Keep the default framing of rsyslog. In syslog-ng, use the
+          <code class="bg-muted px-1 rounded">network()</code> driver, not <code class="bg-muted px-1 rounded">syslog()</code>.
+      </p>
 
       <div>
           <h3 class="text-lg font-semibold mb-3 scroll-mt-24">fluent-bit.conf</h3>
@@ -123,190 +133,222 @@ const headings = [
               lang="ini"
               theme="one-dark-pro"
               code={`# Fluent Bit Configuration for LogTide
-# Supports Docker container logs AND syslog from network devices
+# This configuration collects Docker container logs and syslog messages
 
 [SERVICE]
-  Flush        5
-  Daemon       Off
-  Log_Level    info
-  Parsers_File /fluent-bit/etc/parsers.conf
+    # Flush logs every 5 seconds
+    Flush        5
+    # Run in foreground
+    Daemon       Off
+    # Log level (error, warning, info, debug, trace)
+    Log_Level    info
+    # Parsers configuration file
+    Parsers_File /fluent-bit/etc/parsers.conf
 
 # =============================================================================
 # INPUT - Docker Container Logs
 # =============================================================================
+# Collect logs from all Docker containers
 [INPUT]
-  Name              tail
-  Path              /var/lib/docker/containers/*/*.log
-  Parser            docker
-  Tag               docker.*
-  Refresh_Interval  5
-  Mem_Buf_Limit     5MB
-  Skip_Long_Lines   On
-  Path_Key          filepath
+    Name              tail
+    Path              /var/lib/docker/containers/*/*.log
+    Parser            docker
+    Tag               docker.*
+    Refresh_Interval  5
+    Mem_Buf_Limit     5MB
+    Skip_Long_Lines   On
+    Path_Key          filepath
 
 # =============================================================================
 # INPUT - Syslog (UDP) - Port 514
 # =============================================================================
 # Receive syslog messages on UDP (Proxmox, ESXi, firewalls, etc.)
 [INPUT]
-  Name        syslog
-  Parser      syslog-rfc3164
-  Listen      0.0.0.0
-  Port        514
-  Mode        udp
-  Tag         syslog.udp
+    Name        syslog
+    Parser      syslog-line
+    Listen      0.0.0.0
+    Port        514
+    Mode        udp
+    Tag         syslog.udp
+    # A datagram is at most 64 kB: none is cut
+    Buffer_Chunk_Size 64KB
 
 # =============================================================================
 # INPUT - Syslog (TCP) - Port 514
 # =============================================================================
 # TCP is more reliable for important logs
 [INPUT]
-  Name        syslog
-  Parser      syslog-rfc3164
-  Listen      0.0.0.0
-  Port        514
-  Mode        tcp
-  Tag         syslog.tcp
+    Name        syslog
+    Parser      syslog-line
+    Listen      0.0.0.0
+    Port        514
+    Mode        tcp
+    Tag         syslog.tcp
+    # A longer line closes the connection (the default is 32 kB)
+    Buffer_Max_Size   256KB
 
 # =============================================================================
-# FILTER - Docker Logs Processing
+# FILTER - Parse and Enrich
 # =============================================================================
+# Extract container metadata (name, id, image)
 [FILTER]
-  Name                parser
-  Match               docker.*
-  Key_Name            log
-  Parser              docker_json
-  Reserve_Data        On
-  Preserve_Key        On
+    Name                parser
+    Match               docker.*
+    Key_Name            log
+    Parser              docker_json
+    Reserve_Data        On
+    Preserve_Key        On
 
+# Extract container ID from filepath and container name from config.v2.json using Lua
 [FILTER]
-  Name                lua
-  Match               docker.*
-  script              /fluent-bit/etc/extract_container_id.lua
-  call                extract_container_id
+    Name                lua
+    Match               docker.*
+    script              /fluent-bit/etc/extract_container_id.lua
+    call                extract_container_id
 
+# Add required fields for LogTide API
 [FILTER]
-  Name                modify
-  Match               docker.*
-  Add                 level info
-  Rename              log message
-  Copy                container_name service
+    Name                modify
+    Match               docker.*
+    # Set default level if not present
+    Add                 level info
+    # Rename 'log' field to 'message'
+    Rename              log message
+    # Set service name from container_name or use container_short_id
+    Copy                container_name service
 
+# Remove unnecessary fields to reduce log size
 [FILTER]
-  Name                record_modifier
-  Match               docker.*
-  Remove_key          stream
-  Remove_key          filepath
-  Remove_key          container_name
+    Name                record_modifier
+    Match               docker.*
+    Remove_key          stream
+    Remove_key          filepath
+    Remove_key          container_name
 
 # =============================================================================
 # FILTER - Syslog Processing
 # =============================================================================
+# The format is chosen line by line: the first parser that matches wins
 [FILTER]
-  Name                modify
-  Match               syslog.*
-  Copy                ident service
-  Add                 level info
+    Name                parser
+    Match               syslog.*
+    Key_Name            line
+    Parser              syslog-rfc5424
+    Parser              syslog-rfc3339
+    Parser              syslog-rfc3164
+    Reserve_Data        On
+    Preserve_Key        On
 
-# Map syslog severity to log level
+# Map syslog severity to log level, read the time, keep what matched no format
+# Uses SYSLOG_TZ_OFFSET env var for RFC3164 timezone correction
 [FILTER]
-  Name                lua
-  Match               syslog.*
-  script              /fluent-bit/etc/map_syslog_level.lua
-  call                map_syslog_level
-
-[FILTER]
-  Name                record_modifier
-  Match               syslog.*
-  Remove_key          pri
-  Remove_key          ident
-  Remove_key          pid
+    Name                lua
+    Match               syslog.*
+    script              /fluent-bit/etc/map_syslog_level.lua
+    call                map_syslog_level
 
 # =============================================================================
-# OUTPUT - Send to LogTide API
+# OUTPUT - Send to LogTide
 # =============================================================================
+# Send Docker logs to LogTide API
 [OUTPUT]
-  Name                http
-  Match               docker.*
-  Host                \${LOGTIDE_API_HOST}
-  Port                8080
-  URI                 /api/v1/ingest/single
-  Format              json_lines
-  Header              X-API-Key \${LOGTIDE_API_KEY}
-  Header              Content-Type application/json
-  Json_date_key       time
-  Json_date_format    iso8601
-  Retry_Limit         3
-  tls                 Off
+    Name                http
+    Match               docker.*
+    Host                \${LOGTIDE_API_HOST}
+    Port                8080
+    URI                 /api/v1/ingest/single
+    Format              json_lines
+    Header              X-API-Key \${LOGTIDE_API_KEY}
+    Header              Content-Type application/json
+    # Date/time settings
+    Json_date_key       time
+    Json_date_format    iso8601
+    # Retry settings
+    Retry_Limit         3
+    # TLS (disable for internal Docker network)
+    tls                 Off
 
+# Send Syslog messages to LogTide API
 [OUTPUT]
-  Name                http
-  Match               syslog.*
-  Host                \${LOGTIDE_API_HOST}
-  Port                8080
-  URI                 /api/v1/ingest/single
-  Format              json_lines
-  Header              X-API-Key \${LOGTIDE_API_KEY}
-  Header              Content-Type application/json
-  Json_date_key       time
-  Json_date_format    iso8601
-  Retry_Limit         3
-  tls                 Off`}
+    Name                http
+    Match               syslog.*
+    Host                \${LOGTIDE_API_HOST}
+    Port                8080
+    URI                 /api/v1/ingest/single
+    Format              json_lines
+    Header              X-API-Key \${LOGTIDE_API_KEY}
+    Header              Content-Type application/json
+    Json_date_key       time
+    Json_date_format    iso8601
+    Retry_Limit         3
+    tls                 Off`}
           />
       </div>
 
       <div>
           <h3 class="text-lg font-semibold mb-3 scroll-mt-24">parsers.conf</h3>
           <p class="text-sm text-muted-foreground mb-3">
-              Parser definitions for Docker and both syslog formats:
+              Parser definitions for Docker and syslog:
           </p>
           <Code
               lang="ini"
               theme="one-dark-pro"
               code={`# Fluent Bit Parsers Configuration
+# This file contains parser definitions for LogTide
 
 # =============================================================================
 # PARSERS - Docker
 # =============================================================================
+# Parser for Docker JSON logs
 [PARSER]
-  Name        docker_json
-  Format      json
-  Time_Key    time
-  Time_Format %Y-%m-%dT%H:%M:%S.%L%z
-  Time_Keep   On
+    Name        docker_json
+    Format      json
+    Time_Key    time
+    Time_Format %Y-%m-%dT%H:%M:%S.%L%z
+    Time_Keep   On
 
+# Parser for Docker container logs
 [PARSER]
-  Name        docker
-  Format      json
-  Time_Key    time
-  Time_Format %Y-%m-%dT%H:%M:%S.%L%z
-  Time_Keep   On
+    Name        docker
+    Format      json
+    Time_Key    time
+    Time_Format %Y-%m-%dT%H:%M:%S.%L%z
+    Time_Keep   On
 
 # =============================================================================
 # PARSERS - Syslog
 # =============================================================================
-# RFC 3164 - Traditional syslog format
-# Used by: Proxmox, many Linux systems, older network devices
-# IMPORTANT: RFC 3164 does NOT include timezone info in timestamps!
-# Set Time_Offset to your local timezone offset (e.g., +0100 for CET, +0200 for CEST)
-[PARSER]
-  Name        syslog-rfc3164
-  Format      regex
-  Regex       /^\\<(?<pri>[0-9]+)\\>(?<time>[^ ]* {1,2}[^ ]* [^ ]*) (?<host>[^ ]*) (?<ident>[a-zA-Z0-9_\\/\\.\\-]*)(?:\\[(?<pid>[0-9]+)\\])?(?:[^\\:]*\\:)? *(?<message>.*)$/
-  Time_Key    time
-  Time_Format %b %d %H:%M:%S
-  Time_Offset +0100
-  Time_Keep   On
+# The syslog inputs take the raw line (syslog-line). A parser filter in
+# fluent-bit.conf then tries the three formats, the first that matches wins,
+# and map_syslog_level.lua reads the time. None of them has a Time_Key: a time
+# Fluent Bit cannot read would be dropped from the record.
+# A line that no format matches is kept whole.
 
-# RFC 5424 - Modern syslog format
-# Used by: Modern Linux systems, VMware ESXi, some firewalls
 [PARSER]
-  Name        syslog-rfc5424
-  Format      regex
-  Regex       /^\\<(?<pri>[0-9]{1,5})\\>1 (?<time>[^ ]+) (?<host>[^ ]+) (?<ident>[^ ]+) (?<pid>[-0-9]+) (?<msgid>[^ ]+) (?<extradata>(\\[.*\]|-)) (?<message>.+)$/
-  Time_Key    time
-  Time_Format %Y-%m-%dT%H:%M:%S.%L%z
-  Time_Keep   On`}
+    Name        syslog-line
+    Format      regex
+    Regex       /\\A(?<line>[\\s\\S]*[^\\r\\n\\x00])/
+
+# RFC 5424: <pri>1 time host app procid msgid structured-data [message]
+[PARSER]
+    Name        syslog-rfc5424
+    Format      regex
+    Regex       /\\A<(?<pri>[0-9]{1,3})>(?<version>1) (?<time>[^ ]+) (?<host>[^ ]+) (?<ident>[^ ]+) (?<pid>[^ ]+) (?<msgid>[^ ]+) (?<extradata>-|(?>\\[(?>[^\\]"\\\\]++|"(?>[^"\\\\]++|\\\\[\\s\\S])*+"|\\\\[\\s\\S])*+\\])++)(?: (?<message>[\\s\\S]*))?\\z/
+
+# RFC 3339 time and no version, the forward format of rsyslog. ESXi sends it too.
+[PARSER]
+    Name        syslog-rfc3339
+    Format      regex
+    Regex       /\\A<(?<pri>[0-9]{1,3})>(?<time>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(?:Z|[+-][0-9]{2}:?[0-9]{2})?) +(?:(?![A-Za-z0-9_.\\/()\\-]+(?:\\[[^\\]\\s]*\\]:?|:)(?: |\\z))(?<host>[^ %\\[][^ ]*)(?: +|\\z))?(?:(?<ident>[^ :\\[\\]%][^ :\\[\\]]*)(?:\\[(?<pid>[^\\]\\s]*)\\])?(?::| |\\z) *)?(?<message>[\\s\\S]*)\\z/
+
+# RFC 3164, the traditional format (no time zone: see SYSLOG_TZ_OFFSET).
+# Also: no host (pfSense, OpenWrt), no colon after the program, and Cisco with
+# sequence number, "*" or ".", year and milliseconds. The colon belongs to the
+# program only when it comes right after it or after its [pid].
+[PARSER]
+    Name        syslog-rfc3164
+    Format      regex
+    Regex       /\\A<(?<pri>[0-9]{1,3})>(?:[0-9]+: +(?:(?<origin>[^ ]+): +)?)?[*.]?(?<time>(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) +[0-9]{1,2}(?: [0-9]{4})? [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?)(?:(?: [A-Z]{2,5})?:)?(?: +|\\z)(?:(?![A-Za-z0-9_.\\/()\\-]+(?:\\[[^\\]\\s]*\\]:?|:)(?: |\\z))(?<host>[^ %\\[][^ ]*)(?:(?: :)? +|\\z))?(?:(?<ident>[^ :\\[\\]%][^ :\\[\\]]*)(?:\\[(?<pid>[^\\]\\s]*)\\])?(?::| |\\z) *)?(?<message>[\\s\\S]*)\\z/`}
           />
       </div>
 
@@ -321,79 +363,127 @@ const headings = [
           <Code
               lang="lua"
               theme="one-dark-pro"
-              code={`-- Map syslog priority/severity to log level
--- Syslog severity levels (from RFC 3164/5424):
--- 0 = Emergency, 1 = Alert, 2 = Critical, 3 = Error
--- 4 = Warning, 5 = Notice, 6 = Informational, 7 = Debug
+              code={`-- Turns a syslog record into a LogTide log.
 --
--- LogTide automatically maps these to its 5 levels:
--- emergency/alert/critical -> critical
--- error -> error
--- warning -> warn
--- notice/info -> info
--- debug -> debug
+-- The record comes from the parsers of parsers.conf: pri, time, host, ident,
+-- pid, msgid, extradata and message, plus "line", the text as received. It has
+-- only "line" when no format matched: such a line is sent whole, with the level of its <pri> if it has one.
 --
--- TIMEZONE FIX for RFC 3164:
--- RFC 3164 timestamps don't include timezone info.
--- Set SYSLOG_TZ_OFFSET env var to your timezone offset in hours.
--- Examples: SYSLOG_TZ_OFFSET=1 (CET), SYSLOG_TZ_OFFSET=2 (CEST), SYSLOG_TZ_OFFSET=-5 (EST)
+-- Syslog severity (pri % 8): 0 emergency, 1 alert, 2 critical, 3 error,
+-- 4 warning, 5 notice, 6 info, 7 debug. LogTide maps them to its 5 levels.
+--
+-- TIME ZONE: an RFC 3164 time ("Jan 15 12:00:00") has none. Set
+-- SYSLOG_TZ_OFFSET to the offset of the sender in hours (1 CET, 2 CEST, -5 EST).
+-- Times that carry their zone (RFC 5424, RFC 3339) are never shifted.
 
--- Read timezone offset from environment (in hours, e.g., 1 for CET, 2 for CEST)
-local tz_offset_hours = tonumber(os.getenv("SYSLOG_TZ_OFFSET")) or 0
-local tz_offset_seconds = tz_offset_hours * 3600
+local tz_offset_seconds = (tonumber(os.getenv("SYSLOG_TZ_OFFSET")) or 0) * 3600
+
+local levels = { [0] = "emergency", "alert", "critical", "error", "warning", "notice", "info", "debug" }
+
+local months = { Jan = 1, Feb = 2, Mar = 3, Apr = 4, May = 5, Jun = 6,
+                 Jul = 7, Aug = 8, Sep = 9, Oct = 10, Nov = 11, Dec = 12 }
+
+-- Seconds since 1970 of a UTC date (os.time would use the zone of the container)
+local function epoch(year, month, day, hour, min, sec)
+    if month <= 2 then year, month = year - 1, month + 12 end
+    local days = 365 * year + math.floor(year / 4) - math.floor(year / 100)
+        + math.floor(year / 400) + math.floor((153 * (month - 3) + 2) / 5) + day - 719469
+    return days * 86400 + hour * 3600 + min * 60 + sec
+end
+
+local function fraction(digits)
+    return tonumber("0" .. digits) or 0
+end
+
+-- The time of the message in UTC seconds, nil if there is none to read
+local function read_time(text)
+    if type(text) ~= "string" then return nil end
+
+    local y, mo, d, h, mi, s, frac, zone =
+        text:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)[Tt ](%d%d):(%d%d):(%d%d)(%.?%d*)(.*)$")
+    if y then
+        local at = epoch(tonumber(y), tonumber(mo), tonumber(d), tonumber(h), tonumber(mi), tonumber(s))
+            + fraction(frac)
+        if zone == "Z" or zone == "z" then return at end
+        local sign, zh, zm = zone:match("^([+-])(%d%d):?(%d%d)$")
+        if not sign then return at - tz_offset_seconds end
+        local offset = zh * 3600 + zm * 60
+        if sign == "-" then offset = -offset end
+        return at - offset
+    end
+
+    local name, day, rest = text:match("^(%a%a%a) +(%d+) +(.+)$")
+    if not months[name] then return nil end
+    local year, clock = rest:match("^(%d%d%d%d) (.+)$")
+    h, mi, s, frac = (clock or rest):match("^(%d%d):(%d%d):(%d%d)(%.?%d*)$")
+    if not h then return nil end
+
+    local function at(in_year)
+        return epoch(in_year, months[name], tonumber(day), tonumber(h), tonumber(mi), tonumber(s))
+            + fraction(frac) - tz_offset_seconds
+    end
+    if year then return at(tonumber(year)) end
+
+    -- No year: this one, or the last one for December read in January
+    local this_year = os.date("!*t").year
+    local result = at(this_year)
+    if result > os.time() + 2 * 86400 then result = at(this_year - 1) end
+    return result
+end
+
+-- A header field, nil when absent or "-"
+local function value(v)
+    if v == nil or v == "" or v == "-" then return nil end
+    return v
+end
 
 function map_syslog_level(tag, timestamp, record)
-  local pri = tonumber(record["pri"])
+    local line = record["line"]
+    local pri = tonumber(record["pri"])
+    local unmatched = line ~= nil and pri == nil
+    if unmatched then
+        pri = tonumber(line:match("^<(%d%d?%d?)>"))
+    end
 
-  if pri then
-      -- Extract severity from priority (severity = pri % 8)
-      local severity = pri % 8
+    local host = value(record["host"]) or value(record["origin"])
+    local ident = value(record["ident"])
+    local structured_data = value(record["extradata"])
 
-      -- Map severity number to log level string
-      -- LogTide will normalize these to its 5 levels
-      local level_map = {
-          [0] = "emergency",
-          [1] = "alert",
-          [2] = "critical",
-          [3] = "error",
-          [4] = "warning",
-          [5] = "notice",
-          [6] = "info",
-          [7] = "debug"
-      }
+    local message = line
+    if not unmatched then
+        -- RFC 5424 allows a BOM before the text
+        message = (record["message"] or ""):gsub("^ *\\239\\187\\191", ""):gsub("^ +", "")
+        if message == "" then
+            -- LogTide refuses an empty message
+            message = structured_data or line or "-"
+        end
+    end
 
-      record["level"] = level_map[severity] or "info"
-  else
-      record["level"] = "info"
-  end
+    local metadata = {}
+    metadata["procid"] = value(record["pid"])
+    metadata["msgid"] = value(record["msgid"])
+    metadata["structured_data"] = structured_data
 
-  -- Apply timezone offset for RFC 3164 (which lacks timezone info)
-  -- The offset converts local time to UTC
-  local adjusted_timestamp = timestamp - tz_offset_seconds
+    local at = read_time(record["time"])
+    if at then
+        -- half a microsecond up: the output cuts, it does not round
+        timestamp = at + 0.0000005
+    end
 
-  -- Set 'time' field in ISO8601 format (UTC)
-  record["time"] = os.date("!%Y-%m-%dT%H:%M:%SZ", adjusted_timestamp)
+    for _, key in ipairs({ "line", "pri", "version", "time", "host", "origin", "ident",
+                           "pid", "msgid", "extradata" }) do
+        record[key] = nil
+    end
+    record["message"] = message
+    record["level"] = pri and levels[pri % 8] or "info"
+    record["hostname"] = host
+    -- LogTide refuses a service longer than 100 characters
+    record["service"] = (ident or host or "syslog"):sub(1, 100)
+    if next(metadata) then
+        record["metadata"] = metadata
+    end
 
-  -- Keep hostname from syslog
-  if record["host"] and record["host"] ~= "-" then
-      record["hostname"] = record["host"]
-  end
-
-  -- Use ident (program name) as service if available
-  if not record["service"] and record["ident"] and record["ident"] ~= "-" then
-      record["service"] = record["ident"]
-  elseif not record["service"] and record["hostname"] then
-      record["service"] = record["hostname"]
-  else
-      record["service"] = "syslog"
-  end
-
-  -- Clean up fields
-  record["pri"] = nil
-  record["ident"] = nil
-  record["host"] = nil
-
-  return 1, adjusted_timestamp, record
+    return 1, timestamp, record
 end`}
           />
       </div>
@@ -767,19 +857,10 @@ esxcli system syslog reload`}
                   <CardTitle class="text-base">Option B: Use Hostname as Service Name</CardTitle>
               </CardHeader>
               <CardContent class="text-sm text-muted-foreground">
-                  <p class="mb-2">Modify <code class="bg-muted px-1 rounded">map_syslog_level.lua</code> to use hostname as service:</p>
-                  <Code
-                      lang="lua"
-                      theme="one-dark-pro"
-                      code={`-- Change the service assignment logic in map_syslog_level.lua:
-if record["host"] and record["host"] ~= "-" then
-    record["service"] = record["host"]  -- Use hostname as service
-elseif record["ident"] and record["ident"] ~= "-" then
-    record["service"] = record["ident"]
-else
-    record["service"] = "syslog"
-end`}
-                  />
+                  <p class="mb-2">In <code class="bg-muted px-1 rounded">map_syslog_level.lua</code>, change the line</p>
+                  <Code lang="lua" theme="one-dark-pro" code={`record["service"] = (ident or host or "syslog"):sub(1, 100)`} />
+                  <p class="my-2">to</p>
+                  <Code lang="lua" theme="one-dark-pro" code={`record["service"] = (host or ident or "syslog"):sub(1, 100)`} />
                   <p class="mt-2">This way logs from <code class="bg-muted px-1 rounded">unraid-01</code> will appear with service="unraid-01".</p>
               </CardContent>
           </Card>
@@ -794,7 +875,7 @@ end`}
 
           <Card class="mb-4">
               <CardHeader>
-                  <CardTitle class="text-base">Option A: Different Ports per Server</CardTitle>
+                  <CardTitle class="text-base">Different Ports per Server</CardTitle>
               </CardHeader>
               <CardContent class="text-sm text-muted-foreground">
                   <p class="mb-2">Assign different ports to different servers and apply custom parsers:</p>
@@ -828,39 +909,7 @@ end`}
 
           <Card class="mb-4">
               <CardHeader>
-                  <CardTitle class="text-base">Option B: Route by Hostname with rewrite_tag</CardTitle>
-              </CardHeader>
-              <CardContent class="text-sm text-muted-foreground">
-                  <p class="mb-2">If all devices must use port 514, use Fluent Bit's rewrite_tag filter:</p>
-                  <Code
-                      lang="ini"
-                      theme="one-dark-pro"
-                      code={`# Rewrite tag based on hostname pattern
-[FILTER]
-    Name          rewrite_tag
-    Match         syslog.*
-    Rule          $host ^unraid.* syslog.unraid false
-    Rule          $host ^proxmox.* syslog.proxmox false
-    Rule          $host ^pfsense.* syslog.firewall false
-
-# Apply Unraid-specific processing
-[FILTER]
-    Name          lua
-    Match         syslog.unraid
-    script        /fluent-bit/etc/parse_unraid.lua
-    call          parse_unraid
-
-# Apply standard processing to Proxmox
-[FILTER]
-    Name          lua
-    Match         syslog.proxmox
-    script        /fluent-bit/etc/map_syslog_level.lua
-    call          map_syslog_level`}
-                  />
-              </CardContent>
-          </Card>
-
-          <Card>
+                  <Card>
               <CardHeader>
                   <CardTitle class="text-base">Example: Custom Unraid Parser</CardTitle>
               </CardHeader>
@@ -1094,6 +1143,10 @@ echo "<14>Test syslog message from terminal" | nc -u -w1 YOUR_LOGTIDE_IP 514
 # TCP test
 echo "<14>Test syslog message from terminal" | nc -w1 YOUR_LOGTIDE_IP 514`}
           />
+          <p class="text-sm text-muted-foreground mt-2">
+              This line has no time and no program name, so it arrives whole, with the service
+              <code class="bg-muted px-1 rounded">syslog</code>.
+          </p>
       </div>
 
       <div>
@@ -1101,8 +1154,8 @@ echo "<14>Test syslog message from terminal" | nc -w1 YOUR_LOGTIDE_IP 514`}
               Service name shows as "syslog"?
           </h3>
           <p class="text-sm text-muted-foreground">
-              The service name comes from the syslog "ident" field (program name). 
-              If your device doesn't send an ident, the hostname will be used.
+              The service name is the program name of the message, or the host name when there is no program name.
+              A line that no format matches has the service "syslog".
               You can customize the Lua script to set service names based on hostname patterns.
           </p>
       </div>
@@ -1114,7 +1167,7 @@ echo "<14>Test syslog message from terminal" | nc -w1 YOUR_LOGTIDE_IP 514`}
           <p class="text-sm text-muted-foreground mb-2">
               RFC 3164 syslog format does NOT include timezone information in timestamps.
               If your logs show incorrect times, set the <code class="bg-muted px-1 rounded">SYSLOG_TZ_OFFSET</code>
-              environment variable on your Fluent Bit container.
+              environment variable on your Fluent Bit container. It applies only to times without a zone.
           </p>
           <p class="text-sm text-muted-foreground mb-2">
               <strong>Quick fix:</strong> Add this to your <code class="bg-muted px-1 rounded">docker-compose.yml</code>:
@@ -1129,24 +1182,22 @@ fluent-bit:
     # - SYSLOG_TZ_OFFSET=2  # CEST (Summer time)
     # - SYSLOG_TZ_OFFSET=-5 # EST (Eastern Standard Time)`}
           />
-          <p class="text-sm text-muted-foreground mt-2 mb-2">
-              <strong>Alternative:</strong> You can also set <code class="bg-muted px-1 rounded">Time_Offset</code> directly
-              in the parser configuration (<code class="bg-muted px-1 rounded">parsers.conf</code>):
-          </p>
-          <Code
-              lang="ini"
-              theme="one-dark-pro"
-              code={`[PARSER]
-  Name        syslog-rfc3164
-  ...
-  Time_Format %b %d %H:%M:%S
-  Time_Offset +0100    # For CET
-  Time_Keep   On`}
-          />
           <p class="text-sm text-muted-foreground mt-2">
               <strong>Note:</strong> RFC 5424 includes timezone in the timestamp
-              (e.g., <code class="bg-muted px-1 rounded">2025-12-23T16:51:02+01:00</code>) and doesn't need this fix.
+              (e.g., <code class="bg-muted px-1 rounded">2025-12-23T16:51:02+01:00</code>) and is never shifted.
               Consider configuring your devices to use RFC 5424 format if possible.
+          </p>
+      </div>
+  
+      <div>
+          <h3 class="text-lg font-semibold mb-2 scroll-mt-24">
+              After an upgrade
+          </h3>
+          <p class="text-sm text-muted-foreground">
+              Download <code class="bg-muted px-1 rounded">fluent-bit.conf</code>,
+              <code class="bg-muted px-1 rounded">parsers.conf</code> and
+              <code class="bg-muted px-1 rounded">map_syslog_level.lua</code> again and recreate Fluent Bit. See
+              <a href="/docs/upgrade-1-10/#syslog" class="text-primary-readable underline">the upgrade page</a>.
           </p>
       </div>
   </div>

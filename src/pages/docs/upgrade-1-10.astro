@@ -103,6 +103,22 @@ docker compose logs -f backend`} />
       started does not come back up.
     </p>
 
+    <h3 id="syslog" class="text-lg font-semibold scroll-mt-24">If you use the logging profile</h3>
+    <p>
+      The steps above replace only <code>docker-compose.yml</code>. For the <a href="/docs/syslog/">syslog</a>
+      changes, download the three Fluent Bit files again and recreate the container:
+    </p>
+    <Code lang="bash" theme="one-dark-pro" code={`curl -O https://raw.githubusercontent.com/logtide-dev/logtide/main/docker/fluent-bit.conf
+curl -O https://raw.githubusercontent.com/logtide-dev/logtide/main/docker/parsers.conf
+curl -O https://raw.githubusercontent.com/logtide-dev/logtide/main/docker/map_syslog_level.lua
+docker compose --profile logging up -d --force-recreate fluent-bit`} />
+    <p>
+      Replace all three together. If you changed one, for example the Lua script for service names, start from the
+      new file and copy your change over. An old Lua script with the new <code>fluent-bit.conf</code> loses the
+      lines that no format matches. An old <code>parsers.conf</code> with the new <code>fluent-bit.conf</code>
+      stops Fluent Bit from starting.
+    </p>
+
     <h3 id="variables" class="text-lg font-semibold scroll-mt-24">New variables</h3>
     <div class="overflow-x-auto">
       <table class="w-full text-sm border-collapse">
@@ -149,6 +165,8 @@ docker compose logs -f backend`} />
       <li><strong>Sigma rules that cannot run are switched off.</strong> This covers rules with other <a href="/docs/detection-rules/#supported">unsupported features</a>. Owners and admins are told which. Rules whose results may change record detections for 24 hours without opening incidents or sending alerts.</li>
       <li><strong>Database ports listen on this host only.</strong> PostgreSQL, Redis, ClickHouse and MongoDB are published on <code>127.0.0.1</code>. A SQL client or backup on another machine stops reaching them: see <a href="/docs/deployment/#database-ports">what to do</a>.</li>
       <li><strong>The MongoDB profile requires a user.</strong> Set <code>MONGODB_USERNAME</code> and <code>MONGODB_PASSWORD</code> before you start 1.10: the user is created at the first start when the database has none. Without them, and without <code>MONGODB_AUTH=none</code>, MongoDB does not start. A database whose users you made by hand starts as before.</li>
+      <li><strong>Syslog is read correctly in more formats.</strong> RFC 5424 and the rsyslog forward format are read, with the new Fluent Bit files. Some syslog service names change: for example <code>app</code> becomes <code>app(worker)</code>, MikroTik <code>system</code> becomes <code>system,info,account</code>, and lines that match no format go to the service <code>syslog</code>. Check saved searches and alerts on syslog services.</li>
+      <li><strong>The syslog pipeline step returns more.</strong> It also returns <code>msgid</code> and <code>structured_data</code>, keeps a <code>procid</code> that is not a number as text, and matches lines without a colon after the program name.</li>
       <li><strong>Search has groups and regex.</strong> Queries that were valid before keep their meaning. See <a href="/docs/query-syntax/">Query Syntax</a>.</li>
     </ul>
   </div>
