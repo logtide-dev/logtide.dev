@@ -499,6 +499,10 @@ docker compose --profile clickhouse up -d`}
         theme="one-dark-pro"
         code={`# In your .env
 STORAGE_ENGINE=mongodb
+# 1.10 and later: the user is created at the first start, then required.
+# MONGODB_AUTH=none runs without authentication instead.
+MONGODB_USERNAME=logtide
+MONGODB_PASSWORD=choose_a_password
 
 # Start with the MongoDB profile
 docker compose --profile mongodb up -d`}

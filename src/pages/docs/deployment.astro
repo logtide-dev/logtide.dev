@@ -1179,6 +1179,27 @@ docker compose up -d`}
       </div>
 
       <div>
+          <h3 id="database-ports" class="text-lg font-semibold mb-3 scroll-mt-24">Database Ports</h3>
+          <p class="text-muted-foreground mb-4">
+              From 1.10 the Compose files publish the ports of PostgreSQL, Redis, ClickHouse and MongoDB on
+              <code>127.0.0.1</code> only. Up to 1.9 they were open on every network interface. LogTide itself is not
+              affected: its containers reach the databases on the Compose network. The backup commands on this page do
+              not use the published ports either.
+          </p>
+          <p class="text-muted-foreground mb-4">
+              If a SQL client or a backup tool on another machine used these ports, prefer an SSH tunnel:
+          </p>
+          <Code lang="bash" theme="one-dark-pro" code={`# on your machine, then connect the client to localhost:15432
+ssh -L 15432:127.0.0.1:5432 user@your-server`} />
+          <p class="text-muted-foreground mt-4">
+              Otherwise set <code>DATABASE_BIND_ADDRESS</code> in <code>.env</code> and recreate the containers with
+              <code>docker compose up -d</code>. It applies to all four databases. Use a private address of the server
+              rather than <code>0.0.0.0</code>, set passwords first (the ClickHouse password is empty by default), and
+              remember that ports published by Docker are usually not filtered by host firewalls such as ufw.
+          </p>
+      </div>
+
+      <div>
           <h3 id="database-backup" class="text-lg font-semibold mb-3 scroll-mt-24">Database Backup</h3>
           <p class="text-muted-foreground mb-4">
               PostgreSQL with TimescaleDB cannot be copied with a plain SQL dump: it does not restore cleanly. Use a
@@ -1195,18 +1216,23 @@ docker compose start backend worker`}
           />
           <p class="text-muted-foreground my-4">
               Restoring replaces the database with the content of the file. Use the same TimescaleDB image as the one
-              that made the backup.
+              that made the backup. The first command checks that the file can be read, and nothing is deleted if it
+              cannot. It does not check all of the data, so keep a backup of the current database, or a copy of its
+              volume, until LogTide has started and your logs are there.
           </p>
           <Code
               lang="bash"
               theme="one-dark-pro"
-              code={`# Restore
-docker compose stop backend worker
-docker compose exec -T postgres dropdb -U logtide --force logtide
-docker compose exec -T postgres createdb -U logtide logtide
+              code={`# Restore. The chain stops at the first command that fails.
+docker compose exec -T postgres pg_restore --list < logtide_20261222.dump > /dev/null &&
+docker compose stop backend worker &&
+docker compose exec -T postgres dropdb -U logtide --force logtide &&
+docker compose exec -T postgres createdb -U logtide logtide &&
 docker compose exec -T postgres psql -U logtide -d logtide \\
-  -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();"
+  -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();" &&
 docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide_20261222.dump
+
+# if pg_restore printed no errors
 docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();"
 docker compose start backend worker`}
           />
@@ -1224,6 +1250,10 @@ docker compose start backend worker`}
       <div>
           <h3 id="backup-logs" class="text-lg font-semibold mb-3 scroll-mt-24">Logs on ClickHouse or MongoDB</h3>
           <p class="text-muted-foreground mb-4">
+              Before you restore ClickHouse, back up its current data into a second file, or copy its volume, and keep
+              it until LogTide has started and your logs are there.
+          </p>
+          <p class="text-muted-foreground mb-4">
               With <code>STORAGE_ENGINE=clickhouse</code> or <code>mongodb</code>, logs and other telemetry are not in
               PostgreSQL. Back up both databases, with the backend and the worker stopped. For ClickHouse, copy its data
               while it is stopped too:
@@ -1239,26 +1269,39 @@ docker compose --profile clickhouse start clickhouse backend worker
 
 # ClickHouse: restore (deletes the current ClickHouse data)
 docker compose --profile clickhouse stop backend worker clickhouse
+gzip -t logtide-clickhouse.tar.gz &&
 docker compose --profile clickhouse run --rm --no-deps -T --entrypoint sh clickhouse \\
   -c 'rm -rf /var/lib/clickhouse/* && tar -xzf - -C /var/lib/clickhouse' < logtide-clickhouse.tar.gz
 docker compose --profile clickhouse start clickhouse backend worker`}
           />
           <p class="text-muted-foreground my-4">
-              For MongoDB, as set up by the Compose file, without authentication. Add your credentials if you turned it
-              on, and use your database name if it is not <code>logtide</code>.
+              For MongoDB. From 1.10 the <code>mongodb</code> profile requires the user set in
+              <code>MONGODB_USERNAME</code> and <code>MONGODB_PASSWORD</code>. Before you restore, back up the current
+              data into a second file and keep it until LogTide has started and your logs are there.
           </p>
           <Code
               lang="bash"
               theme="one-dark-pro"
-              code={`# MongoDB: back up
+              code={`# MongoDB: back up. The credentials are the ones of .env, read inside the container.
 docker compose --profile mongodb stop backend worker
-docker compose --profile mongodb exec -T mongodb mongodump --db logtide --archive --gzip > logtide-mongodb.gz
+docker compose --profile mongodb exec -T mongodb sh -c \\
+  'mongodump --username "$MONGODB_USERNAME" --password "$MONGODB_PASSWORD" \\
+   --authenticationDatabase "\${MONGODB_AUTH_SOURCE:-$MONGODB_DATABASE}" \\
+   --db "$MONGODB_DATABASE" --archive --gzip' > logtide-mongodb.gz
 docker compose --profile mongodb start backend worker
 
 # MongoDB: restore (replaces the collections found in the file)
-docker compose --profile mongodb stop backend worker
-docker compose --profile mongodb exec -T mongodb mongorestore --archive --gzip --drop < logtide-mongodb.gz
-docker compose --profile mongodb start backend worker`}
+gzip -t logtide-mongodb.gz &&
+docker compose --profile mongodb stop backend worker &&
+docker compose --profile mongodb exec -T mongodb sh -c \\
+  'mongorestore --username "$MONGODB_USERNAME" --password "$MONGODB_PASSWORD" \\
+   --authenticationDatabase "\${MONGODB_AUTH_SOURCE:-$MONGODB_DATABASE}" \\
+   --archive --gzip --drop' < logtide-mongodb.gz
+docker compose --profile mongodb start backend worker
+
+# With MONGODB_AUTH=none, and on 1.9, leave the credentials out:
+# docker compose --profile mongodb exec -T mongodb mongodump --db logtide --archive --gzip > logtide-mongodb.gz
+# docker compose --profile mongodb exec -T mongodb mongorestore --archive --gzip --drop < logtide-mongodb.gz`}
           />
       </div>
 

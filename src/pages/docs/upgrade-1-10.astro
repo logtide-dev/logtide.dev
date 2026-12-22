@@ -112,6 +112,8 @@ docker compose logs -f backend`} />
         <tbody class="text-muted-foreground">
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>LOGTIDE_ENCRYPTION_KEY</code></td><td class="py-2">Optional. Needed for issue trackers, encrypts the tokens of the new destinations. A wrong value stops the backend and the worker.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>AI_PRICES_DOWNLOAD_ENABLED</code></td><td class="py-2">Default <code>true</code>: the worker downloads model prices from models.dev once a day. See <a href="/docs/ai-costs/#prices">AI Costs</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>DATABASE_BIND_ADDRESS</code></td><td class="py-2">Default <code>127.0.0.1</code>: the database ports are published on this host only. See <a href="/docs/deployment/#database-ports">Database Ports</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>MONGODB_AUTH</code></td><td class="py-2">With the <code>mongodb</code> profile, set <code>MONGODB_USERNAME</code> and <code>MONGODB_PASSWORD</code>, or <code>none</code> here to run without authentication.</td></tr>
           <tr><td class="py-2 pr-4"><code>OTLP_GRPC_*</code></td><td class="py-2">See <a href="/docs/opentelemetry/#grpc">OTLP over gRPC</a>.</td></tr>
         </tbody>
       </table>
@@ -128,6 +130,8 @@ docker compose logs -f backend`} />
       <li><strong>OTLP over gRPC is on.</strong> The backend listens on port 4317. With Docker Compose the port is not published. Without containers it opens on the host.</li>
       <li><strong>Sigma rules with a count or a time window.</strong> LogTide never evaluated <code>count()</code> or <code>timeframe</code>: such a rule fires on every matching log. Rules you already have keep running that way after the upgrade. They are marked <strong>ignores the count</strong>, and a notice asks the owner to decide what to do with them. New rules like these are refused. To count, use an <a href="/docs/api/#alerts">alert rule</a> with a threshold.</li>
       <li><strong>Sigma rules that cannot run are switched off.</strong> This covers rules with other <a href="/docs/detection-rules/#supported">unsupported features</a>. Owners and admins are told which. Rules whose results may change record detections for 24 hours without opening incidents or sending alerts.</li>
+      <li><strong>Database ports listen on this host only.</strong> PostgreSQL, Redis, ClickHouse and MongoDB are published on <code>127.0.0.1</code>. A SQL client or backup on another machine stops reaching them: see <a href="/docs/deployment/#database-ports">what to do</a>.</li>
+      <li><strong>The MongoDB profile requires a user.</strong> Set <code>MONGODB_USERNAME</code> and <code>MONGODB_PASSWORD</code> before you start 1.10: the user is created at the first start when the database has none. Without them, and without <code>MONGODB_AUTH=none</code>, MongoDB does not start. A database whose users you made by hand starts as before.</li>
       <li><strong>Search has groups and regex.</strong> Queries that were valid before keep their meaning. See <a href="/docs/query-syntax/">Query Syntax</a>.</li>
     </ul>
   </div>
@@ -137,14 +141,19 @@ docker compose logs -f backend`} />
   <div class="mb-8 space-y-4">
     <p>
       Restore the backup. This removes everything written to PostgreSQL after it, including the logs
-      stored there since the upgrade.
+      stored there since the upgrade. Keep a backup of the upgraded database, or a copy of its volume,
+      until LogTide 1.9 has started and your logs are there.
     </p>
-    <Code lang="bash" theme="one-dark-pro" code={`docker compose stop backend worker
-docker compose exec -T postgres dropdb -U logtide --force logtide
-docker compose exec -T postgres createdb -U logtide logtide
+    <Code lang="bash" theme="one-dark-pro" code={`# nothing is deleted if the dump cannot be read
+docker compose exec -T postgres pg_restore --list < logtide-before-1.10.dump > /dev/null &&
+docker compose stop backend worker &&
+docker compose exec -T postgres dropdb -U logtide --force logtide &&
+docker compose exec -T postgres createdb -U logtide logtide &&
 docker compose exec -T postgres psql -U logtide -d logtide \\
-  -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();"
+  -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" -c "SELECT timescaledb_pre_restore();" &&
 docker compose exec -T postgres pg_restore -U logtide -d logtide < logtide-before-1.10.dump
+
+# if pg_restore printed no errors
 docker compose exec -T postgres psql -U logtide -d logtide -c "SELECT timescaledb_post_restore();"
 
 # back to the 1.9 Compose file and images
