@@ -481,6 +481,7 @@ A Sigma rule, because one event is enough:
 ```yaml
 title: User Promoted to Admin
 level: high
+# logsource limits the rule to logs whose "category" field, or service name, is "audit"
 logsource:
   category: audit
 detection:

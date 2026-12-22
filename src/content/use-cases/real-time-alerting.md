@@ -256,6 +256,7 @@ Use a Sigma rule when one event is enough:
 title: Suspicious Admin Role Assignment
 status: stable
 level: critical
+# logsource limits the rule to logs whose "category" field, or service name, is "audit"
 logsource:
   category: audit
 detection:

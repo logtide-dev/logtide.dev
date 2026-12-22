@@ -481,6 +481,7 @@ channels:
           code={`title: Admin Role Assigned
 status: stable
 level: high
+# logsource limits the rule to logs whose "category" field, or service name, is "audit"
 logsource:
   category: audit
 detection:
