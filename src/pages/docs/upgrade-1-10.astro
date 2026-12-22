@@ -98,7 +98,7 @@ docker compose up -d
 docker compose logs -f backend`} />
     <p>
       Do not create new destinations until every API and worker runs 1.10: a 1.9 API shows their
-      tokens to every member. A 1.9 instance that restarts after the first 1.10 instance has
+      tokens to every member, in clear if no encryption key is set. A 1.9 instance that restarts after the first 1.10 instance has
       started does not come back up.
     </p>
 
