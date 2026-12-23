@@ -30,92 +30,6 @@ export const roadmapReleases: RoadmapRelease[] = [
   {
     id: 'next',
     tide: 'next tide',
-    version: '1.10',
-    status: 'planned',
-    title: 'Deeper security, stronger log search',
-    summary:
-      'The SIEM gets the tools to judge and manage detection coverage, and logs get the query power and intake they were missing.',
-    items: [
-      {
-        area: 'security',
-        title: 'ATT&CK coverage matrix',
-        text: 'See which techniques your active rules cover, which rules are switched off, and where you have no coverage at all.',
-      },
-      {
-        area: 'security',
-        title: 'Rule lifecycle',
-        text: 'Draft, test and production states for detection rules, with a test run on sample logs before a rule goes live.',
-      },
-      {
-        area: 'security',
-        title: 'Sigma rules from your own git repository',
-        text: 'Sync rules from any repository, public or private, pinned to a version, next to the SigmaHQ sync.',
-      },
-      {
-        area: 'security',
-        title: 'Log source mapping for Sigma',
-        text: 'Map your services to Sigma log sources so community rules match the logs you already send.',
-      },
-      {
-        area: 'security',
-        title: 'Compliance mapping',
-        text: 'Rules tagged with NIS2, ISO 27001, GDPR, SOC 2 and PCI DSS controls, and a dashboard for each framework.',
-      },
-      {
-        area: 'security',
-        title: 'Richer incidents',
-        text: 'Open an incident by hand, edit its severity and title, set priority and TLP, and jump from an incident to its logs.',
-      },
-      {
-        area: 'security',
-        title: 'Incidents from other tools',
-        text: 'A generic webhook plus receivers for Wazuh and osquery events, so their findings land in the same inbox.',
-      },
-      {
-        area: 'logs',
-        title: 'Regex and nested conditions',
-        text: 'Regular expressions, nested parentheses and OR across different fields in the query language.',
-      },
-      {
-        area: 'logs',
-        title: 'Log patterns',
-        text: 'Recurring patterns found for you, and a comparison of what changed between two time ranges.',
-      },
-      {
-        area: 'logs',
-        title: 'Pipelines before storage',
-        text: 'Parsing pipelines run before a log is stored, on every storage engine, so rules and alerts see the extracted fields. Test a pipeline on real rows before saving it.',
-      },
-      {
-        area: 'ingestion',
-        title: 'OTLP over gRPC',
-        text: 'Collectors and SDKs that default to gRPC connect without switching exporter.',
-      },
-      {
-        area: 'ai',
-        title: 'LLM cost',
-        text: 'Cost per conversation and per model from tokens and an editable price list, with SDK helpers for gen_ai spans.',
-      },
-      {
-        area: 'alerts',
-        title: 'More destinations, and issues from errors',
-        text: 'Telegram, Pushover, Opsgenie and ntfy. Create a GitHub, Linear or Jira issue from an error group.',
-      },
-      {
-        area: 'uptime',
-        title: 'Domain expiry monitors',
-        text: 'A warning before a domain registration runs out, next to the SSL and DNS checks.',
-      },
-      {
-        area: 'platform',
-        title: 'Charts in your time zone',
-        text: 'Daily charts follow the time zone you chose, the same way on every storage engine.',
-      },
-    ],
-  },
-  {
-    id: 'after',
-    tide: 'following tide',
     version: '1.11',
     status: 'planned',
     title: 'Automation around your data',
@@ -151,11 +65,6 @@ export const roadmapReleases: RoadmapRelease[] = [
         area: 'alerts',
         title: 'Anomaly alerts',
         text: 'Alerts that compare logs, metrics and spans with their usual pattern for that hour and day.',
-      },
-      {
-        area: 'security',
-        title: 'Behavioural detectors and risk score',
-        text: 'Impossible travel and unusual log volume, and a risk score per user, IP and host that opens an incident past a threshold.',
       },
       {
         area: 'security',
