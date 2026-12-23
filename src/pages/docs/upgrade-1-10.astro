@@ -37,7 +37,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
 
   <p class="text-lg text-muted-foreground mb-8">
     For self-hosted installations on 1.9. The database is migrated automatically when the backend
-    starts.
+    starts, up to migration 113.
   </p>
 
   <h2 id="before" class={h2}>Before You Start</h2>
@@ -163,6 +163,11 @@ docker compose --profile logging up -d --force-recreate fluent-bit`} />
       <li><strong>OTLP over gRPC is on.</strong> The backend listens on port 4317. With Docker Compose the port is not published. Without containers it opens on the host.</li>
       <li><strong>Sigma rules with a count or a time window.</strong> LogTide never evaluated <code>count()</code> or <code>timeframe</code>: such a rule fires on every matching log. Rules you already have keep running that way after the upgrade. They are marked <strong>ignores the count</strong>, and a notice asks the owner to decide what to do with them. New rules like these are refused. To count, use an <a href="/docs/api/#alerts">alert rule</a> with a threshold.</li>
       <li><strong>Sigma rules that cannot run are switched off.</strong> This covers rules with other <a href="/docs/detection-rules/#supported">unsupported features</a>. Owners and admins are told which. Rules whose results may change record detections for 24 hours without opening incidents or sending alerts.</li>
+      <li><strong>A busy server answers 503.</strong> When the memory for request bodies is full, any route answers <code>503</code> with <code>Retry-After</code>. See <a href="/docs/api/#server-busy">server busy</a>.</li>
+      <li><strong>Requests have size limits.</strong> A JSON body is at most 1 MB, with more for single logs, receivers and dashboards. Batch and OTLP ingestion keep their own limits. A dashboard holds at most 100 panels, and one person keeps at most 20 live streams open.</li>
+      <li><strong>Failed sign-ins slow down the next ones.</strong> After five from one address for one account, that address waits.</li>
+      <li><strong>Security pages are arranged differently.</strong> The menu has Overview, Detections, Entities, Rules, Reports and Setup. Links to the old pages still work.</li>
+      <li><strong>Webhook addresses saved on a Sigma rule are not called.</strong> The page of such a rule offers to make a notification channel of the address.</li>
       <li><strong>Database ports listen on this host only.</strong> PostgreSQL, Redis, ClickHouse and MongoDB are published on <code>127.0.0.1</code>. A SQL client or backup on another machine stops reaching them: see <a href="/docs/deployment/#database-ports">what to do</a>.</li>
       <li><strong>The MongoDB profile requires a user.</strong> Set <code>MONGODB_USERNAME</code> and <code>MONGODB_PASSWORD</code> before you start 1.10: the user is created at the first start when the database has none. Without them, and without <code>MONGODB_AUTH=none</code>, MongoDB does not start. A database whose users you made by hand starts as before.</li>
       <li><strong>Syslog is read correctly in more formats.</strong> RFC 5424 and the rsyslog forward format are read, with the new Fluent Bit files. RFC 3164 lines keep their service names, and the whole tag is in <code>metadata.tag</code>. Only lines that were read wrong before change host or service: for example pfSense lines without a host, Cisco lines with a sequence number or a year, and lines that match no format, which now go to the service <code>syslog</code>. Check saved searches and alerts on those.</li>

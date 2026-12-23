@@ -960,7 +960,7 @@ span.end();`}
                   </tr>
                   <tr>
                       <td class="px-4 py-2 font-mono">503</td>
-                      <td class="px-4 py-2 text-muted-foreground">The data could not be stored (1.10 and later). It comes with <code class="bg-muted px-1 rounded">Retry-After</code>, and OTLP exporters send the batch again.</td>
+                      <td class="px-4 py-2 text-muted-foreground">The data could not be stored (1.10 and later). It comes with <code class="bg-muted px-1 rounded">Retry-After</code>, and OTLP exporters send the batch again. It also answers this way when its <a href="/docs/api/#server-busy">memory is full</a>.</td>
                   </tr>
               </tbody>
           </table>

@@ -6,6 +6,7 @@ const headings = [
   { text: "In-App Notifications", slug: "in-app", depth: 2 },
   { text: "Delivery Log", slug: "delivery-log", depth: 2 },
   { text: "Sending Again", slug: "send-again", depth: 2 },
+  { text: "Alerts That Arrive Late", slug: "late-alerts", depth: 2 },
   { text: "Where Destinations Are Used", slug: "destinations", depth: 2 },
   { text: "Email Status", slug: "email", depth: 2 }
 ];
@@ -43,21 +44,27 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
 
   <div class="mb-8 space-y-4">
     <p>The bell in the header shows how many notifications you have not read. It asks for new ones about once a minute while the tab is visible, so no reload is needed.</p>
-    <p><strong>All notifications</strong> lists them, newest first, with filters by organization and type. <strong>Delete all</strong> deletes what matches the filters, or everything without filters. It cannot be undone.</p>
+    <p><strong>All notifications</strong> lists them, newest first, with filters for unread, type and organization. <strong>Mark all as read</strong> marks them, and <strong>Delete all</strong>, in the menu, deletes them. With a filter on, both act only on what matches. Deleting cannot be undone.</p>
   </div>
 
   <h2 id="delivery-log" class={h2}>Delivery Log</h2>
 
   <div class="mb-8 space-y-4">
-    <p><strong>Settings → Notifications → Delivery log</strong> lists the messages sent to every destination except email, with filters by status and destination. A delivery is pending, delivered, retrying or a dead letter. <strong>Details</strong> shows each attempt and the last error. Secrets are removed from what is stored and shown.</p>
+    <p><strong>Settings → Notifications → Delivery log</strong> lists the messages sent to every destination except email, with filters by status and destination. A delivery is pending, delivered, retrying or <strong>Gave up</strong>, which is a dead letter. <strong>Details</strong>, in the menu of the row, shows each attempt and the last error. Secrets are removed from what is stored and shown.</p>
   </div>
 
   <h2 id="send-again" class={h2}>Sending Again</h2>
 
   <div class="mb-8 space-y-4">
-    <p>Owners and admins can send a delivered message or a dead letter again. A dead letter goes back in line. A delivered one is copied to a new delivery.</p>
+    <p>Owners and admins can send a delivered message again with <strong>Send again</strong>, or a dead letter with <strong>Retry</strong>. A dead letter goes back in line. A delivered one is copied to a new delivery.</p>
     <p>It is refused when the delivery is still being sent, when the destination was deleted or disabled, or when its webhook address or routing key has changed since.</p>
     <p class="text-sm text-muted-foreground">Through the API: <code>POST /api/v1/webhooks/deliveries/:id/replay</code>, at most 30 a minute.</p>
+  </div>
+
+  <h2 id="late-alerts" class={h2}>Alerts That Arrive Late</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The notice of an alert rule is saved with the decision to send it. If the queue does not take it, or a worker stops in between, a later check sends it. So a notice can arrive late, but it is not lost. If the rule was switched off meanwhile, a notice that it fired is dropped, and a notice that it resolved is still sent.</p>
   </div>
 
   <h2 id="destinations" class={h2}>Where Destinations Are Used</h2>

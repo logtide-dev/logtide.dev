@@ -271,6 +271,20 @@ curl http://localhost:8080/api/v1/organizations \
           </table>
       </div>
 
+      <h4 id="server-busy" class="font-semibold scroll-mt-24">Server busy</h4>
+      <p class="text-muted-foreground">
+          Every request body takes a place in the memory of the server, on any route and over OTLP too.
+          When there is no room, the request waits up to 5 seconds and then gets
+          <code class="bg-muted px-1 rounded">503</code> with <code class="bg-muted px-1 rounded">Retry-After</code>
+          and the code <code class="bg-muted px-1 rounded">server.busy</code>. Send it again after that time.
+          A body that this server could never hold gets <code class="bg-muted px-1 rounded">413</code>.
+      </p>
+      <ul class="list-disc list-inside space-y-2 ml-2 text-muted-foreground">
+          <li>If it happens often, send smaller batches, or give the backend more memory. The room follows the memory limit of Node.</li>
+          <li>One sender (an API key, a user, or an address before sign-in) gets only a part of the room, so its large requests wait for each other while others go on.</li>
+          <li>A body that arrives too slowly is cut off: it has from 30 seconds to 2 minutes, depending on its size.</li>
+      </ul>
+
       <h4 class="font-semibold">Storage unavailable</h4>
       <Code
           lang="text"
@@ -594,7 +608,7 @@ for (const evt of events) {
                   <code class="bg-muted px-1 rounded">429 Too Many Requests</code> - Rate limit exceeded
               </li>
               <li><code class="bg-muted px-1 rounded">500 Internal Server Error</code> - Server error</li>
-              <li><code class="bg-muted px-1 rounded">503 Service Unavailable</code> - Data could not be stored, or a log query took too long</li>
+              <li><code class="bg-muted px-1 rounded">503 Service Unavailable</code> - Data could not be stored, a log query took too long, or <a href="#server-busy">the server is busy</a></li>
               <li><code class="bg-muted px-1 rounded">504 Gateway Timeout</code> - A trace or span query ran past the analytics time limit</li>
           </ul>
       </div>

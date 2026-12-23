@@ -363,6 +363,12 @@ LOGTIDE_FRONTEND_IMAGE=logtide/frontend:1.9.0`}
           </CardContent>
       </Card>
 
+      <p id="redis-down" class="text-muted-foreground scroll-mt-24">
+          If you use Redis and it becomes unreachable, LogTide goes on answering requests. Meanwhile rate limits and
+          the slowing of failed sign-ins are not counted, and nothing is read from the cache. Work that goes through
+          the queue, such as detection and notifications, waits until Redis is back.
+      </p>
+
       <div>
           <h3 id="when-to-use-simple" class="text-lg font-semibold mb-3 scroll-mt-24">When to Use Simplified Deployment</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
