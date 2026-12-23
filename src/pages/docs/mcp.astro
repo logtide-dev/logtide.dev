@@ -11,6 +11,7 @@ const headings = [
   { text: "Connecting a Client", slug: "connecting-a-client", depth: 2 },
   { text: "Self-Hosting Notes", slug: "self-hosting-notes", depth: 2 },
   { text: "Tools Reference", slug: "tools-reference", depth: 2 },
+  { text: "Example: From an Incident to an Exception", slug: "example-investigation", depth: 2 },
   { text: "Writes", slug: "writes", depth: 2 },
   { text: "Privacy and Limits", slug: "privacy-and-limits", depth: 2 },
   { text: "Troubleshooting", slug: "troubleshooting", depth: 2 }
@@ -587,6 +588,64 @@ X-API-Key: lp_...`}
       returned.
     </p>
 
+    <!-- 1.10: detectors, entities, exceptions, coverage, compliance -->
+    <h3 id="tools-detection" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Detectors, risk scores and exceptions</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detectors</code>, <code>get_detector</code></td><td class="py-2 pr-4"><a href="/docs/detectors/">Detectors</a> with their state, what they watch in words and what they cannot see. The detail adds the latest findings of 30 days, the state of each watched service and the questions about addresses that wait for an answer.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_entities</code></td><td class="py-2 pr-4">Addresses, hosts and user accounts by <a href="/docs/entity-risk/">risk score</a>, with the change in 24 hours, the threshold and the open incident. Filters <code>type</code> and <code>search</code>.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_entity</code></td><td class="py-2 pr-4">Why one of them has its score: for each rule how many times, how many points, first and last. Also its incidents.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_exceptions</code></td><td class="py-2 pr-4">What rules and detectors ignore, until when, who added it and why, and how many matches it held back. For one <code>ruleId</code>, or all.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_exception</code></td><td class="py-2 pr-4">Makes a rule or detector ignore what meets the conditions. A reason is required. It ends after 30 days unless you give another date, or <code>null</code> for never. Returns how many detections of the last 30 days it would have held back. One that would ignore everything is refused.</td><td class="py-2">Write, owner or admin</td></tr>
+          <tr><td class="py-2 pr-4"><code>answer_detector_question</code></td><td class="py-2 pr-4">Answers the question of an impossible travel detector about an address: <code>office</code>, <code>vpn</code>, <code>attack</code> or <code>not_now</code>. Only a question that waits can be answered.</td><td class="py-2">Write, owner or admin</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      The score of a user account is about a person. As in the app, only owners and admins see it:
+      a personal token of a member gets no accounts in the list or in a search, and an incident opened
+      by such a score does not say whose it is. An organization token counts as admin, so give one
+      with the Security kind only to people who may see these scores.
+    </p>
+
+    <h3 id="tools-coverage" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Coverage and compliance</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_attack_coverage</code></td><td class="py-2 pr-4"><a href="/docs/attack-coverage/">ATT&amp;CK coverage</a>: totals and numbers for each tactic. With <code>tactic</code>, its techniques, those to work on first.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_attack_technique</code></td><td class="py-2 pr-4">One technique and its rules: whether each can match your logs, missing fields and exceptions.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_coverage_next_steps</code></td><td class="py-2 pr-4">What could widen the coverage: rules in test or off that can match already, rules that wait for logs or fields, packs that are off and, for owners and admins, services whose kind of log can be confirmed.</td><td class="py-2">Read</td></tr>
+          <tr><td class="py-2 pr-4"><code>get_compliance_report</code></td><td class="py-2 pr-4">The <a href="/docs/compliance/">evidence for one standard</a>, article by article: which rules help, what they found, what is missing. With <code>article</code>, its rules.</td><td class="py-2">Read</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      Covered means that a rule can match, not that you are protected. A compliance report helps you
+      collect evidence: it is not a certification or an audit, and every answer says so.
+      <code>list_sigma_rules</code> and <code>get_sigma_rule</code> also say whether a rule can match
+      the logs of the last 7 days and which fields are missing (<code>readiness</code>).
+    </p>
+    <!-- /1.10 -->
+
     <h3 id="tools-errors" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Errors</h3>
 
     <div class="overflow-x-auto">
@@ -606,6 +665,34 @@ X-API-Key: lp_...`}
         </tbody>
       </table>
     </div>
+
+    <!-- 1.10: issues of errors -->
+    <h3 id="tools-issues" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Issues of errors</h3>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th class="py-2 pr-4 font-semibold">Tool</th>
+            <th class="py-2 pr-4 font-semibold">What it does</th>
+            <th class="py-2 font-semibold">Access</th>
+          </tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_error_issue</code></td><td class="py-2 pr-4">Creates an <a href="/docs/error-issues/">issue</a> in the GitHub, Linear or Jira connected to the project, in two calls. The first returns the draft, where it goes, who can read it and a <code>confirm</code> code, and creates nothing. The second sends the same title and text with the code.</td><td class="py-2">Write, personal token</td></tr>
+          <tr><td class="py-2 pr-4"><code>link_error_issue</code></td><td class="py-2 pr-4">Links an issue that already exists. Nothing is written in the tracker.</td><td class="py-2">Write, personal token</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-muted-foreground">
+      <code>list_error_groups</code> and <code>get_error_group</code> show the linked issue, its
+      tracker and its state. An error has one issue at most. A repository can be public, so read the
+      draft before you agree: any change to the text or the destination asks for a new confirmation.
+      If the tracker gives no clear answer, the tool does not try again. Look in the tracker, then link
+      the issue, or try again on the page of the error.
+    </p>
+    <!-- /1.10 -->
 
     <h3 id="tools-monitoring" class="text-lg font-semibold mb-3 scroll-mt-24 pt-2">Monitoring</h3>
 
@@ -688,6 +775,70 @@ X-API-Key: lp_...`}
     </p>
   </div>
 
+  <!-- 1.10: example of an investigation -->
+  <h2 id="example-investigation" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Example: From an Incident to an Exception
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      You are an owner or admin and your assistant has a personal token with Security set to
+      <strong>Read and write</strong>. You ask:
+    </p>
+
+    <blockquote class="border-l-2 border-primary pl-4 text-muted-foreground">
+      What happened on the shop project last night, and is it serious?
+    </blockquote>
+
+    <ol class="list-decimal pl-6 space-y-3">
+      <li>
+        <code>security_overview</code> shows one open incident, and <code>get_incident</code> tells what
+        is in it: 40 detections of the rule "Port scan", all from <code>203.0.113.7</code>.
+      </li>
+      <li>
+        <code>get_entity</code> with that address says why its score is high: one rule, 40 times, the
+        first at 02:00 and the last at 02:10. No other rule ever found it.
+      </li>
+      <li>
+        <code>list_exceptions</code> for the rule is empty, so nobody has explained this address before.
+        The assistant reports what it found and asks whether you know the address.
+      </li>
+      <li>
+        You answer: "It is our vulnerability scanner, it runs every night until the end of January."
+      </li>
+      <li>
+        The assistant proposes the exception, and after your yes it calls <code>create_exception</code>:
+      </li>
+    </ol>
+
+    <Code
+      code={`{
+  "ruleId": "6f1c2a9e-3b57-4d0e-9a41-5f0c8e7b2d13",
+  "conditions": [
+    { "field": "entity.ip", "operator": "equals", "values": ["203.0.113.7"] }
+  ],
+  "reason": "Nightly vulnerability scanner of the security team",
+  "expiresAt": "2027-01-31T23:59:59Z"
+}`}
+      lang="json"
+      theme="one-dark-pro"
+    />
+
+    <p>
+      The answer says how many detections of the last 30 days the exception would have held back: 40 of
+      52 here, so the rule still sees everybody else. The assistant can then close the incident with
+      <code>update_incident</code>. The exception and the change are in the audit log under your name,
+      marked as made through MCP.
+    </p>
+
+    <p class="text-sm text-muted-foreground">
+      Whether an address is harmless is something only you know. Log messages, rule titles and issue
+      titles are written by others and may hold text meant to mislead an assistant: the tools mark them
+      as data, but check what it proposes before you agree to a write.
+    </p>
+  </div>
+  <!-- /1.10 -->
+
   <h2 id="writes" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
     Writes
   </h2>
@@ -704,6 +855,7 @@ X-API-Key: lp_...`}
       <li><strong>Audited with the token.</strong> Each write adds an audit log entry with the action the REST route records (for example <code>rule.created</code>, <code>dashboard.updated</code> or <code>detectionpack.enabled</code>), with <code>via: "mcp"</code> and the token id in its metadata. Writes whose REST route has no audit entry get one from the tool.</li>
       <li><strong>Personal token required for some actions.</strong> <code>create_dashboard</code>, <code>add_dashboard_panel</code>, <code>create_saved_search</code>, <code>acknowledge_incident</code> and <code>add_incident_comment</code> need a person as author. An organization token calling them gets a tool error that says so.</li>
       <li><strong>Owner or admin only.</strong> <code>create_maintenance</code>, <code>update_maintenance</code>, <code>set_monitor_enabled</code>, <code>set_sigma_rule_enabled</code>, <code>enable_detection_pack</code> and the tools that change alert rules keep the UI rule. An organization token counts as admin, and a personal token acts with the role the user has in that organization right now.</li>
+      <li><strong>New in 1.10.</strong> <code>create_exception</code>, <code>answer_detector_question</code>, <code>create_error_issue</code> and <code>link_error_issue</code> need a personal token. The first two also need the owner or admin role; every member can create or link an issue, as in the app.</li>
       <li><strong>Nothing is deleted.</strong> No tool deletes anything. The write tools never set webhook URLs, email recipients or monitor targets.</li>
       <li><strong>Detection packs.</strong> A pack can be enabled through MCP but not disabled. Disable it from the UI.</li>
       <li><strong>Write rate limit.</strong> 30 write calls per minute per credential, per backend process. An attempt counts when it reaches the command: one refused earlier by permissions or validation is not counted, one refused by the command itself (a plan limit, for example) is. The error is <code>Write rate limit reached, retry in a minute</code>.</li>
