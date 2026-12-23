@@ -249,9 +249,8 @@ curl http://localhost:8080/api/v1/organizations \
       </p>
       <p class="text-sm text-muted-foreground">
           For an array, NDJSON or a single log, <code class="bg-muted px-1 rounded">rejected</code> lists the first 100 invalid logs.
-          <code class="bg-muted px-1 rounded">rejectedCount</code> is the total, and is there only when more were rejected than listed. A request
-          whose first 10,000 logs are all invalid is not read further, and the rest are counted as rejected.
-          Otherwise it is read to the end and every valid log is stored.
+          <code class="bg-muted px-1 rounded">rejectedCount</code> is the total, and is there only when more were rejected than listed. The request
+          is read to the end and every valid log is stored.
       </p>
       <div class="overflow-x-auto">
           <table class="w-full text-sm border border-border rounded-lg">
