@@ -141,7 +141,11 @@ const h3 = "text-lg font-semibold scroll-mt-24";
       <li>Only owners and admins see the scores of users.</li>
       <li>An incident that the score opens is called <code>A user account reached the risk threshold</code>. Owners and admins also see which account, with a link to it, in the list of incidents and in the incident. Members see that it is about an account, not which one. Neither the title nor the description says the score.</li>
       <li>Notices, live updates and exports do not name the account because of its score.</li>
-      <li>Detections show the accounts they found to every member, also when they are in such an incident.</li>
+      <li>The detections of such an incident name the account, so only owners and admins see them there. Members read how many there are, and why they are not shown. The same goes for its addresses and period, the exceptions it proposes, and its link to an earlier incident.</li>
+      <li>The detections themselves stay in the list of detections for every member, with the accounts they found. The list does not say to members that a detection is in such an incident.</li>
+      <li>When the score of a user reaches the threshold in an incident that was already open, its history says so to owners and admins only.</li>
+      <li>Only owners and admins can merge such an incident, or move detections into it or out of it.</li>
+      <li>A member who compares times, services and rules with the list of detections can still guess whom an incident is about.</li>
       <li>Turning it off removes the scores of users and their resets. Incidents and detections stay, but incidents that a score opened no longer show the account.</li>
     </ul>
     <p>The score cannot tell who used an account, or why.</p>
