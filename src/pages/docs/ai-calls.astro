@@ -5,13 +5,17 @@ import { Icon } from 'astro-icon/components';
 
 const headings = [
   { text: "Overview", slug: "overview", depth: 2 },
+  { text: "What Is Recorded", slug: "recorded", depth: 2 },
+  { text: "Prompts and Answers", slug: "content", depth: 2 },
   { text: "JavaScript", slug: "javascript", depth: 2 },
   { text: "Python", slug: "python", depth: 2 },
   { text: "Go", slug: "go", depth: 2 },
   { text: "PHP", slug: "php", depth: 2 },
   { text: "Ruby", slug: "ruby", depth: 2 },
   { text: ".NET", slug: "dotnet", depth: 2 },
-  { text: "Kotlin and Java", slug: "jvm", depth: 2 }
+  { text: "Kotlin and Java", slug: "jvm", depth: 2 },
+  { text: "What You See in LogTide", slug: "in-logtide", depth: 2 },
+  { text: "Limits", slug: "limits", depth: 2 }
 ];
 
 const keywords = [
@@ -47,19 +51,52 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
   <h2 id="overview" class={h2}>Overview</h2>
 
   <div class="mb-8 space-y-4">
+    <p>
+      You wrap the client once. The wrapped client gives the same results, errors and streams, and
+      each call becomes a span that follows the OpenTelemetry GenAI conventions. Your own client is
+      not changed. In Go you add a middleware to the client instead.
+    </p>
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li>Prompts, answers, tool arguments and provider error messages are <strong>not recorded</strong> unless you turn content capture on.</li>
-      <li>Group calls into a conversation with the helper shown below. A call without a conversation id is still recorded as a trace, but it does not show in AI Conversations.</li>
-      <li>To count tokens on OpenAI chat streams, pass <code>include_usage</code> in the stream options. The SDKs do not add it.</li>
-      <li>Some client libraries create spans of their own. The wrappers turn them off where they can, so a call is not counted twice.</li>
+      <li><strong>Group calls into a conversation</strong> with the helper shown for your language, using your own id, for example a ticket or chat id. A call without a conversation id is still recorded as a trace, but it does not show in AI Conversations. An OpenAI Responses request that carries a <code>conversation</code> may be grouped by it on its own, but set your own id to be sure.</li>
+      <li><strong>Other providers</strong> with an OpenAI or Anthropic compatible API: wrap that client and set the <code>provider</code> option, for example <code>groq</code>. Anything else, and the tools your code runs for a model, can be recorded by hand.</li>
+      <li>A call made while a span is active, for example inside a traced request, is its child. Otherwise it starts its own trace.</li>
     </ul>
+  </div>
+
+  <h2 id="recorded" class={h2}>What Is Recorded</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>The operation (chat, embeddings, tool), the provider and the model.</li>
+      <li>Input and output tokens, with cached input counted apart, when the provider sends them.</li>
+      <li>The response model and id and the finish reasons.</li>
+      <li>The conversation id you set, and the duration.</li>
+      <li>On failure, the error type and, when there is one, the HTTP status.</li>
+    </ul>
+  </div>
+
+  <h2 id="content" class={h2}>Prompts and Answers</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Prompts, answers, system instructions, tool arguments and provider error messages are
+      <strong>not recorded</strong> by default.
+    </p>
+    <p>
+      If you turn content capture on, that text leaves your application and is stored in LogTide,
+      where the members of the project can read it. It is user content: the
+      <a href="/docs/pii-masking/">PII masking</a> rules of the project apply before it is stored.
+      Images, audio, documents and file links passed as parts of a message are replaced by their type
+      and size. A URL written in ordinary text, or in tool arguments, is kept. Long content is cut:
+      the oldest messages go first. The input of an embedding is never recorded.
+    </p>
   </div>
 
   <h2 id="javascript" class={h2}>JavaScript</h2>
 
   <div class="mb-8 space-y-4">
-    <p><code>@logtide/ai</code> with <code>@logtide/core</code> 0.15.0.</p>
-    <Code lang="bash" theme="one-dark-pro" code={`npm install @logtide/ai @logtide/core`} />
+    <p><code>@logtide/ai</code> and <code>@logtide/core</code> 0.15.0, with <code>openai</code> 5 or newer or <code>@anthropic-ai/sdk</code> 0.60 or newer. Server runtimes only.</p>
+    <Code lang="bash" theme="one-dark-pro" code={`npm install @logtide/ai @logtide/core openai`} />
     <Code lang="typescript" theme="one-dark-pro" code={`import OpenAI from 'openai';
 import { hub } from '@logtide/core';
 import { wrapOpenAI, withConversation } from '@logtide/ai';
@@ -70,13 +107,26 @@ const openai = wrapOpenAI(new OpenAI());          // or wrapAnthropic(new Anthro
 await withConversation(ticket.id, async () => {
   await openai.chat.completions.create({ model: 'gpt-4o', messages });
 });`} />
-    <p class="text-sm text-muted-foreground">Content capture: <code>captureContent: true</code>. Other providers: <code>startAiCall</code>.</p>
+    <p>Any other provider, or a tool your code runs:</p>
+    <Code lang="typescript" theme="one-dark-pro" code={`import { startAiCall } from '@logtide/ai';
+
+const call = startAiCall({ provider: 'mistral', model: 'mistral-large-latest' });
+try {
+  const answer = await askMistral(question);
+  call.recordUsage({ inputTokens: answer.promptTokens, outputTokens: answer.completionTokens });
+} catch (error) {
+  call.recordError(error);
+  throw error;
+} finally {
+  call.end();
+}`} />
+    <p class="text-sm text-muted-foreground">Options of the wrappers: <code>captureContent</code>, <code>conversationId</code>, <code>provider</code>, <code>scope</code>, <code>keepClientTelemetry</code>. In serverless functions call <code>await hub.flush()</code> before returning.</p>
   </div>
 
   <h2 id="python" class={h2}>Python</h2>
 
   <div class="mb-8 space-y-4">
-    <p><code>logtide-sdk</code> 0.13.0, with the <code>otel</code> extra and the client you use.</p>
+    <p><code>logtide-sdk</code> 0.13.0 with the <code>otel</code> extra, and <code>openai</code> 1.92 or newer or <code>anthropic</code> 0.60 or newer.</p>
     <Code lang="bash" theme="one-dark-pro" code={`pip install "logtide-sdk[otel,openai,anthropic]"`} />
     <Code lang="python" theme="one-dark-pro" code={`from openai import OpenAI
 from logtide_sdk.ai import with_conversation, wrap_openai
@@ -87,71 +137,197 @@ client = wrap_openai(OpenAI())                    # or wrap_anthropic(Anthropic(
 
 with with_conversation(ticket_id):
     client.chat.completions.create(model='gpt-4o', messages=messages)`} />
-    <p class="text-sm text-muted-foreground">Content capture: <code>capture_content=True</code>. Other providers: <code>start_ai_call</code>.</p>
+    <p>Any other provider, or a tool your code runs:</p>
+    <Code lang="python" theme="one-dark-pro" code={`from logtide_sdk.ai import start_ai_call
+
+with start_ai_call(provider='mistral', model='mistral-large-latest') as call:
+    answer = ask_mistral(question)
+    call.record_usage(input_tokens=answer.prompt_tokens, output_tokens=answer.completion_tokens)`} />
+    <p class="text-sm text-muted-foreground">Options of the wrappers: <code>capture_content</code>, <code>conversation_id</code>, <code>provider</code>, <code>scope</code>, <code>keep_client_telemetry</code>. Async clients work too. Without <code>configure_tracing</code> nothing is recorded.</p>
   </div>
 
   <h2 id="go" class={h2}>Go</h2>
 
   <div class="mb-8 space-y-4">
-    <p><code>github.com/logtide-dev/logtide-sdk-go/integrations/logtideai</code>, version 1.2.0. It needs tracing set up with OpenTelemetry. With <code>anthropic-sdk-go</code> keep <code>option.WithoutOpenTelemetry()</code>, or every call is recorded twice.</p>
-    <Code lang="go" theme="one-dark-pro" code={`client := openai.NewClient(
-    option.WithMiddleware(logtideai.OpenAI(logtideai.Options{})))
+    <p>The package <code>integrations/logtideai</code> of the SDK, from 1.2.0, with the official <code>openai-go</code> or <code>anthropic-sdk-go</code> client. Spans go to the global OpenTelemetry provider, so set up tracing first: <code>logtide.Init</code> alone records nothing here.</p>
+    <Code lang="bash" theme="one-dark-pro" code={`go get github.com/logtide-dev/logtide-sdk-go@v1.2.0`} />
+    <Code lang="go" theme="one-dark-pro" code={`tp, err := otelexport.ConfigureTracing(otelexport.TracingOptions{
+    DSN:     os.Getenv("LOGTIDE_DSN"),
+    Service: "support-bot",
+})
+if err != nil {
+    log.Fatal(err)
+}
+defer tp.Shutdown(context.Background()) // ends open calls and sends them
+
+openaiClient := openai.NewClient(
+    openaioption.WithMiddleware(logtideai.OpenAI(logtideai.Options{})))
+
+anthropicClient := anthropic.NewClient(
+    anthropicoption.WithoutOpenTelemetry(), // or every call is recorded twice
+    anthropicoption.WithMiddleware(logtideai.Anthropic(logtideai.Options{})))
 
 ctx = logtideai.WithConversation(ctx, ticketID)
-_, err := client.Chat.Completions.New(ctx, params)`} />
-    <p class="text-sm text-muted-foreground">Content capture: <code>CaptureContent: true</code>.</p>
+_, err = openaiClient.Chat.Completions.New(ctx, params)`} />
+    <p>Any other provider, or a tool your code runs:</p>
+    <Code lang="go" theme="one-dark-pro" code={`ctx, call := logtideai.StartCall(ctx, logtideai.CallInfo{Provider: "mistral", Model: "mistral-large-latest"})
+defer call.End()
+
+answer, err := askMistral(ctx, question)
+if err != nil {
+    call.RecordError(err)
+    return err
+}
+call.RecordUsage(logtideai.Usage{
+    InputTokens:  logtideai.Int(answer.PromptTokens),
+    OutputTokens: logtideai.Int(answer.CompletionTokens),
+})`} />
+    <p class="text-sm text-muted-foreground"><code>logtideai.Options</code>: <code>CaptureContent</code>, <code>ConversationID</code>, <code>Provider</code>, <code>TracerProvider</code>.</p>
   </div>
 
   <h2 id="php" class={h2}>PHP</h2>
 
   <div class="mb-8 space-y-4">
-    <p><code>logtide/logtide</code> 0.10.0, with <code>anthropic-ai/sdk</code> or <code>openai-php/client</code>.</p>
+    <p><code>logtide/logtide</code> 0.10.0, with <code>openai-php/client</code> 0.22 (a community client, PHP 8.2 or newer) or <code>anthropic-ai/sdk</code> 1.23 or newer. Wrap the client after <code>init()</code>.</p>
+    <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide openai-php/client
+# or
+composer require logtide/logtide anthropic-ai/sdk`} />
     <Code lang="php" theme="one-dark-pro" code={`\\LogTide\\init(['dsn' => getenv('LOGTIDE_DSN'), 'service' => 'support-bot']);
 $openai = \\LogTide\\wrapOpenAI(\\OpenAI::client(getenv('OPENAI_API_KEY')));
+// or \\LogTide\\wrapAnthropic(new \\Anthropic\\Client())
 
 \\LogTide\\withConversation($ticketId, function () use ($openai, $messages) {
     $openai->chat()->create(['model' => 'gpt-4o', 'messages' => $messages]);
 });`} />
-    <p class="text-sm text-muted-foreground">Content capture: <code>'capture_content' => true</code>. Wrap the client after <code>init()</code>.</p>
+    <p>Any other provider, or a tool your code runs:</p>
+    <Code lang="php" theme="one-dark-pro" code={`$call = \\LogTide\\startAiCall(['provider' => 'mistral', 'model' => 'mistral-large-latest']);
+try {
+    $answer = askMistral($question);
+    $call->recordUsage(inputTokens: $answer->promptTokens, outputTokens: $answer->completionTokens);
+} catch (\\Throwable $e) {
+    $call->recordError($e);
+    throw $e;
+} finally {
+    $call->end();
+}`} />
+    <p class="text-sm text-muted-foreground">Options of the wrappers: <code>capture_content</code>, <code>conversation_id</code>, <code>provider</code>, <code>scope</code>, <code>keep_client_telemetry</code>.</p>
   </div>
 
   <h2 id="ruby" class={h2}>Ruby</h2>
 
   <div class="mb-8 space-y-4">
-    <p><code>logtide</code> 1.2.0, with the <code>openai</code> or <code>anthropic</code> gem.</p>
-    <Code lang="ruby" theme="one-dark-pro" code={`openai = Logtide.wrap_openai(OpenAI::Client.new)   # or Logtide.wrap_anthropic
+    <p><code>logtide</code> 1.2.0, with the official <code>openai</code> or <code>anthropic</code> gem. Initialise the SDK first.</p>
+    <Code lang="ruby" theme="one-dark-pro" code={`# Gemfile
+gem "logtide", "~> 1.2"
+gem "openai"       # or gem "anthropic"`} />
+    <Code lang="ruby" theme="one-dark-pro" code={`Logtide.init(dsn: ENV["LOGTIDE_DSN"], service: "support-bot")
+openai = Logtide.wrap_openai(OpenAI::Client.new)   # or Logtide.wrap_anthropic
 
 Logtide.with_conversation("ticket-4812") do
   openai.chat.completions.create(model: "gpt-4o", messages: history)
 end`} />
-    <p class="text-sm text-muted-foreground">Initialise the SDK first. Content capture: <code>capture_content: true</code>.</p>
+    <p>Any other provider, or a tool your code runs:</p>
+    <Code lang="ruby" theme="one-dark-pro" code={`Logtide.start_ai_call(provider: "mistral", model: "mistral-large") do |call|
+  answer = mistral.chat(messages)
+  call.record_usage(input_tokens: answer.input_tokens, output_tokens: answer.output_tokens)
+end`} />
+    <p class="text-sm text-muted-foreground">Options of the wrappers: <code>capture_content:</code>, <code>conversation_id:</code>, <code>provider:</code>, <code>scope:</code>, <code>keep_client_telemetry:</code>.</p>
   </div>
 
   <h2 id="dotnet" class={h2}>.NET</h2>
 
   <div class="mb-8 space-y-4">
-    <p><code>LogTide.SDK.OpenAI</code>, <code>LogTide.SDK.Anthropic</code> or <code>LogTide.SDK.Extensions.AI</code>, version 0.11.0.</p>
+    <p>One package per client, version 0.11.0: <code>LogTide.SDK.OpenAI</code>, <code>LogTide.SDK.Anthropic</code>, or <code>LogTide.SDK.Extensions.AI</code> for any <code>IChatClient</code>.</p>
     <Code lang="bash" theme="one-dark-pro" code={`dotnet add package LogTide.SDK.OpenAI`} />
-    <Code lang="csharp" theme="one-dark-pro" code={`var openai = new LogTideOpenAIClient(logtide, new ApiKeyCredential(openAiKey));
+    <Code lang="csharp" theme="one-dark-pro" code={`using System.ClientModel;
+using LogTide.SDK.AI;
+using LogTide.SDK.Core;
+using LogTide.SDK.OpenAI;
+
+await using var logtide = LogTideClient.FromDsn("https://lp_key@logs.example.com");
+var openai = new LogTideOpenAIClient(logtide, new ApiKeyCredential(openAiKey));
 var chat = openai.GetChatClient("gpt-4o");
 
 await LogTideAi.WithConversation(ticketId, async () =>
 {
     await chat.CompleteChatAsync(question);
 });`} />
-    <p class="text-sm text-muted-foreground">Content capture: <code>AiOptions.CaptureContent = true</code>. For Anthropic: <code>new AnthropicClient().WithLogTide(logtide)</code>.</p>
+    <p>The other two packages:</p>
+    <Code lang="csharp" theme="one-dark-pro" code={`// LogTide.SDK.Anthropic
+var anthropic = new AnthropicClient().WithLogTide(logtide);
+
+// LogTide.SDK.Extensions.AI
+IChatClient recorded = myChatClient.WithLogTide(logtide);`} />
+    <p>Any other provider, or a tool your code runs:</p>
+    <Code lang="csharp" theme="one-dark-pro" code={`using var call = logtide.StartAiCall(new AiCallInfo { Provider = "mistral", Model = "mistral-large-latest" });
+try
+{
+    var answer = await AskMistral(question);
+    call.RecordUsage(new AiUsage { InputTokens = answer.PromptTokens, OutputTokens = answer.CompletionTokens });
+}
+catch (Exception e)
+{
+    call.RecordError(e);
+    throw;
+}`} />
+    <p class="text-sm text-muted-foreground"><code>AiOptions</code>: <code>CaptureContent</code>, <code>ConversationId</code>, <code>Provider</code>, <code>Scope</code>. A tool runner or message thread of the Anthropic client takes the conversation of the moment it runs, so run it inside <code>WithConversation</code>.</p>
   </div>
 
   <h2 id="jvm" class={h2}>Kotlin and Java</h2>
 
   <div class="mb-8 space-y-4">
-    <p><code>io.github.logtide-dev:logtide-ai</code> and <code>logtide-otel</code> 0.11.0, with <code>openai-java</code> or <code>anthropic-java</code>.</p>
+    <p><code>logtide-ai</code> and <code>logtide-otel</code> 0.11.0, with <code>openai-java</code> or <code>anthropic-java</code>. Set up the OpenTelemetry preset first: without it nothing is recorded.</p>
+    <Code lang="kotlin" theme="one-dark-pro" code={`dependencies {
+    implementation("io.github.logtide-dev:logtide-ai:0.11.0")
+    implementation("io.github.logtide-dev:logtide-otel:0.11.0")
+    implementation("com.openai:openai-java:5.10.0")          // and/or
+    implementation("com.anthropic:anthropic-java:3.26.0")
+}`} />
     <Code lang="kotlin" theme="one-dark-pro" code={`LogTideOpenTelemetry.createSdk(dsn = "https://lp_key@logs.example.com", service = "assistant")
 val openai = wrapOpenAI(OpenAIOkHttpClient.fromEnv())   // or wrapAnthropic
 
 withConversation("chat-42") {
     openai.chat().completions().create(params)
 }`} />
-    <p class="text-sm text-muted-foreground">Content capture: <code>AiOptions(captureContent = true)</code>.</p>
+    <p>In Java:</p>
+    <Code lang="java" theme="one-dark-pro" code={`OpenAIClient openai = LogTideOpenAI.wrapOpenAI(OpenAIOkHttpClient.fromEnv());
+ChatCompletion answer =
+    LogTideAi.withConversation("chat-42", () -> openai.chat().completions().create(params));`} />
+    <p>Any other provider, or a tool your code runs:</p>
+    <Code lang="kotlin" theme="one-dark-pro" code={`startAiCall(AiCallInfo(provider = "mistral", model = "mistral-large")).use { call ->
+    try {
+        val result = callTheModel()
+        call.recordUsage(AiUsage(inputTokens = result.promptTokens, outputTokens = result.completionTokens))
+    } catch (e: Exception) {
+        call.recordError(e)
+        throw e
+    }
+}`} />
+    <p class="text-sm text-muted-foreground"><code>AiOptions</code>: <code>captureContent</code>, <code>conversationId</code>, <code>provider</code>, <code>keepClientTelemetry</code>. In coroutines use <code>withConversationSuspend</code>.</p>
+  </div>
+
+  <h2 id="in-logtide" class={h2}>What You See in LogTide</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><a href="/docs/traces/#conversations">Traces, Conversations</a>: each conversation with its turns, model calls, tokens, errors and last activity. Each trace with the conversation id is one turn.</li>
+      <li>The question and the answer of a turn appear only with content capture on.</li>
+      <li>From 1.10, the <a href="/docs/ai-costs/">cost</a> per conversation and per turn, worked out from the tokens and the model price.</li>
+      <li>Each call is also a span in its trace, next to the rest of the request.</li>
+    </ul>
+  </div>
+
+  <h2 id="limits" class={h2}>Limits</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>To count tokens on OpenAI chat streams, ask for them: <code>include_usage</code> in the stream options. The SDKs do not add it.</li>
+      <li>Trace sampling in the SDK applies to AI calls too: a dropped trace has no calls, so totals and costs are lower than real.</li>
+      <li>A stream is recorded when it is read to the end, closed or fails. Close the SDK before your program exits.</li>
+      <li>At most 1000 calls can be open at once. Past that the oldest is dropped.</li>
+      <li>Not recorded: the Assistants and Realtime APIs and batches. The legacy completions endpoint is recorded only in Ruby and Kotlin or Java.</li>
+      <li>In Go and .NET with Anthropic, and in Kotlin and Java, a retried request can show one span per attempt. Only the successful one has tokens.</li>
+      <li>Some client libraries create spans of their own. The wrappers turn them off where they can, so a call is not counted twice. Do not add another AI instrumentation on the same client.</li>
+    </ul>
   </div>
 </DocsLayout>
