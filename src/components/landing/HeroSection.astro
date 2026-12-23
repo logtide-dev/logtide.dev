@@ -2,7 +2,7 @@
 import AgentSetup from '../ui/AgentSetup.astro';
 import Engraving from '../art/Engraving.astro';
 
-// The product window mirrors the 1.6.0 app shell (sidebar from nav-items.ts,
+// The product window mirrors the app shell (sidebar from nav-items.ts,
 // org/project breadcrumb, facets, SeverityBadge pills, query syntax) and is a
 // small working demo: the query types itself, new logs stream in while Live
 // is on, level facets filter the rows and a row opens on click. The server
@@ -22,7 +22,7 @@ const appNav = [
   { label: '', items: [['Dashboards', 'g d']] },
   { label: 'Explore', items: [['Logs', 'g l'], ['Traces', 'g t'], ['Metrics', 'g m'], ['Errors', 'g e'], ['Sessions', 'g s']] },
   { label: 'Monitor', items: [['Incidents', 'g i'], ['Alerts', 'g a'], ['Uptime', 'g u']] },
-  { label: 'Security', items: [['Overview', ''], ['Rules', '']] },
+  { label: 'Security', items: [['Overview', 'g r'], ['Detections', 'g f'], ['Entities', 'g j'], ['Rules', '›'], ['Reports', '›'], ['Setup', '›']] },
 ];
 
 const levelFacet: { level: Level; n: number; on: boolean }[] = [
@@ -144,7 +144,7 @@ const facts = [
         aria-label="Interactive demo of the LogTide logs explorer, filtering payment errors"
       >
         <!-- App sidebar -->
-        <div class="hidden w-[212px] shrink-0 flex-col gap-3.5 border-r border-border bg-card px-3 py-3.5 lg:flex" aria-hidden="true">
+        <div class="hidden w-[212px] shrink-0 flex-col gap-2.5 border-r border-border bg-card px-3 py-3.5 lg:flex" aria-hidden="true">
           <span class="ml-2 mt-0.5 block h-5 w-[73px] self-start bg-foreground [mask:url(/logo/white.svg)_center/contain_no-repeat]" aria-hidden="true"></span>
           {appNav.map((section) => (
             <div class="flex flex-col gap-px">
@@ -152,7 +152,7 @@ const facts = [
               {section.items.map(([label, key]) => (
                 <span
                   class:list={[
-                    'flex h-[30px] items-center justify-between rounded-md px-2',
+                    'flex h-7 items-center justify-between rounded-md px-2',
                     label === 'Logs' ? 'bg-nav-active font-medium text-nav-active-foreground' : 'text-foreground/85',
                   ]}
                 >
