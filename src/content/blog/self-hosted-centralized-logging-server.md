@@ -289,7 +289,7 @@ For routers, firewalls and hypervisors, the compose file includes a Fluent Bit s
 docker compose --profile logging up -d
 ```
 
-RFC 3164 timestamps carry no timezone, so set `SYSLOG_TZ_OFFSET` to the devices' offset from UTC or their logs will land at the wrong time. Restrict port 514 to your device subnets with the host firewall.
+RFC 3164 timestamps carry no timezone, so set `TZ` to the devices' time zone (or `SYSLOG_TZ_OFFSET` to a fixed number of hours) or their logs will land at the wrong time. Restrict port 514 to your device subnets with the host firewall.
 
 ### 6. Verify
 

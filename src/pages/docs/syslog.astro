@@ -11,6 +11,7 @@ const headings = [
   { text: "Overview", slug: "overview", depth: 2 },
   { text: "Fluent Bit Configuration", slug: "fluent-bit-config", depth: 2 },
   { text: "Docker Compose Setup", slug: "docker-compose", depth: 2 },
+  { text: "Octet Counting", slug: "octet-counting", depth: 2 },
   { text: "Proxmox VE Setup", slug: "proxmox", depth: 2 },
   { text: "VMware ESXi Setup", slug: "esxi", depth: 2 },
   { text: "Other Devices", slug: "other-devices", depth: 2 },
@@ -121,9 +122,8 @@ const headings = [
           in your LogTide directory alongside <code class="bg-muted px-1 rounded">docker-compose.yml</code>.
       </p>
       <p class="text-muted-foreground">
-          Over TCP, one line is one message. Octet counting (RFC 6587) is not read, and messages sent that way are lost.
-          Keep the default framing of rsyslog. In syslog-ng, use the
-          <code class="bg-muted px-1 rounded">network()</code> driver, not <code class="bg-muted px-1 rounded">syslog()</code>.
+          Over TCP on port 514, one line is one message. Senders that use octet counting (RFC 6587) have
+          <a href="#octet-counting" class="text-primary-readable underline">a port of their own</a>.
       </p>
 
       <div>
@@ -146,6 +146,9 @@ const headings = [
     Log_Level    info
     # Parsers configuration file
     Parsers_File /fluent-bit/etc/parsers.conf
+    # While LogTide does not answer: at most 30 seconds between two attempts.
+    # With the Retry_Limit of the outputs that is about eight minutes in memory.
+    scheduler.cap 30
 
 # =============================================================================
 # INPUT - Docker Container Logs
@@ -178,7 +181,7 @@ const headings = [
 # =============================================================================
 # INPUT - Syslog (TCP) - Port 514
 # =============================================================================
-# TCP is more reliable for important logs
+# TCP is more reliable for important logs. One line is one message.
 [INPUT]
     Name        syslog
     Parser      syslog-line
@@ -188,6 +191,25 @@ const headings = [
     Tag         syslog.tcp
     # A longer line closes the connection (the default is 32 kB)
     Buffer_Max_Size   256KB
+    # Says so in the log when that happens
+    Log_Level         debug
+
+# =============================================================================
+# INPUT - Syslog (TCP, octet counting) - Port 601
+# =============================================================================
+# Each message is preceded by its length (RFC 6587), so it can hold line breaks.
+# Only for senders set to octet counting: anything else is refused here.
+# docker-compose.yml does not publish this port by default.
+[INPUT]
+    Name        syslog
+    Parser      syslog-line
+    Listen      0.0.0.0
+    Port        601
+    Mode        tcp
+    Format      octet_counting
+    Tag         syslog.framed
+    Buffer_Max_Size   256KB
+    Log_Level         debug
 
 # =============================================================================
 # FILTER - Parse and Enrich
@@ -230,6 +252,13 @@ const headings = [
 # =============================================================================
 # FILTER - Syslog Processing
 # =============================================================================
+# Octet counting sent to port 514: drop the count where the message is one line
+[FILTER]
+    Name                lua
+    Match               syslog.*
+    script              /fluent-bit/etc/map_syslog_level.lua
+    call                split_octet_frames
+
 # The format is chosen line by line: the first parser that matches wins
 [FILTER]
     Name                parser
@@ -242,7 +271,7 @@ const headings = [
     Preserve_Key        On
 
 # Map syslog severity to log level, read the time, keep what matched no format
-# Uses SYSLOG_TZ_OFFSET env var for RFC3164 timezone correction
+# A time without a zone is read with SYSLOG_TZ_OFFSET if set, else in the zone TZ
 [FILTER]
     Name                lua
     Match               syslog.*
@@ -266,7 +295,7 @@ const headings = [
     Json_date_key       time
     Json_date_format    iso8601
     # Retry settings
-    Retry_Limit         3
+    Retry_Limit         30
     # TLS (disable for internal Docker network)
     tls                 Off
 
@@ -282,7 +311,7 @@ const headings = [
     Header              Content-Type application/json
     Json_date_key       time
     Json_date_format    iso8601
-    Retry_Limit         3
+    Retry_Limit         30
     tls                 Off`}
           />
       </div>
@@ -343,14 +372,14 @@ const headings = [
     Format      regex
     Regex       /\\A<(?<pri>[0-9]{1,3})>(?<time>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(?:Z|[+-][0-9]{2}:?[0-9]{2})?) +(?:(?![A-Za-z0-9_.\\/()\\-]+(?:\\[[^\\]\\s]*\\]:?|:)(?: |\\z))(?<host>\\[[0-9A-Fa-f.]*:[^ \\]]*\\]|[^ %\\[][^ ]*)(?: +|\\z))?(?:(?<ident>[^ :\\[\\]%][^ :\\[\\]]*)(?:\\[(?<pid>[^\\]\\s]*)\\])?:? *)?(?<message>[\\s\\S]*)\\z/
 
-# RFC 3164, the traditional format (no time zone: see SYSLOG_TZ_OFFSET).
+# RFC 3164, the traditional format (no time zone: see TZ and SYSLOG_TZ_OFFSET).
 # Also: no host (pfSense, OpenWrt), no colon after the program, and Cisco with
 # sequence number, "*" or ".", year and milliseconds. The colon belongs to the
 # program only when it comes right after it or after its [pid].
 [PARSER]
     Name        syslog-rfc3164
     Format      regex
-    Regex       /\\A<(?<pri>[0-9]{1,3})>(?:[0-9]+: +(?:(?<origin>[^ ]+): +)?)?[*.]?(?<time>(?i:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[A-Za-z]* +[0-9]{1,2}(?: [0-9]{4})? [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?)(?:(?: [A-Z]{2,5})?:)?(?: +|\\z)(?:(?![A-Za-z0-9_.\\/()\\-]+(?:\\[[^\\]\\s]*\\]:?|:)(?: |\\z))(?<host>\\[[0-9A-Fa-f.]*:[^ \\]]*\\]|[^ %\\[][^ ]*)(?:(?: :)? +|\\z))?(?:(?<ident>[^ :\\[\\]%][^ :\\[\\]]*)(?:\\[(?<pid>[^\\]\\s]*)\\])?:? *)?(?<message>[\\s\\S]*)\\z/`}
+    Regex       /\\A<(?<pri>[0-9]{1,3})>(?:[0-9]+: +(?:(?<origin>[^ ]+): +)?)?[*.]?(?<time>(?i:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[A-Za-z]* +[0-9]{1,2}(?: [0-9]{4})? [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?)(?:(?: (?<zone>[A-Z]{2,5}))?:)?(?: +|\\z)(?:(?![A-Za-z0-9_.\\/()\\-]+(?:\\[[^\\]\\s]*\\]:?|:)(?: |\\z))(?<host>\\[[0-9A-Fa-f.]*:[^ \\]]*\\]|[^ %\\[][^ ]*)(?:(?: :)? +|\\z))?(?:(?<ident>[^ :\\[\\]%][^ :\\[\\]]*)(?:\\[(?<pid>[^\\]\\s]*)\\])?:? *)?(?<message>[\\s\\S]*)\\z/`}
           />
       </div>
 
@@ -374,11 +403,28 @@ const headings = [
 -- Syslog severity (pri % 8): 0 emergency, 1 alert, 2 critical, 3 error,
 -- 4 warning, 5 notice, 6 info, 7 debug. LogTide maps them to its 5 levels.
 --
--- TIME ZONE: an RFC 3164 time ("Jan 15 12:00:00") has none. Set
--- SYSLOG_TZ_OFFSET to the offset of the sender in hours (1 CET, 2 CEST, -5 EST).
--- Times that carry their zone (RFC 5424, RFC 3339) are never shifted.
+-- TIME ZONE: an RFC 3164 time ("Jan 15 12:00:00") has none. It is read in the
+-- zone of TZ (Europe/Rome), summer time included, or in UTC without TZ.
+-- SYSLOG_TZ_OFFSET, a fixed number of hours (1, -5, 5.5, 0 too), wins over TZ.
+-- Times that carry their zone (RFC 5424, RFC 3339, "UTC:" of Cisco) are never shifted.
 
-local tz_offset_seconds = (tonumber(os.getenv("SYSLOG_TZ_OFFSET")) or 0) * 3600
+local offset_setting = os.getenv("SYSLOG_TZ_OFFSET") or ""
+local fixed_offset = tonumber(offset_setting)
+local tz = os.getenv("TZ") or ""
+
+if not fixed_offset then
+    if offset_setting ~= "" then
+        io.stderr:write("syslog: SYSLOG_TZ_OFFSET is not a number of hours, it is ignored\\n")
+    end
+    -- The C library reads an unknown name as UTC and says nothing. A name with
+    -- digits may be a rule such as CET-1CEST.
+    local zone_file = io.open("/usr/share/zoneinfo/" .. tz:gsub("^:", ""), "r")
+    if zone_file then
+        zone_file:close()
+    elseif not tz:match("%d") then
+        io.stderr:write("syslog: unknown time zone in TZ, times without a zone are read as UTC\\n")
+    end
+end
 
 local levels = { [0] = "emergency", "alert", "critical", "error", "warning", "notice", "info", "debug" }
 
@@ -393,13 +439,40 @@ local function epoch(year, month, day, hour, min, sec)
     return days * 86400 + hour * 3600 + min * 60 + sec
 end
 
+-- Seconds the zone of TZ is ahead of UTC at that moment
+local function zone_offset(at)
+    at = math.floor(at)
+    local d = os.date("*t", at)
+    return epoch(d.year, d.month, d.day, d.hour, d.min, d.sec) - at
+end
+
+-- UTC seconds of a wall clock time, given as if it were UTC
+local function to_utc(wall, now)
+    if fixed_offset then return wall - fixed_offset * 3600 end
+    local before, after = zone_offset(wall - 86400), zone_offset(wall + 86400)
+    if before == after then return wall - before end
+
+    -- The clocks change within a day of it
+    local old, new = wall - before, wall - after
+    local is_old, is_new = zone_offset(old) == before, zone_offset(new) == after
+    if is_old and is_new then
+        -- The hour that happens twice: the second one, unless it is still to come
+        if new > now + 300 then return old end
+        return new
+    end
+    if is_new then return new end
+    -- Also the hour that is skipped, from a clock that was not moved
+    return old
+end
+
 local function fraction(digits)
     return tonumber("0" .. digits) or 0
 end
 
 -- The time of the message in UTC seconds, nil if there is none to read
-local function read_time(text)
+local function read_time(text, abbreviation)
     if type(text) ~= "string" then return nil end
+    local now = os.time()
 
     local y, mo, d, h, mi, s, frac, zone =
         text:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)[Tt ](%d%d):(%d%d):(%d%d)(%.?%d*)(.*)$")
@@ -408,7 +481,7 @@ local function read_time(text)
             + fraction(frac)
         if zone == "Z" or zone == "z" then return at end
         local sign, zh, zm = zone:match("^([+-])(%d%d):?(%d%d)$")
-        if not sign then return at - tz_offset_seconds end
+        if not sign then return to_utc(at, now) end
         local offset = zh * 3600 + zm * 60
         if sign == "-" then offset = -offset end
         return at - offset
@@ -424,15 +497,19 @@ local function read_time(text)
     if not h then return nil end
 
     local function at(in_year)
-        return epoch(in_year, months[name], tonumber(day), tonumber(h), tonumber(mi), tonumber(s))
-            + fraction(frac) - tz_offset_seconds
+        local wall = epoch(in_year, months[name], tonumber(day), tonumber(h), tonumber(mi), tonumber(s))
+            + fraction(frac)
+        if abbreviation == "UTC" or abbreviation == "GMT" then return wall end
+        return to_utc(wall, now)
     end
     if year then return at(tonumber(year)) end
 
-    -- No year: this one, or the last one for December read in January
-    local this_year = os.date("!*t").year
-    local result = at(this_year)
-    if result > os.time() + 2 * 86400 then result = at(this_year - 1) end
+    -- No year: the latest one that is not in the future. For January that can be
+    -- the next year of UTC, for December the last one.
+    local latest = os.date("!*t", now).year
+    if months[name] == 1 then latest = latest + 1 end
+    local result = at(latest)
+    if result > now + 2 * 86400 then result = at(latest - 1) end
     return result
 end
 
@@ -440,6 +517,46 @@ end
 local function value(v)
     if v == nil or v == "" or v == "-" then return nil end
     return v
+end
+
+-- The messages of a line sent with octet counting (RFC 6587: "52 <14>1 ..."),
+-- nil if it is not one. The last one can be longer than the line: a message
+-- with a line break, cut there.
+local function octet_frames(line)
+    local frames, from = {}, 1
+    repeat
+        local count, start = line:match("^([1-9]%d*) ()<%d%d?%d?>", from)
+        if not count then return nil end
+        from = start + tonumber(count)
+        frames[#frames + 1] = line:sub(start, from - 1)
+    until from > #line
+    return frames
+end
+
+-- Runs before the parsers. Port 514 takes one message per line, but a sender set
+-- to octet counting may still end its messages with a line break.
+local repeated
+function split_octet_frames(tag, timestamp, record)
+    local line = record["line"]
+    if type(line) ~= "string" then return 0, timestamp, record end
+
+    -- Fluent Bit 4.2 reads a message again, one character shorter each time,
+    -- when an empty line follows it (fluent-bit issue 12476). Up to 4 shorter: a
+    -- copy that begins in the middle of a UTF-8 character is not readable.
+    if tag == "syslog.tcp" then
+        local cut = repeated and #repeated - #line or 0
+        if cut >= 1 and cut <= 4 and line == repeated:sub(cut + 1) then
+            repeated = line
+            return -1, timestamp, record
+        end
+        if line:match("^[%d ]*<%d") then repeated = line end
+    end
+
+    local frames = octet_frames(line)
+    if not frames then return 0, timestamp, record end
+    local records = {}
+    for i, frame in ipairs(frames) do records[i] = { line = frame } end
+    return 2, timestamp, records
 end
 
 function map_syslog_level(tag, timestamp, record)
@@ -482,13 +599,13 @@ function map_syslog_level(tag, timestamp, record)
     metadata["msgid"] = value(record["msgid"])
     metadata["structured_data"] = structured_data
 
-    local at = read_time(record["time"])
+    local at = read_time(record["time"], record["zone"])
     if at then
         -- half a microsecond up: the output cuts, it does not round
         timestamp = at + 0.0000005
     end
 
-    for _, key in ipairs({ "line", "pri", "version", "time", "host", "origin", "ident",
+    for _, key in ipairs({ "line", "pri", "version", "time", "zone", "host", "origin", "ident",
                            "pid", "msgid", "extradata" }) do
         record[key] = nil
     end
@@ -635,6 +752,7 @@ COMPOSE_PROFILES=logging`} />
   ports:
     - "514:514/udp"  # Syslog UDP
     - "514:514/tcp"  # Syslog TCP
+    # - "601:601/tcp"  # Syslog TCP with octet counting (RFC 6587)
   volumes:
     # Configuration files
     - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
@@ -649,7 +767,8 @@ COMPOSE_PROFILES=logging`} />
   environment:
     LOGTIDE_API_KEY: \${FLUENT_BIT_API_KEY}
     LOGTIDE_API_HOST: backend
-    SYSLOG_TZ_OFFSET: \${SYSLOG_TZ_OFFSET:-0}  # Timezone offset for RFC3164
+    TZ: \${TZ:-}  # RFC 3164 times are read in this zone
+    SYSLOG_TZ_OFFSET: \${SYSLOG_TZ_OFFSET:-}  # A fixed number of hours, wins over TZ
   depends_on:
     - backend
   restart: unless-stopped`}
@@ -671,6 +790,36 @@ COMPOSE_PROFILES=logging`} />
               </div>
           </div>
       </div>
+  </div>
+
+  <h2
+      id="octet-counting"
+      class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
+  >
+      Octet Counting
+  </h2>
+
+  <div class="mb-8 space-y-4">
+      <p class="text-muted-foreground">
+          Some senders write the length in front of each message (<code class="bg-muted px-1 rounded">52 &lt;14&gt;1 ...</code>, RFC 6587) and need no
+          line break after it. Fluent Bit takes this on port 601, and a message can then hold line breaks.
+          The port is not published by default. Remove the <code class="bg-muted px-1 rounded">#</code> in front of it in
+          <code class="bg-muted px-1 rounded">docker-compose.yml</code> and recreate the container:
+      </p>
+      <Code lang="yaml" theme="one-dark-pro" code={`- "\${SYSLOG_FRAMED_PORT:-601}:601/tcp"`} />
+      <ul class="text-sm text-muted-foreground list-disc ml-4 space-y-1">
+          <li>
+              Send only octet counting to port 601. Plain lines are lost there, and the log of Fluent Bit says
+              <code class="bg-muted px-1 rounded">invalid octet-counting length</code>. After a wrong count, the rest of that connection is lost.
+          </li>
+          <li>
+              On port 514, a counted message that ends with a line break still arrives whole: this is what syslog-ng sends,
+              and rsyslog with the template <code class="bg-muted px-1 rounded">RSYSLOG_SyslogProtocol23Format</code>. Without a line
+              break nothing arrives. At 256 kB Fluent Bit closes the connection and logs
+              <code class="bg-muted px-1 rounded">incoming data exceed limit</code>. Set the sender to newline framing, or use port 601.
+          </li>
+          <li>On both ports a message can be up to about 250 kB. A longer one closes the connection and is lost.</li>
+      </ul>
   </div>
 
   <h2
@@ -698,11 +847,36 @@ COMPOSE_PROFILES=logging`} />
           <Code
               lang="bash"
               theme="one-dark-pro"
-              code={`# Replace with your LogTide server IP
-*.* @@10.0.0.100:514`}
+              code={`# Replace 10.0.0.100 with your LogTide server IP
+# Debian, Ubuntu and Proxmox set the work directory in /etc/rsyslog.conf.
+# If yours does not, remove the "#":
+# global(workDirectory="/var/spool/rsyslog")
+
+*.* action(type="omfwd" target="10.0.0.100" port="514" protocol="tcp"
+           template="RSYSLOG_SyslogProtocol23Format"
+           queue.type="LinkedList"
+           queue.filename="logtide-forward"
+           queue.maxDiskSpace="1g"
+           queue.saveOnShutdown="on"
+           action.resumeRetryCount="-1")`}
           />
-          <p class="text-sm text-muted-foreground mt-2">
-              Use <code class="bg-muted px-1 rounded">@@</code> for TCP (recommended) or <code class="bg-muted px-1 rounded">@</code> for UDP.
+          <ul class="text-sm text-muted-foreground list-disc ml-4 mt-3 space-y-1">
+              <li><code class="bg-muted px-1 rounded">protocol="tcp"</code>: a connection, so rsyslog knows when LogTide is away.</li>
+              <li><code class="bg-muted px-1 rounded">template</code>: RFC 5424, with the time zone and the structured data.</li>
+              <li><code class="bg-muted px-1 rounded">queue.type="LinkedList"</code>: a queue in memory for this destination, so the rest of rsyslog does not wait for it.</li>
+              <li><code class="bg-muted px-1 rounded">queue.filename</code>: lets the queue go on to disk when it fills. Each action needs a name of its own.</li>
+              <li><code class="bg-muted px-1 rounded">queue.maxDiskSpace</code>: the most it takes on disk. When it is full, new messages are dropped.</li>
+              <li><code class="bg-muted px-1 rounded">queue.saveOnShutdown="on"</code>: writes what is in memory to disk when rsyslog stops.</li>
+              <li><code class="bg-muted px-1 rounded">action.resumeRetryCount="-1"</code>: tries for ever. By default rsyslog drops messages while the server is away.</li>
+              <li><code class="bg-muted px-1 rounded">workDirectory</code>: the folder of the queue files. It must exist and rsyslog must be able to write there.</li>
+          </ul>
+          <p class="text-sm text-muted-foreground mt-3">
+              <strong>What can still be lost.</strong> Plain TCP has no receipt: what is on its way when the connection breaks
+              can be lost, and a message can arrive twice. In our test Fluent Bit was stopped for a minute at 50 messages a second,
+              about 4,000 messages in all: with these settings none or one was lost, and with the short form
+              <code class="bg-muted px-1 rounded">*.* @@host:514</code> more than 3,000 were. If rsyslog is killed or the machine loses power, the
+              messages in memory are lost. If LogTide is away while Fluent Bit runs, Fluent Bit keeps messages in memory for about
+              eight minutes.
           </p>
       </div>
 
@@ -814,13 +988,82 @@ esxcli system syslog reload`}
           <Code
               lang="bash"
               theme="one-dark-pro"
-              code={`# Forward all logs to LogTide (TCP)
-*.* @@YOUR_LOGTIDE_IP:514
+              code={`# Debian, Ubuntu and Proxmox set the work directory in /etc/rsyslog.conf.
+# If yours does not, remove the "#":
+# global(workDirectory="/var/spool/rsyslog")
 
-# Or forward only specific facilities/severities:
-# auth,authpriv.* @@YOUR_LOGTIDE_IP:514    # Auth logs only
-# *.err @@YOUR_LOGTIDE_IP:514              # Errors and above only`}
+*.* action(type="omfwd" target="YOUR_LOGTIDE_IP" port="514" protocol="tcp"
+           template="RSYSLOG_SyslogProtocol23Format"
+           queue.type="LinkedList"
+           queue.filename="logtide-forward"
+           queue.maxDiskSpace="1g"
+           queue.saveOnShutdown="on"
+           action.resumeRetryCount="-1")`}
           />
+          <p class="text-sm text-muted-foreground my-3">
+              Each setting is explained <a href="#proxmox" class="text-primary-readable underline">above</a>. To send only some
+              facilities or severities, use these in its place. An error of a sign-in matches both and is sent twice:
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`# Only sign-ins
+auth,authpriv.* action(type="omfwd" target="YOUR_LOGTIDE_IP" port="514" protocol="tcp"
+                       template="RSYSLOG_SyslogProtocol23Format"
+                       queue.type="LinkedList" queue.filename="logtide-auth"
+                       queue.maxDiskSpace="1g" queue.saveOnShutdown="on"
+                       action.resumeRetryCount="-1")
+
+# Only errors and above, from every program
+*.err action(type="omfwd" target="YOUR_LOGTIDE_IP" port="514" protocol="tcp"
+             template="RSYSLOG_SyslogProtocol23Format"
+             queue.type="LinkedList" queue.filename="logtide-errors"
+             queue.maxDiskSpace="1g" queue.saveOnShutdown="on"
+             action.resumeRetryCount="-1")`}
+          />
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Linux Servers (syslog-ng)</h3>
+          <p class="text-sm text-muted-foreground mb-3">
+              Create <code class="bg-muted px-1 rounded">/etc/syslog-ng/conf.d/logtide.conf</code>:
+          </p>
+          <Code
+              lang="bash"
+              theme="one-dark-pro"
+              code={`destination d_logtide {
+    network("YOUR_LOGTIDE_IP" port(514) transport("tcp")
+        flags(syslog-protocol)
+        disk-buffer(reliable(yes) disk-buf-size(1073741824))
+    );
+};
+
+# s_src is the source of Debian and Ubuntu, s_sys the one of Red Hat
+log { source(s_src); destination(d_logtide); };
+
+# In the options block of syslog-ng.conf: options { time-reopen(10); };`}
+          />
+          <p class="text-sm text-muted-foreground mt-3">
+              <code class="bg-muted px-1 rounded">flags(syslog-protocol)</code> sends RFC 5424. <code class="bg-muted px-1 rounded">disk-buffer</code> keeps up to 1 GB on disk
+              while LogTide is away, and <code class="bg-muted px-1 rounded">reliable(yes)</code> keeps it if syslog-ng stops. Without it, syslog-ng holds
+              10,000 messages in memory and loses them when it restarts. <code class="bg-muted px-1 rounded">time-reopen(10)</code> tries again every 10
+              seconds instead of 60. As with rsyslog, what is on its way when the connection breaks can be lost.
+          </p>
+          <p class="text-sm text-muted-foreground mt-3">
+              If your messages hold line breaks, publish <a href="#octet-counting" class="text-primary-readable underline">port 601</a>
+              and use <code class="bg-muted px-1 rounded">syslog("YOUR_LOGTIDE_IP" port(601) transport("tcp") ...)</code> in place of
+              <code class="bg-muted px-1 rounded">network()</code>, without the flag. On port 514 each line becomes a log of its own, and an empty line
+              inside a message can make Fluent Bit 4.2 repeat the lines before it many times.
+          </p>
+      </div>
+
+      <div>
+          <h3 class="text-lg font-semibold mb-3 scroll-mt-24">Devices that cannot queue</h3>
+          <p class="text-sm text-muted-foreground">
+              Most switches, firewalls and access points send each message once and keep nothing: what they send while Fluent Bit is
+              stopped is lost, and with UDP nobody notices. If that matters, let them send to a Linux server near them that runs
+              rsyslog or syslog-ng, and forward from there with the queue shown above.
+          </p>
       </div>
 
       <div>
@@ -1104,7 +1347,11 @@ sudo make install`}
               theme="one-dark-pro"
               code={`# /etc/rsyslog.d/50-logtide.conf
 # Forward all logs to local Fluent Bit syslog input
-*.* @@127.0.0.1:5514`}
+*.* action(type="omfwd" target="127.0.0.1" port="5514" protocol="tcp"
+           template="RSYSLOG_SyslogProtocol23Format"
+           queue.type="LinkedList" queue.filename="logtide-local"
+           queue.maxDiskSpace="1g" queue.saveOnShutdown="on"
+           action.resumeRetryCount="-1")`}
           />
           <p class="text-xs text-muted-foreground mt-2">
               This keeps your rsyslog configuration simple and delegates HTTP
@@ -1182,23 +1429,24 @@ echo "<14>Test syslog message from terminal" | nc -w1 YOUR_LOGTIDE_IP 514`}
               RFC 3164 timestamps are wrong (off by hours)?
           </h3>
           <p class="text-sm text-muted-foreground mb-2">
-              RFC 3164 syslog format does NOT include timezone information in timestamps.
-              If your logs show incorrect times, set the <code class="bg-muted px-1 rounded">SYSLOG_TZ_OFFSET</code>
-              environment variable on your Fluent Bit container. It applies only to times without a zone.
-          </p>
-          <p class="text-sm text-muted-foreground mb-2">
-              <strong>Quick fix:</strong> Add this to your <code class="bg-muted px-1 rounded">docker-compose.yml</code>:
+              RFC 3164 times carry no time zone. LogTide reads them in the zone of <code class="bg-muted px-1 rounded">TZ</code>, summer time included,
+              or in UTC when it is not set. Add the zone of your devices to <code class="bg-muted px-1 rounded">.env</code> and run
+              <code class="bg-muted px-1 rounded">docker compose --profile logging up -d</code> again. <code class="bg-muted px-1 rounded">TZ</code> is also the zone of the other
+              LogTide containers.
           </p>
           <Code
-              lang="yaml"
+              lang="bash"
               theme="one-dark-pro"
-              code={`services:
-fluent-bit:
-  environment:
-    - SYSLOG_TZ_OFFSET=1    # CET (Central European Time)
-    # - SYSLOG_TZ_OFFSET=2  # CEST (Summer time)
-    # - SYSLOG_TZ_OFFSET=-5 # EST (Eastern Standard Time)`}
+              code={`TZ=Europe/Rome
+
+# Only if the devices use another zone: a fixed number of hours, which wins over TZ.
+# It does not follow summer time. 0 means that they send UTC.
+# SYSLOG_TZ_OFFSET=-5`}
           />
+          <p class="text-sm text-muted-foreground mt-2">
+              When the clocks go back, one hour happens twice. A line of that hour is read as the second one, unless that is still
+              to come, so a line that arrives late can be an hour off.
+          </p>
           <p class="text-sm text-muted-foreground mt-2">
               <strong>Note:</strong> RFC 5424 includes timezone in the timestamp
               (e.g., <code class="bg-muted px-1 rounded">2025-12-23T16:51:02+01:00</code>) and is never shifted.
