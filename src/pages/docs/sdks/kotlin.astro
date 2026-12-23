@@ -12,6 +12,7 @@ const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Quick Start", slug: "quick-start", depth: 2 },
   { text: "Features", slug: "features", depth: 2 },
+  { text: "AI Calls", slug: "ai-calls", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Logging Methods", slug: "logging", depth: 2 },
   { text: "Middleware Integration", slug: "middleware", depth: 2 },
@@ -67,10 +68,16 @@ const headings = [
       Installation
   </h2>
 
+  <p class="mb-6 rounded-lg border border-border bg-muted/50 p-4 text-sm">
+      <strong>Update to 0.11.0.</strong> Versions 0.9.3 to 0.10.0 could not deliver most logs: the
+      server refused them. Versions 0.5.0 to 0.9.1 lost logs without metadata. Logs lost this way
+      cannot be recovered.
+  </p>
+
   <p class="text-sm text-muted-foreground mb-6">
       The SDK is split into separate modules, all published under the group
       <code class="bg-muted px-1 rounded">io.github.logtide-dev</code> at version
-      <code class="bg-muted px-1 rounded">0.10.0</code>. Add <code class="bg-muted px-1 rounded">logtide-core</code> plus
+      <code class="bg-muted px-1 rounded">0.11.0</code>. Add <code class="bg-muted px-1 rounded">logtide-core</code> plus
       the module for your framework. It targets JVM 17 or higher.
   </p>
 
@@ -85,7 +92,7 @@ const headings = [
                       lang="kotlin"
                       theme="one-dark-pro"
                       code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.10.0")
+  implementation("io.github.logtide-dev:logtide-core:0.11.0")
 }`}
                   />
               </div>
@@ -95,7 +102,7 @@ const headings = [
                       lang="groovy"
                       theme="one-dark-pro"
                       code={`dependencies {
-  implementation 'io.github.logtide-dev:logtide-core:0.10.0'
+  implementation 'io.github.logtide-dev:logtide-core:0.11.0'
 }`}
                   />
               </div>
@@ -107,7 +114,7 @@ const headings = [
                       code={`<dependency>
   <groupId>io.github.logtide-dev</groupId>
   <artifactId>logtide-core</artifactId>
-  <version>0.10.0</version>
+  <version>0.11.0</version>
 </dependency>`}
                   />
               </div>
@@ -121,8 +128,8 @@ const headings = [
               lang="kotlin"
               theme="one-dark-pro"
               code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.10.0")
-  implementation("io.github.logtide-dev:logtide-ktor:0.10.0")
+  implementation("io.github.logtide-dev:logtide-core:0.11.0")
+  implementation("io.github.logtide-dev:logtide-ktor:0.11.0")
 }`}
           />
       </div>
@@ -134,8 +141,8 @@ const headings = [
               lang="kotlin"
               theme="one-dark-pro"
               code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.10.0")
-  implementation("io.github.logtide-dev:logtide-spring:0.10.0")
+  implementation("io.github.logtide-dev:logtide-core:0.11.0")
+  implementation("io.github.logtide-dev:logtide-spring:0.11.0")
 }`}
           />
       </div>
@@ -147,8 +154,8 @@ const headings = [
               lang="kotlin"
               theme="one-dark-pro"
               code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.10.0")
-  implementation("io.github.logtide-dev:logtide-jakarta:0.10.0")
+  implementation("io.github.logtide-dev:logtide-core:0.11.0")
+  implementation("io.github.logtide-dev:logtide-jakarta:0.11.0")
 }`}
           />
       </div>
@@ -160,8 +167,8 @@ const headings = [
               lang="kotlin"
               theme="one-dark-pro"
               code={`dependencies {
-  implementation("io.github.logtide-dev:logtide-core:0.10.0")
-  implementation("io.github.logtide-dev:logtide-otel:0.10.0")
+  implementation("io.github.logtide-dev:logtide-core:0.11.0")
+  implementation("io.github.logtide-dev:logtide-otel:0.11.0")
 }`}
           />
       </div>
@@ -244,12 +251,23 @@ runBlocking {
       </Card>
   </div>
 
+  <h2 id="ai-calls" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">AI Calls</h2>
+
+  <p class="text-muted-foreground mb-8">
+      Record your OpenAI or Anthropic calls as spans, shown as AI conversations with tokens and cost, with
+      <code class="bg-muted px-1 rounded">logtide-ai</code>. See <a href="/docs/ai-calls/#jvm" class="text-primary-readable hover:underline">Recording AI Calls</a>.
+  </p>
+
   <h2
       id="configuration"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
       Configuration
   </h2>
+
+  <p class="text-sm text-muted-foreground mb-6">
+      Since 0.11.0 logs and spans are kept while the server is away and sent in order when it returns. The defaults are now 30 retries, a 10 s circuit breaker reset and a buffer of 20000 entries. A full buffer drops the oldest entry instead of throwing <code class="bg-muted px-1 rounded">BufferFullException</code>.
+  </p>
 
   <div class="mb-8">
       <Code
@@ -263,13 +281,13 @@ runBlocking {
   // Optional - Performance
   batchSize = 100,              // Max logs per batch (default: 100)
   flushInterval = 5.seconds,    // Flush interval (default: 5s)
-  maxBufferSize = 10000,        // Max logs in buffer (default: 10000)
+  maxBufferSize = 20000,        // Max logs in buffer (default: 20000)
   
   // Optional - Reliability
-  maxRetries = 3,               // Max retry attempts (default: 3)
+  maxRetries = 30,              // Max retry attempts (default: 30)
   retryDelay = 1.seconds,       // Initial retry delay (default: 1s)
   circuitBreakerThreshold = 5,  // Failures before circuit opens (default: 5)
-  circuitBreakerReset = 30.seconds, // Circuit reset timeout (default: 30s)
+  circuitBreakerReset = 10.seconds, // Circuit reset timeout (default: 10s)
   
   // Optional - Metadata
   globalMetadata = mapOf(       // Added to all logs

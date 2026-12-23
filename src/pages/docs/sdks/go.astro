@@ -11,6 +11,7 @@ import { Icon } from 'astro-icon/components';
 const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Quick Start", slug: "quick-start", depth: 2 },
+  { text: "AI Calls", slug: "ai-calls", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Logging Methods", slug: "logging", depth: 2 },
   { text: "Hub & Scope", slug: "hub-scope", depth: 2 },
@@ -130,12 +131,23 @@ client.Info(context.Background(), "Hello LogTide!", nil)`}
       />
   </div>
 
+  <h2 id="ai-calls" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">AI Calls</h2>
+
+  <p class="text-muted-foreground mb-8">
+      Record your <code class="bg-muted px-1 rounded">openai-go</code> or <code class="bg-muted px-1 rounded">anthropic-sdk-go</code> calls as spans, shown as AI conversations with tokens and cost, with
+      <code class="bg-muted px-1 rounded">integrations/logtideai</code>. See <a href="/docs/ai-calls/#go" class="text-primary-readable hover:underline">Recording AI Calls</a>.
+  </p>
+
   <h2
       id="configuration"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
       Configuration
   </h2>
+
+  <p class="text-sm text-muted-foreground mb-6">
+      Since 1.2.0 logs and spans are kept while the server is away and sent in order when it returns. The defaults are now 30 retries with pauses up to 10 s, a 10 s circuit breaker and a 30 s request timeout.
+  </p>
 
   <div class="mb-8">
       <Code
@@ -156,11 +168,11 @@ opts.FlushInterval = 5 * time.Second   // (default: 5s)
 opts.FlushTimeout  = 10 * time.Second  // (default: 10s)
 
 // Reliability
-opts.MaxRetries             = 3
+opts.MaxRetries             = 30
 opts.RetryMinBackoff        = 1 * time.Second
-opts.RetryMaxBackoff        = 60 * time.Second
+opts.RetryMaxBackoff        = 10 * time.Second
 opts.CircuitBreakerThreshold = 5               // failures before open (default: 5)
-opts.CircuitBreakerTimeout  = 30 * time.Second
+opts.CircuitBreakerTimeout  = 10 * time.Second
 
 // Stack traces
 opts.AttachStacktrace = logtide.Bool(true) // default: true`}

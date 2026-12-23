@@ -11,6 +11,7 @@ import { Icon } from 'astro-icon/components';
 const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Quick Start", slug: "quick-start", depth: 2 },
+  { text: "AI Calls", slug: "ai-calls", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Hub API", slug: "hub-api", depth: 2 },
   { text: "Scopes & Context", slug: "scopes", depth: 2 },
@@ -67,7 +68,7 @@ const headings = [
   </h2>
 
   <div class="mb-8">
-      <p class="mb-3 text-muted-foreground">Requires PHP 8.1 or higher. Current version: 0.9.1.</p>
+      <p class="mb-3 text-muted-foreground">Requires PHP 8.1 or higher. Current version: 0.10.0.</p>
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide`} />
   </div>
 
@@ -134,12 +135,23 @@ try {
       connection string. You can find it in your LogTide project settings.
   </p>
 
+  <h2 id="ai-calls" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">AI Calls</h2>
+
+  <p class="text-muted-foreground mb-8">
+      Record your OpenAI or Anthropic calls as spans, shown as AI conversations with tokens and cost, with
+      <code class="bg-muted px-1 rounded">wrapOpenAI()</code> and <code class="bg-muted px-1 rounded">wrapAnthropic()</code>. See <a href="/docs/ai-calls/#php" class="text-primary-readable hover:underline">Recording AI Calls</a>.
+  </p>
+
   <h2
       id="configuration"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
       Configuration
   </h2>
+
+  <p class="text-sm text-muted-foreground mb-6">
+      Since 0.10.0 a log call never sleeps between retries and a request to LogTide carries at most 1000 entries. The defaults are now 30 retries, a 10 s circuit breaker reset, a buffer of 20000 entries, and HTTP timeouts of 5 s (2 s to connect).
+  </p>
 
   <div class="mb-8">
       <Code
@@ -161,13 +173,13 @@ init([
     // Batching
     'batch_size' => 100,              // Max logs per batch (default: 100)
     'flush_interval' => 5000,         // Flush when the last attempt is older than this, in ms (default: 5000, 0 = off)
-    'max_buffer_size' => 10000,       // Max logs in buffer (default: 10000)
+    'max_buffer_size' => 20000,       // Max logs in buffer (default: 20000)
 
     // Reliability
-    'max_retries' => 3,               // Retry attempts (default: 3)
+    'max_retries' => 30,              // Retry attempts (default: 30)
     'retry_delay_ms' => 1000,         // Initial retry delay in ms (default: 1000)
     'circuit_breaker_threshold' => 5, // Failures before open (default: 5)
-    'circuit_breaker_reset_ms' => 30000, // Reset timeout in ms (default: 30000)
+    'circuit_breaker_reset_ms' => 10000, // Reset timeout in ms (default: 10000)
 
     // Tracing
     'traces_sample_rate' => 1.0,      // 0.0 to 1.0, applied once per trace (default: 1.0)
@@ -204,11 +216,11 @@ init([
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">release</code></td><td class="p-3 border-b border-border">string</td><td class="p-3 border-b border-border">-</td><td class="p-3 border-b border-border">App version for release tracking</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">batch_size</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">100</code></td><td class="p-3 border-b border-border">Max events per batch</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">flush_interval</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">5000</code></td><td class="p-3 border-b border-border">Flush buffered logs and spans once the last attempt is older than this, checked when something is added (0 turns it off). There is no background timer</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">max_buffer_size</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">10000</code></td><td class="p-3 border-b border-border">Max events in buffer before dropping</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">max_retries</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">3</code></td><td class="p-3 border-b border-border">Max retry attempts for failed sends</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">max_buffer_size</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">20000</code></td><td class="p-3 border-b border-border">Max events in buffer before dropping</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">max_retries</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">30</code></td><td class="p-3 border-b border-border">Max retry attempts for failed sends</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">retry_delay_ms</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1000</code></td><td class="p-3 border-b border-border">Initial retry delay in ms (exponential backoff)</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">circuit_breaker_threshold</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">5</code></td><td class="p-3 border-b border-border">Consecutive failures before circuit opens</td></tr>
-              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">circuit_breaker_reset_ms</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">30000</code></td><td class="p-3 border-b border-border">Timeout before circuit half-opens (ms)</td></tr>
+              <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">circuit_breaker_reset_ms</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">10000</code></td><td class="p-3 border-b border-border">Timeout before circuit half-opens (ms)</td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">traces_sample_rate</code></td><td class="p-3 border-b border-border">float</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Share of traces exported (0.0-1.0), decided once per trace at the root. See <a href="#sampling" class="text-primary-readable hover:underline">Sampling</a></td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">sample_rate</code></td><td class="p-3 border-b border-border">float</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">1.0</code></td><td class="p-3 border-b border-border">Share of log entries sent (0.0-1.0), applied after <code class="bg-muted px-1 rounded text-xs">before_send</code></td></tr>
               <tr><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">max_breadcrumbs</code></td><td class="p-3 border-b border-border">int</td><td class="p-3 border-b border-border"><code class="bg-muted px-1 rounded text-xs">100</code></td><td class="p-3 border-b border-border">Max breadcrumbs per scope</td></tr>

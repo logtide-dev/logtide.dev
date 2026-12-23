@@ -12,6 +12,7 @@ const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Quick Start", slug: "quick-start", depth: 2 },
   { text: "Features", slug: "features", depth: 2 },
+  { text: "AI Calls", slug: "ai-calls", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Logging Methods", slug: "logging", depth: 2 },
   { text: "Tracing", slug: "tracing", depth: 2 },
@@ -160,12 +161,23 @@ using (var scope = LogTideScope.Create())
       </Card>
   </div>
 
+  <h2 id="ai-calls" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">AI Calls</h2>
+
+  <p class="text-muted-foreground mb-8">
+      Record your OpenAI, Anthropic or any <code class="bg-muted px-1 rounded">IChatClient</code> calls as spans, shown as AI conversations with tokens and cost, with
+      the <code class="bg-muted px-1 rounded">LogTide.SDK.OpenAI</code>, <code class="bg-muted px-1 rounded">.Anthropic</code> and <code class="bg-muted px-1 rounded">.Extensions.AI</code> packages. See <a href="/docs/ai-calls/#dotnet" class="text-primary-readable hover:underline">Recording AI Calls</a>.
+  </p>
+
   <h2
       id="configuration"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
       Configuration
   </h2>
+
+  <p class="text-sm text-muted-foreground mb-6">
+      Since 0.11.0 logs and spans are kept while the server is away and sent in order when it returns. The defaults are now 30 retries, a 10 s circuit breaker reset and a buffer of 20000 entries. A full buffer drops the oldest entry instead of throwing <code class="bg-muted px-1 rounded">BufferFullException</code>.
+  </p>
 
   <div class="mb-8">
       <Code
@@ -184,15 +196,15 @@ await using var client = LogTideClient.FromDsn("https://lp_key@api.logtide.dev",
     FlushIntervalMs = 5000,         // Flush interval in ms (default: 5000)
 
     // Buffer management
-    MaxBufferSize = 10000,          // Max logs in buffer (default: 10000)
+    MaxBufferSize = 20000,          // Max logs in buffer (default: 20000)
 
-    // Retry with exponential backoff (1s -> 2s -> 4s)
-    MaxRetries = 3,                 // Max retry attempts (default: 3)
+    // Retry with exponential backoff (1s, 2s, 4s, and so on)
+    MaxRetries = 30,                // Max retry attempts (default: 30)
     RetryDelayMs = 1000,            // Initial retry delay (default: 1000)
 
     // Circuit breaker
     CircuitBreakerThreshold = 5,    // Failures before circuit opens (default: 5)
-    CircuitBreakerResetMs = 30000,  // Circuit reset timeout (default: 30000)
+    CircuitBreakerResetMs = 10000,  // Circuit reset timeout (default: 10000)
 
     // Tracing
     TracesSampleRate = 1.0,         // Share of traces kept, 0.0-1.0 (default: 1.0)

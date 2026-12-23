@@ -67,8 +67,8 @@ const headings = [
       <p class="mb-3 text-muted-foreground">
           Requires <a href="https://roots.io/bedrock/" target="_blank" rel="noopener noreferrer" class="text-primary-readable hover:underline">Bedrock</a>
           or another Composer-based WordPress setup, PHP 8.1 or newer. It pulls in
-          <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code>
-          (the current release is 0.9.1).
+          <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.10</code>
+          (the current release is 0.10.0).
       </p>
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide-wordpress`} />
   </div>
@@ -140,7 +140,7 @@ LogtideWordPress::init([
 
     // All standard LogTide options are supported:
     'batch_size' => 100,
-    'max_retries' => 3,
+    'max_retries' => 30,
     'traces_sample_rate' => 1.0,
     'debug' => false,
 ]);`}

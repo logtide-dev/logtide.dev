@@ -66,7 +66,7 @@ const headings = [
   </h2>
 
   <div class="mb-8">
-      <p class="mb-3 text-muted-foreground">Requires PHP 8.1+ and Laravel 10, 11 or 12. Current version: 0.9.1, which needs <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code> (installed automatically).</p>
+      <p class="mb-3 text-muted-foreground">Requires PHP 8.1+ and Laravel 10, 11 or 12. Current version: 0.10.0, which needs <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.10</code> (installed automatically). A config file published earlier keeps its old delivery values.</p>
       <Code lang="bash" theme="one-dark-pro" code={`composer require logtide/logtide-laravel`} />
   </div>
 
@@ -156,8 +156,8 @@ return [
     'batch_size' => (int) env('LOGTIDE_BATCH_SIZE', 100),
     // ms; checked when data is added and between queue jobs, there is no background timer (0 = off)
     'flush_interval' => (int) env('LOGTIDE_FLUSH_INTERVAL', 5000),
-    'max_buffer_size' => (int) env('LOGTIDE_MAX_BUFFER_SIZE', 10000),
-    'max_retries' => (int) env('LOGTIDE_MAX_RETRIES', 3),
+    'max_buffer_size' => (int) env('LOGTIDE_MAX_BUFFER_SIZE', 20000),
+    'max_retries' => (int) env('LOGTIDE_MAX_RETRIES', 30),
 
     // Tracing
     'traces_sample_rate' => (float) env('LOGTIDE_TRACES_SAMPLE_RATE', 1.0),

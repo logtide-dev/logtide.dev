@@ -12,6 +12,7 @@ const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Quick Start", slug: "quick-start", depth: 2 },
   { text: "Features", slug: "features", depth: 2 },
+  { text: "AI Calls", slug: "ai-calls", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Logging Methods", slug: "logging", depth: 2 },
   { text: "Async Client", slug: "async-client", depth: 2 },
@@ -153,7 +154,7 @@ client.close()`}
                   <li>✅ Retry logic with exponential backoff</li>
                   <li>✅ Circuit breaker pattern (CLOSED / OPEN / HALF_OPEN)</li>
                   <li>✅ Payload limits - field truncation, base64 removal, field exclusion, max entry size</li>
-                  <li>✅ Max buffer size with silent drop policy to prevent memory leaks</li>
+                  <li>✅ Bounded buffer that drops the oldest entries when full</li>
                   <li>✅ Query API for searching and filtering logs</li>
                   <li>✅ Live tail with Server-Sent Events (SSE)</li>
                   <li>✅ Trace ID context for distributed tracing</li>
@@ -168,6 +169,13 @@ client.close()`}
       </Card>
   </div>
 
+  <h2 id="ai-calls" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">AI Calls</h2>
+
+  <p class="text-muted-foreground mb-8">
+      Record your OpenAI or Anthropic calls as spans, shown as AI conversations with tokens and cost, with
+      <code class="bg-muted px-1 rounded">logtide_sdk.ai</code>. See <a href="/docs/ai-calls/#python" class="text-primary-readable hover:underline">Recording AI Calls</a>.
+  </p>
+
   <!-- Configuration -->
   <h2
       id="configuration"
@@ -175,6 +183,10 @@ client.close()`}
   >
       Configuration
   </h2>
+
+  <p class="text-sm text-muted-foreground mb-6">
+      Since 0.13.0 logs and spans are kept while the server is away and sent in order when it returns. The defaults are now 30 retries, a 10 s circuit breaker reset and a buffer of 20000 entries that drops the oldest when full.
+  </p>
 
   <div class="mb-6">
       <p class="text-sm text-muted-foreground mb-3">
@@ -194,13 +206,13 @@ client = LogTideClient(
         # Performance
         batch_size=100,               # Logs per batch before immediate flush (default: 100)
         flush_interval=5000,          # Auto-flush interval in ms (default: 5000)
-        max_buffer_size=10000,        # Max buffered logs; excess are silently dropped (default: 10000)
+        max_buffer_size=20000,        # Max buffered logs; the oldest are dropped past it (default: 20000)
 
         # Reliability
-        max_retries=3,                # Max retry attempts on send failure (default: 3)
+        max_retries=30,               # Max retry attempts on send failure (default: 30)
         retry_delay_ms=1000,          # Initial retry delay, doubles each attempt (default: 1000)
         circuit_breaker_threshold=5,  # Consecutive failures before opening circuit (default: 5)
-        circuit_breaker_reset_ms=30000, # Time before testing a half-open circuit (default: 30000)
+        circuit_breaker_reset_ms=10000, # Time before testing a half-open circuit (default: 10000)
 
         # Observability
         global_metadata={             # Merged into every log entry

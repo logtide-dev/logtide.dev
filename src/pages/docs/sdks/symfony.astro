@@ -70,8 +70,8 @@ const headings = [
 
   <p class="text-muted-foreground mb-4">
       Requires PHP 8.1 or newer and Symfony 6.4 or 7.x. The bundle pulls in
-      <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.9</code>
-      (the current release is 0.9.1). <code class="bg-muted px-1 rounded">symfony/console</code> is needed for
+      <code class="bg-muted px-1 rounded">logtide/logtide</code> <code class="bg-muted px-1 rounded">^0.10</code>
+      (the current release is 0.10.0). <code class="bg-muted px-1 rounded">symfony/console</code> is needed for
       console tracing and <code class="bg-muted px-1 rounded">doctrine/dbal</code> for the Doctrine helper.
   </p>
 
@@ -143,8 +143,8 @@ logtide:
     # Batching
     batch_size: 100                   # default: 100
     flush_interval: 5000              # ms, default: 5000 (no background timer)
-    max_buffer_size: 10000            # default: 10000
-    max_retries: 3                    # default: 3
+    max_buffer_size: 20000            # default: 20000
+    max_retries: 30                   # default: 30
 
     # Tracing
     traces_sample_rate: 1.0           # 0.0-1.0, default: 1.0

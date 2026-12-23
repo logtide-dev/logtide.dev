@@ -11,6 +11,7 @@ import { Icon } from 'astro-icon/components';
 const headings = [
   { text: "Installation", slug: "installation", depth: 2 },
   { text: "Quick Start", slug: "quick-start", depth: 2 },
+  { text: "AI Calls", slug: "ai-calls", depth: 2 },
   { text: "Configuration", slug: "configuration", depth: 2 },
   { text: "Logging Methods", slug: "logging", depth: 2 },
   { text: "Scope & Breadcrumbs", slug: "scope", depth: 2 },
@@ -135,12 +136,23 @@ Logtide.flush`}
       />
   </div>
 
+  <h2 id="ai-calls" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">AI Calls</h2>
+
+  <p class="text-muted-foreground mb-8">
+      Record your OpenAI or Anthropic calls as spans, shown as AI conversations with tokens and cost, with
+      <code class="bg-muted px-1 rounded">Logtide.wrap_openai</code> and <code class="bg-muted px-1 rounded">Logtide.wrap_anthropic</code>. See <a href="/docs/ai-calls/#ruby" class="text-primary-readable hover:underline">Recording AI Calls</a>.
+  </p>
+
   <h2
       id="configuration"
       class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2"
   >
       Configuration
   </h2>
+
+  <p class="text-sm text-muted-foreground mb-6">
+      Since 1.2.0 logs are kept while the server is away and sent in order when it returns. The defaults are now 30 retries with pauses up to 10 s, a 10 s circuit breaker reset and a buffer of 20000 entries that drops the oldest when full.
+  </p>
 
   <p class="text-sm text-muted-foreground mb-4">
       All options can be passed to <code class="bg-muted px-1 rounded">Logtide.init</code>.
@@ -160,11 +172,11 @@ Logtide.flush`}
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">environment</code></td><td class="py-2 pr-4"><code>"production"</code></td><td class="py-2">Deployment environment tag</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">batch_size</code></td><td class="py-2 pr-4"><code>100</code></td><td class="py-2">Entries per HTTP batch</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">flush_interval</code></td><td class="py-2 pr-4"><code>5</code></td><td class="py-2">Seconds between automatic flushes</td></tr>
-              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">max_buffer_size</code></td><td class="py-2 pr-4"><code>10_000</code></td><td class="py-2">Bounded buffer cap before drop policy applies</td></tr>
-              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">max_retries</code></td><td class="py-2 pr-4"><code>3</code></td><td class="py-2">Retry attempts for retryable statuses</td></tr>
+              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">max_buffer_size</code></td><td class="py-2 pr-4"><code>20_000</code></td><td class="py-2">Bounded buffer cap before drop policy applies</td></tr>
+              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">max_retries</code></td><td class="py-2 pr-4"><code>30</code></td><td class="py-2">Retry attempts for retryable statuses</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">retry_delay</code></td><td class="py-2 pr-4"><code>1</code></td><td class="py-2">Base backoff seconds (exponential, with jitter)</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">circuit_breaker_threshold</code></td><td class="py-2 pr-4"><code>5</code></td><td class="py-2">Consecutive failures before the breaker opens</td></tr>
-              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">circuit_breaker_reset</code></td><td class="py-2 pr-4"><code>30</code></td><td class="py-2">Seconds before the breaker half-opens</td></tr>
+              <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">circuit_breaker_reset</code></td><td class="py-2 pr-4"><code>10</code></td><td class="py-2">Seconds before the breaker half-opens</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">flush_timeout</code></td><td class="py-2 pr-4"><code>10</code></td><td class="py-2">Seconds to wait for a flush to complete</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">max_breadcrumbs</code></td><td class="py-2 pr-4"><code>100</code></td><td class="py-2">Breadcrumbs retained per scope</td></tr>
               <tr class="border-b border-border/50"><td class="py-2 pr-4"><code class="bg-muted px-1 rounded">sample_rate</code></td><td class="py-2 pr-4"><code>1.0</code></td><td class="py-2">Fraction of log entries sent (independent of trace sampling)</td></tr>
