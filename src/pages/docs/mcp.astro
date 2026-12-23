@@ -66,7 +66,7 @@ const keywords = [
       <li>Find the errors in the <code>api</code> service from the last hour and show the logs around the worst one.</li>
       <li>Follow a trace by id, with the logs that carry the same trace id.</li>
       <li>Chart a metric, group it by a label and compare it with the previous window.</li>
-      <li>List the alert rules that fired this week and which channels they notify.</li>
+      <li>List the alert rules that fired this week and which destinations they notify.</li>
       <li>Triage error groups and security incidents, then resolve, assign or comment on them.</li>
       <li>Wait for a log to appear while you reproduce a bug, then read it.</li>
     </ul>
@@ -357,7 +357,7 @@ X-API-Key: lp_...`}
       Tools that read project data take <code>projectId</code>. It is optional when the credential
       reaches exactly one project and required otherwise. A project that does not exist and one
       outside the credential give the same <code>Project not found or not accessible</code> error.
-      Tools on organization-level objects (channels, members, saved searches, detection packs) take
+      Tools on organization-level objects (destinations, members, saved searches, detection packs) take
       <code>organizationId</code>, optional when the credential reaches exactly one organization.
       Creates follow the same split: most take a project, while <code>create_saved_search</code>
       and <code>enable_detection_pack</code> take an organization. Single-item tools such as
@@ -492,9 +492,9 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_alert_rules</code></td><td class="py-2 pr-4">Rules of the project plus organization-wide rules of its organization. Without <code>projectId</code>, every reachable project. Each rule lists its notification channels (id, name, type).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_alert_rules</code></td><td class="py-2 pr-4">Rules of the project plus organization-wide rules of its organization. Without <code>projectId</code>, every reachable project. Each rule lists its notification destinations (id, name, type).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_alert_history</code></td><td class="py-2 pr-4">Firings, newest first. <code>ruleId</code>, <code>limit</code> 1 to 100, <code>offset</code> 0 to 1000.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_notification_channels</code></td><td class="py-2 pr-4">Id, name, type and enabled flag of the organization's channels. Nothing from the channel configuration. Available with the Alerts kind, or with write on Security (<code>enable_detection_pack</code> needs channel ids).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_notification_channels</code></td><td class="py-2 pr-4">Id, name, type and enabled flag of the organization's destinations. Nothing from the destination configuration. Available with the Alerts kind, or with write on Security (<code>enable_detection_pack</code> needs destination ids).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_alert_rule</code></td><td class="py-2 pr-4">Creates a log threshold, rate-of-change, metric or span rule in a project, or an organization-wide rule (not a span rule) when <code>projectId</code> is omitted.</td><td class="py-2">Write</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>update_alert_rule</code></td><td class="py-2 pr-4">Edits a rule, including enabling and disabling it. Disabling a rule resolves its open incident and sends the resolve notifications.</td><td class="py-2">Write</td></tr>
           <tr><td class="py-2 pr-4"><code>snooze_alert_rule</code></td><td class="py-2 pr-4">Snoozes until a date within 365 days, or <code>null</code> to end the snooze.</td><td class="py-2">Write</td></tr>
@@ -505,7 +505,7 @@ X-API-Key: lp_...`}
     <p class="text-sm text-muted-foreground">
       Creating or updating a metric alert rule needs the Metrics kind, a span alert rule the Traces
       kind, and a log based rule the Logs kind, on top of write on Alerts. Snoozing needs only write on Alerts. Rules notify through
-      channels only: <code>channelIds</code> come from <code>list_notification_channels</code> and
+      destinations only: <code>channelIds</code> come from <code>list_notification_channels</code> and
       each must belong to the rule's organization. Webhook URLs and email recipients cannot be set
       through MCP.
     </p>
@@ -732,7 +732,7 @@ X-API-Key: lp_...`}
     <h3 id="never-returned" class="text-lg font-semibold mb-3 scroll-mt-24">What is never returned</h3>
 
     <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
-      <li>Webhook URLs, channel configuration (URLs, headers, auth, routing keys) and email recipients, in alert rules, Sigma rules and channels. Channels appear by id, name, type and enabled flag only.</li>
+      <li>Webhook URLs, destination configuration (URLs, headers, auth, routing keys) and email recipients, in alert rules, Sigma rules and destinations. Destinations appear by id, name, type and enabled flag only.</li>
       <li>Monitor targets beyond scheme, host and port, and monitor HTTP headers or credentials.</li>
       <li>Email addresses of LogTide accounts (members, assignees, authors, recipients). Assignees and authors appear by display name.</li>
       <li>Anything the credential cannot reach: other projects, other organizations, soft-deleted projects.</li>
@@ -763,7 +763,7 @@ X-API-Key: lp_...`}
 
     <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
       <li>Reads run inside the request context of the organization (and, for logs, traces and metrics, the project), so <a href="/docs/lifecycle-hooks/">lifecycle hooks</a> and extensions see them as on a REST request.</li>
-      <li>Exceptions to the full reach rule: organization-wide alert rules are listed to any credential with the Alerts kind that reaches one project of the organization (with redacted values, below). Notification channels and <code>list_members</code> need only one reachable project. A saved search is visible, and can be created, when every project in its state is reachable.</li>
+      <li>Exceptions to the full reach rule: organization-wide alert rules are listed to any credential with the Alerts kind that reaches one project of the organization (with redacted values, below). Notification destinations and <code>list_members</code> need only one reachable project. A saved search is visible, and can be created, when every project in its state is reachable.</li>
       <li>Creating an organization-wide alert rule or dashboard needs full organization reach, and so does a dashboard panel that names no project (also on a project dashboard).</li>
       <li>Project-less error groups are not returned by <code>list_error_groups</code>. <code>get_error_group</code> reads one by id with full reach.</li>
       <li>An incident that groups detections from projects the credential cannot read comes without its aggregate fields: detection count, affected services, MITRE fields, IP data, time window, trace id, description and last event time. Changing its title or description needs full reach.</li>

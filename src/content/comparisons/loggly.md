@@ -188,7 +188,7 @@ Applications using Loggly's HTTP token endpoint can adopt the [LogTide SDKs](/do
 | Source group | Project / service filter |
 | Derived fields | Structured metadata fields |
 | Saved search | Saved query |
-| Alert (search-based) | Alert rule + notification channel |
+| Alert (search-based) | Alert rule + notification destination |
 | Live tail | SSE streaming |
 | Dashboards | Custom dashboards |
 | Archiving to S3 | Native retention (still searchable) |

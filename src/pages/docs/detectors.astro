@@ -56,8 +56,8 @@ const h3 = "text-lg font-semibold scroll-mt-24";
           <tr class="border-b border-border text-left"><th class={th}>Kind</th><th class={th}>Notices</th><th class={th}>In production</th></tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class={td}><strong>Impossible travel</strong></td><td class={td}>One user signing in from two places too far apart to travel between in the time.</td><td class={td}>Opens a security incident, tells the channels you choose, or both.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}><strong>Log volume</strong></td><td class={td}>A service that writes far more logs or errors than usual, or stops writing.</td><td class={td}>Tells your channels. It never opens a security incident.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Impossible travel</strong></td><td class={td}>One user signing in from two places too far apart to travel between in the time.</td><td class={td}>Opens a security incident, tells the destinations you choose, or both.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Log volume</strong></td><td class={td}>A service that writes far more logs or errors than usual, or stops writing.</td><td class={td}>Tells your destinations. It never opens a security incident.</td></tr>
         </tbody>
       </table>
     </div>
@@ -70,7 +70,7 @@ const h3 = "text-lg font-semibold scroll-mt-24";
     <ol class="list-decimal list-inside space-y-2 ml-2">
       <li>Press <strong>New detector</strong> and choose the kind. The page says what it sees and what it cannot see.</li>
       <li>Give it a name, choose where to look, and try it on the past. A trial stores and sends nothing.</li>
-      <li>Choose the severity of what it finds and the channels to tell.</li>
+      <li>Choose the severity of what it finds and the destinations to tell.</li>
       <li>Press <strong>Start in Test</strong>. This needs a trial with exactly these settings. <strong>Save as draft</strong> does not.</li>
     </ol>
   </div>
@@ -191,7 +191,7 @@ const h3 = "text-lg font-semibold scroll-mt-24";
     </ul>
 
     <h3 id="volume-notices" class={h3}>What is told</h3>
-    <p>In production, the start of an anomaly goes to the channels of the detector. If it has none, it goes to the alert channels of the organization, or by email to owners and admins if there are none. Owners and admins also get it in the app. Another message says when it is over.</p>
+    <p>In production, the start of an anomaly goes to the destinations of the detector. If it has none, it goes to the alert destinations of the organization, or by email to owners and admins if there are none. Owners and admins also get it in the app. Another message says when it is over.</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>A service that hovers around the limit gives one alert, not one an hour: too many logs or errors is over after 4 quiet hours.</li>
       <li>A silence is over when the service writes again. After a day without logs it is closed too.</li>
@@ -206,7 +206,7 @@ const h3 = "text-lg font-semibold scroll-mt-24";
   <div class="mb-8 space-y-4">
     <p>A detector has the same <a href="/docs/detection-rules/#states">four states</a> as a rule. In test it records what it finds, sends nothing and opens no incident.</p>
     <p>A detector goes to production only from test, with <strong>Move to Production</strong>. Before you confirm, LogTide says what it found in test and what it will do from then on. A detector that was off starts again from test.</p>
-    <p><strong>Edit</strong> opens the settings. In test or production, changed settings must be tried before you can save them, and they apply at once. A change of name, severity or channels needs no trial.</p>
+    <p><strong>Edit</strong> opens the settings. In test or production, changed settings must be tried before you can save them, and they apply at once. A change of name, severity or destinations needs no trial.</p>
     <p>An impossible journey opens an incident on its own. It does not have to reach the thresholds of <a href="/docs/incident-grouping/#opening">Incident Grouping</a>.</p>
     <p class="text-sm text-muted-foreground">Deleting a detector also deletes what it remembers: sign-ins, answers and learned counts. Detections and incidents stay.</p>
   </div>

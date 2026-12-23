@@ -109,7 +109,7 @@ tags:
 
     <h3 id="packs" class={h3}>Detection packs</h3>
     <p>A pack is a small set of rules that comes with LogTide. Choose <strong>Browse detection packs</strong> in the same menu. Four packs are about security: Auth &amp; Security, Antivirus &amp; Malware, Rootkit Detection and File Integrity Monitoring. The last three need the logs of a tool that does the scan, such as ClamAV, rkhunter or AIDE.</p>
-    <p>Before you press <strong>Enable pack</strong> you can change the severity of each rule, choose channels and tick <strong>Start in test</strong>. Without the tick the rules start in production. Disabling a pack turns its rules off and keeps their detections.</p>
+    <p>Before you press <strong>Enable pack</strong> you can change the severity of each rule, choose destinations and tick <strong>Start in test</strong>. Without the tick the rules start in production. Disabling a pack turns its rules off and keeps their detections.</p>
 
     <h3 id="sigmahq" class={h3}>SigmaHQ</h3>
     <p>SigmaHQ is the public collection of Sigma rules. Press <strong>Sync from SigmaHQ</strong> and choose single rules or whole categories. Choose only what fits the logs you send. From <a href="/docs/attack-coverage/#sigmahq">ATT&amp;CK Coverage</a> you can also add the rules for one technique.</p>
@@ -156,7 +156,7 @@ tags:
       <li><strong>History</strong>: every change of the text, and who made it.</li>
     </ul>
     <p>The button at the top right is the usual next step: <strong>Move to test</strong> for a draft, <strong>Move to production</strong> for a rule in test, <strong>Add exception</strong> for one in production.</p>
-    <p id="notices" class="scroll-mt-24">Channels chosen on a rule replace the <a href="/docs/notification-routing/#organization-defaults">defaults of the organization</a> for its detections. One rule sends at most one notice every 5 minutes, unless you change <strong>Time between notices</strong>. A new critical incident is always told. See <a href="/docs/incident-grouping/#notices">who is told about what</a>.</p>
+    <p id="notices" class="scroll-mt-24">Destinations chosen on a rule replace the <a href="/docs/notification-routing/#organization-defaults">defaults of the organization</a> for its detections. One rule sends at most one notice every 5 minutes, unless you change <strong>Time between notices</strong>. A new critical incident is always told. See <a href="/docs/incident-grouping/#notices">who is told about what</a>.</p>
   </div>
 
   <h2 id="can-match" class={h2}>Rules That Can or Cannot Match</h2>
@@ -249,10 +249,10 @@ tags:
 
   <div class="mb-8 space-y-4">
     <p>What you can change depends on where the rule comes from. The text of a rule you wrote can be changed with <strong>Edit YAML</strong>. The text of a rule from SigmaHQ or a pack cannot, because the next update would write over it. A rule from a repository is changed in the repository. To change what such a rule looks for, choose <strong>Duplicate as custom</strong> and edit the copy.</p>
-    <p>State, channels and exceptions can be changed on every rule. An update keeps them.</p>
+    <p>State, destinations and exceptions can be changed on every rule. An update keeps them.</p>
 
     <h3 id="versions" class={h3}>Versions</h3>
-    <p><strong>History</strong> keeps the last 50 versions of the text, from the first change on. Each shows who made it and when, and what changed. An owner or admin can restore a version of a custom rule. The rule takes that text again, with its name, severity and logic. Its state stays as it is, and the restore is kept as a new version. State, channels, exceptions and samples are not part of a version.</p>
+    <p><strong>History</strong> keeps the last 50 versions of the text, from the first change on. Each shows who made it and when, and what changed. An owner or admin can restore a version of a custom rule. The rule takes that text again, with its name, severity and logic. Its state stays as it is, and the restore is kept as a new version. State, destinations, exceptions and samples are not part of a version.</p>
   </div>
 
   <h2 id="supported" class={h2}>Rules That Cannot Run</h2>

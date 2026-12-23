@@ -189,7 +189,7 @@ For applications, you can also adopt the [LogTide SDKs](/docs/sdks/) directly an
 | Papertrail concept | LogTide equivalent |
 |--------------------|--------------------|
 | Saved search | Saved query / filter |
-| Search alert (email/Slack/webhook) | Alert rule with notification channel |
+| Search alert (email/Slack/webhook) | Alert rule with notification destination |
 | Live tail (`papertrail -f`) | SSE streaming / live tail |
 | Groups (host grouping) | Services + projects |
 | S3 archive | Native retention (still searchable) |
@@ -200,7 +200,7 @@ Papertrail searches are plain text expressions, so translation is mostly mechani
 ### Step 3: Validate and cut over
 
 1. Compare both platforms on the same queries for 1-2 weeks
-2. Confirm alert parity (thresholds, notification channels, latency)
+2. Confirm alert parity (thresholds, notification destinations, latency)
 3. Verify the LogTide live tail covers your `tail -f` workflows
 4. Export or let expire the Papertrail S3 archive, then remove the Papertrail output and cancel
 

@@ -98,7 +98,7 @@ export const roadmapReleases: RoadmapRelease[] = [
       },
       {
         area: 'alerts',
-        title: 'More channels, and issues from errors',
+        title: 'More destinations, and issues from errors',
         text: 'Telegram, Pushover, Opsgenie and ntfy. Create a GitHub, Linear or Jira issue from an error group.',
       },
       {

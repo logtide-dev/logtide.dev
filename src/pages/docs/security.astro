@@ -160,7 +160,7 @@ const boxText = "mt-0.5 text-sm text-muted-foreground";
       <li><strong>Rules see what <a href="/docs/pii-masking/">masking</a> left.</strong> If you hide the address, no rule can look for it and no incident can be grouped by it. A hashed value can still be compared.</li>
       <li><strong>Not every detection opens an incident.</strong> In the example each detection is high, and three of those about one attacker within an hour are enough. <a href="/docs/incident-grouping/#opening">Incident Grouping</a> has all the numbers. Weaker signs can add up over days in the <a href="/docs/entity-risk/">risk score</a>, if you turn it on.</li>
     </ul>
-    <p class="text-sm text-muted-foreground">A rule in production can also send a notice for a detection that is in no incident. A detector for log volume tells your channels and opens no security incident.</p>
+    <p class="text-sm text-muted-foreground">A rule in production can also send a notice for a detection that is in no incident. A detector for log volume tells your destinations and opens no security incident.</p>
   </div>
 
   <h2 id="first-hour" class={h2}>The First Hour</h2>
@@ -201,17 +201,17 @@ const boxText = "mt-0.5 text-sm text-muted-foreground";
   <h2 id="week" class={h2}>An Ordinary Week</h2>
 
   <div class="mb-8 space-y-4">
-    <p>The times are for a small company with a few dozen rules and no real incident. They are our estimate, and the first weeks take longer.</p>
+    <p>This is for a small company with a few dozen rules and no real incident. The first weeks take longer.</p>
     <div class="overflow-x-auto">
       <table class="w-full text-sm border-collapse">
         <thead>
-          <tr class="border-b border-border text-left"><th class={th}>When</th><th class={th}>What to look at</th><th class={th}>Time</th></tr>
+          <tr class="border-b border-border text-left"><th class={th}>When</th><th class={th}>What to look at</th></tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class={td}>When a notice comes</td><td class={td}>The incident it links to. Follow <a href="#incident">the steps below</a>.</td><td class={td}>10 minutes for a harmless one</td></tr>
-          <tr class="border-b border-border/50"><td class={td}>Each day</td><td class={td}><strong>Monitor → Incidents</strong>. Nothing should stay open without somebody assigned.</td><td class={td}>2 minutes</td></tr>
-          <tr class="border-b border-border/50"><td class={td}>Once a week</td><td class={td}><strong>Security → Overview</strong> and <strong>Detections</strong>: is one rule much louder than the others? If you use the risk score, the top of <strong>Entities</strong>. If you have an impossible travel detector, the questions it asks.</td><td class={td}>10 minutes</td></tr>
-          <tr class="border-b border-border/50"><td class={td}>Once a month</td><td class={td}>In the list of rules, <strong>View: Needs attention</strong> for rules that your logs cannot make match. New log sources to confirm. Rules still in test. Coverage.</td><td class={td}>30 minutes</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>When a notice comes</td><td class={td}>The incident it links to. Follow <a href="#incident">the steps below</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Each day</td><td class={td}><strong>Monitor → Incidents</strong>. Nothing should stay open without somebody assigned.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Once a week</td><td class={td}><strong>Security → Overview</strong> and <strong>Detections</strong>: is one rule much louder than the others? If you use the risk score, the top of <strong>Entities</strong>. If you have an impossible travel detector, the questions it asks.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Once a month</td><td class={td}>In the list of rules, <strong>View: Needs attention</strong> for rules that your logs cannot make match. New log sources to confirm. Rules still in test. Coverage.</td></tr>
         </tbody>
       </table>
     </div>
