@@ -1,0 +1,309 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "What LogTide Does Here", slug: "what", depth: 2 },
+  { text: "The Words", slug: "words", depth: 2 },
+  { text: "The Way of a Log", slug: "way", depth: 2 },
+  { text: "The First Hour", slug: "first-hour", depth: 2 },
+  { text: "An Ordinary Week", slug: "week", depth: 2 },
+  { text: "False Positives", slug: "false-positive", depth: 3 },
+  { text: "When an Incident Opens", slug: "incident", depth: 2 },
+  { text: "Alert, Rule or Detector", slug: "choose", depth: 2 },
+  { text: "Who May See and Do What", slug: "roles", depth: 2 },
+  { text: "Where to Go Next", slug: "next", depth: 2 }
+];
+
+const keywords = [
+  "SIEM for small companies",
+  "SIEM getting started",
+  "what is a detection rule",
+  "security incident steps",
+  "LogTide security"
+];
+
+const words = [
+  { word: 'Log', meaning: 'One line that a program wrote about something that happened.', example: 'nginx on web-01 writes that 203.0.113.50 asked for /uploads/logo.php.' },
+  { word: 'Rule', meaning: 'A description of one suspicious log. LogTide compares every new log with it.', example: 'A PHP file is called in the folder where customers upload pictures.' },
+  { word: 'Detection', meaning: 'The record that a rule or a detector found something.', example: 'The rule matches that log. The attacker calls the file four times, so there are four detections.' },
+  { word: 'Detector', meaning: 'It compares logs with each other, or with the past, for what no single log shows.', example: 'The attacker found a password. Anna signs in from Milan, and 40 minutes later from Singapore.' },
+  { word: 'Entity', meaning: 'Who or what a detection is about: an address, a host or a user.', example: 'The address 203.0.113.50, the host web-01, the user anna.' },
+  { word: 'Incident', meaning: 'Detections that belong together, as one case for people to work on.', example: 'The four detections become one incident: Suspicious activity from 203.0.113.50.' },
+  { word: 'Exception', meaning: 'A known harmless case that a rule or a detector has to skip.', example: 'Your own security scanner, 198.51.100.20, asks for such files every night. The rule skips it.' },
+];
+
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+const h3 = "text-lg font-semibold scroll-mt-24";
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4 align-top";
+const box = "rounded-lg border border-border bg-card px-4 py-3";
+const strong = "rounded-lg border border-primary/40 bg-primary/10 px-4 py-3";
+const boxTitle = "font-medium text-foreground";
+const boxText = "mt-0.5 text-sm text-muted-foreground";
+---
+
+<DocsLayout
+  title="Security: How It Works"
+  description="A plain guide to security in LogTide for people who never used a SIEM: the words, the way of a log, the first hour, an ordinary week and what to do in an incident."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:shield" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Security: How It Works</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    This guide is for developers and system administrators who look after the security of a small company and have never used a SIEM. It explains how the parts fit together. The other pages have the details.
+  </p>
+
+  <h2 id="what" class={h2}>What LogTide Does Here</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>LogTide looks for signs of an attack in the logs you already send. Rules and detectors do the looking, and each thing they find is a detection. Detections that belong together become one incident. LogTide tells the people you choose. They read what happened, decide what it is and close the incident.</p>
+    <p>What it does not do:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>It has no security agent of its own on your machines.</strong> It knows only what is in the logs. To watch files and processes on a server, send it the results of <a href="/docs/wazuh/">Wazuh</a> or <a href="/docs/osquery/">osquery</a>.</li>
+      <li><strong>It blocks nothing.</strong> It does not close a connection, disable an account or delete a file. You do that where it has to be done.</li>
+      <li><strong>A rule sees one log at a time.</strong> It cannot count, and it cannot connect two logs. <a href="#choose">Alerts and detectors</a> are for that.</li>
+      <li><strong>It certifies nothing.</strong> Its <a href="/docs/compliance/">compliance reports</a> help you collect evidence. They do not show that you comply with a law or a standard.</li>
+    </ul>
+  </div>
+
+  <h2 id="words" class={h2}>The Words</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Seven words are enough to read every page. The example is the same on the whole page: somebody breaks into the web server of a shop, called <code>web-01</code>.</p>
+    <dl class="divide-y divide-border rounded-lg border border-border">
+      {words.map((w) => (
+        <div class="grid gap-x-6 gap-y-1 px-4 py-3 md:grid-cols-[7rem_minmax(0,1fr)_minmax(0,1fr)]">
+          <dt class="font-semibold">{w.word}</dt>
+          <dd>{w.meaning}</dd>
+          <dd class="text-sm text-muted-foreground"><span class="sr-only">Example: </span>{w.example}</dd>
+        </div>
+      ))}
+    </dl>
+    <p>Rules in LogTide are written in <a href="https://sigmahq.io/">Sigma</a>, an open format. <strong>SigmaHQ</strong> is the public collection of such rules. A <strong>pack</strong> is a small set of rules that comes with LogTide.</p>
+  </div>
+
+  <h2 id="way" class={h2}>The Way of a Log</h2>
+
+  <div class="mb-8 space-y-4">
+    <figure class="m-0" aria-labelledby="way-caption">
+      <ol class="m-0 list-none space-y-0 p-0">
+        <li>
+          <div class={box}>
+            <p class={boxTitle}>1. The log arrives</p>
+            <p class={boxText}>From a collector, an SDK or syslog.</p>
+          </div>
+        </li>
+        <li>
+          <Icon name="lucide:arrow-down" class="mx-auto my-1.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <div class={box}>
+            <p class={boxTitle}>2. Pipeline and masking</p>
+            <p class={boxText}>A pipeline takes fields out of the text, such as the address and the path. Masking then hides personal data. The log is stored.</p>
+          </div>
+        </li>
+        <li>
+          <Icon name="lucide:arrow-down" class="mx-auto my-1.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class={box}>
+              <p class={boxTitle}>3. Rules</p>
+              <p class={boxText}>Compare this log, on its own, with what they describe.</p>
+            </div>
+            <div class={box}>
+              <p class={boxTitle}>3. Detectors</p>
+              <p class={boxText}>Compare it with other logs, or with the past.</p>
+            </div>
+          </div>
+        </li>
+        <li>
+          <Icon name="lucide:arrow-down" class="mx-auto my-1.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <div class={strong}>
+            <p class={boxTitle}>4. Detection</p>
+            <p class={boxText}>What was found, with the log and the entities. If the rule is in test, the way ends here: it is recorded and nobody is told.</p>
+          </div>
+        </li>
+        <li>
+          <Icon name="lucide:arrow-down" class="mx-auto my-1.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <div class={strong}>
+            <p class={boxTitle}>5. Incident</p>
+            <p class={boxText}>Detections about the same attacker are put together. An incident opens when they are serious enough or many enough.</p>
+          </div>
+        </li>
+        <li>
+          <Icon name="lucide:arrow-down" class="mx-auto my-1.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <div class={box}>
+            <p class={boxTitle}>6. Notice</p>
+            <p class={boxText}>LogTide tells the people you chose, by email, chat or on-call tool.</p>
+          </div>
+        </li>
+        <li>
+          <Icon name="lucide:arrow-down" class="mx-auto my-1.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <div class={box}>
+            <p class={boxTitle}>7. People</p>
+            <p class={boxText}>Read it, act on the real systems, and close it. If it was harmless, they add an exception.</p>
+          </div>
+        </li>
+      </ol>
+      <figcaption id="way-caption" class="mt-3 text-sm text-muted-foreground">
+        The way of a log, from top to bottom: it arrives, gets its fields and is masked, rules and detectors look at it, a detection is recorded, detections are grouped into an incident, a notice goes out, people work on it.
+      </figcaption>
+    </figure>
+
+    <p>Three things follow from this order:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Rules see the fields of your <a href="/docs/log-pipelines/">pipelines</a>.</strong> Many rules need them. A line of nginx is only text until a pipeline reads the address and the path.</li>
+      <li><strong>Rules see what <a href="/docs/pii-masking/">masking</a> left.</strong> If you hide the address, no rule can look for it and no incident can be grouped by it. A hashed value can still be compared.</li>
+      <li><strong>Not every detection opens an incident.</strong> In the example each detection is high, and three of those about one attacker within an hour are enough. <a href="/docs/incident-grouping/#opening">Incident Grouping</a> has all the numbers. Weaker signs can add up over days in the <a href="/docs/entity-risk/">risk score</a>, if you turn it on.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">A rule in production can also send a notice for a detection that is in no incident. A detector for log volume tells your channels and opens no security incident.</p>
+  </div>
+
+  <h2 id="first-hour" class={h2}>The First Hour</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>These steps go from nothing to a useful set-up. You have to be an owner or admin of the organization. Step 5 is a week of waiting. The others are short once your logs arrive.</p>
+    <ol class="list-decimal space-y-4 pl-6">
+      <li>
+        <strong>Send logs.</strong> Start with what an attacker touches first: the web server, sign-ins over SSH and the sign-in of your application. See <a href="/docs/no-sdk-setup/">No-SDK Setup</a>, <a href="/docs/syslog/">Syslog</a> or <a href="/docs/windows/">Windows</a>. If the logs are plain text, such as the access log of nginx, add a pipeline with the right parser under <strong>Settings → Pipelines</strong>. It works on logs that arrive from then on.
+      </li>
+      <li>
+        <strong>Confirm log sources.</strong> Open <strong>Security → Setup → Log sources</strong>. Under <strong>Waiting for you to confirm</strong>, LogTide lists the services it recognized. Press <strong>Review and confirm</strong> for each one that is right. Without this, a rule for web servers does not know that your service is one. See <a href="/docs/log-sources/">Log Sources</a>.
+      </li>
+      <li>
+        <strong>Switch on a pack.</strong> Open <strong>Security → Rules → All rules</strong> and choose <strong>Browse detection packs</strong> in the menu at the top. <strong>Auth &amp; Security Pack</strong> is a good first one, because it looks at the text of sign-in messages. Tick <strong>Start in test</strong>, then press <strong>Enable pack</strong>. Without the tick its rules start in production. See <a href="/docs/detection-rules/#packs">packs</a>.
+      </li>
+      <li>
+        <strong>Add SigmaHQ rules in test.</strong> On the same page press <strong>Sync from SigmaHQ</strong> and choose rules for the logs you send, for example those for web servers. Leave out what you do not have. They start in test, unless somebody changed that. See <a href="/docs/detection-rules/#sigmahq">SigmaHQ</a>.
+      </li>
+      <li>
+        <strong>Look at what they find for a week.</strong> Open <strong>Security → Detections</strong>, then <strong>More filters → Rules in test</strong>. Open a few. If something is harmless, add an <a href="/docs/detection-rules/#exceptions">exception</a>. If a rule finds nothing, its page says whether it <a href="/docs/detection-rules/#can-match">can match</a> your logs.
+      </li>
+      <li>
+        <strong>Move to production.</strong> In the list of rules choose <strong>View: In test</strong>, select the rules whose detections you would want to hear about, and press <strong>To production</strong>. LogTide first shows what they did in test. Leave the noisy ones in test, or turn them off. See <a href="/docs/detection-rules/#promotion">From Test to Production</a>.
+      </li>
+      <li>
+        <strong>Choose who is told.</strong> Open <strong>Settings → Notifications → Destinations</strong> and add where messages go. Then set the defaults for <strong>Security incidents</strong> and <strong>Security detections</strong> under <strong>Routing</strong>. Without a default, owners and admins get an email, if the server can send email. See <a href="/docs/notification-routing/">Notification Routing</a>.
+      </li>
+      <li>
+        <strong>Add one detector.</strong> Open <strong>Security → Rules → Detectors</strong> and press <strong>New detector</strong>. If your sign-in logs have the user and the public address, choose <strong>Impossible travel</strong>. Otherwise choose <strong>Log volume</strong> for a service with at least 14 days of logs. Try it on the past, then start it in test. See <a href="/docs/detectors/">Detectors</a>.
+      </li>
+      <li>
+        <strong>Look at coverage.</strong> Open <strong>Security → Reports → ATT&amp;CK coverage</strong>. It shows which kinds of attack your rules can find, and <strong>What to do next</strong> lists the steps with the greatest effect. You do not need all of them. See <a href="/docs/attack-coverage/">ATT&amp;CK Coverage</a>.
+      </li>
+    </ol>
+  </div>
+
+  <h2 id="week" class={h2}>An Ordinary Week</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The times are for a small company with a few dozen rules and no real incident. They are our estimate, and the first weeks take longer.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>When</th><th class={th}>What to look at</th><th class={th}>Time</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>When a notice comes</td><td class={td}>The incident it links to. Follow <a href="#incident">the steps below</a>.</td><td class={td}>10 minutes for a harmless one</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Each day</td><td class={td}><strong>Monitor → Incidents</strong>. Nothing should stay open without somebody assigned.</td><td class={td}>2 minutes</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Once a week</td><td class={td}><strong>Security → Overview</strong> and <strong>Detections</strong>: is one rule much louder than the others? If you use the risk score, the top of <strong>Entities</strong>. If you have an impossible travel detector, the questions it asks.</td><td class={td}>10 minutes</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Once a month</td><td class={td}>In the list of rules, <strong>View: Needs attention</strong> for rules that your logs cannot make match. New log sources to confirm. Rules still in test. Coverage.</td><td class={td}>30 minutes</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="false-positive" class={h3}>What to do with a false positive</h3>
+    <p>A false positive is a detection that is right about the log and wrong about the danger. It is normal, above all in the first weeks.</p>
+    <ol class="list-decimal space-y-2 pl-6">
+      <li><strong>If it is in an incident</strong>, open the incident and choose <strong>Mark as false positive</strong> in the menu. Owners and admins get a proposal for an exception with it. <strong>Just mark</strong> adds none: it silences the same rules for the same attacker for 24 hours.</li>
+      <li><strong>If it is in no incident</strong>, open the detection and choose <strong>False positive: add exception</strong>.</li>
+      <li><strong>Keep the exception narrow.</strong> "The address of our scanner" is good. "Everything on web-01" would hide a real attack too.</li>
+      <li><strong>If almost everything the rule finds is harmless</strong>, put it back in test or turn it off. A rule nobody reads helps nobody.</li>
+    </ol>
+  </div>
+
+  <h2 id="incident" class={h2}>When an Incident Opens</h2>
+
+  <div class="mb-8 space-y-4">
+    <ol class="list-decimal space-y-3 pl-6">
+      <li><strong>Read the top of the page.</strong> It says in a sentence what happened, then <strong>Who</strong>, <strong>Where</strong> and which rules fired how often. In the example: 203.0.113.50, web-01 and the rule about PHP files, four times.</li>
+      <li><strong>Press Acknowledge</strong> and choose an assignee. The others see that somebody is on it.</li>
+      <li><strong>Read the logs.</strong> In the timeline, <strong>Open log</strong> shows the log of a detection. <strong>Show logs</strong>, in the menu, opens the logs of the services involved. Look at what came before and after. Did the server answer 200, or 404? A 404 means that the file was not there.</li>
+      <li><strong>Look for more.</strong> Open the address, the user or the host to see its other detections. If the same attacker had an earlier incident, the page links to it.</li>
+      <li><strong>Decide.</strong> Is it harmless, real, or not clear yet? If it is harmless, <a href="#false-positive">mark it as a false positive</a>. If it is not clear, ask the person who runs the system. Treat it as real until you know.</li>
+      <li><strong>If it is real, act on the systems.</strong> LogTide does not do it for you. Usual steps are to block the address, disable the account, change passwords and keys, and take the server off the network. Copy what you may need as evidence before you clean or reinstall.</li>
+      <li><strong>Write down what you do.</strong> Add comments as you go, with the time. Set a <a href="/docs/incident-cases/">priority and a case reference</a>. If the details must not travel by email or chat, set the label TLP to RED. <strong>Export as PDF</strong> keeps a copy.</li>
+      <li><strong>Tell who has to know.</strong> If personal data may be involved, ask the person responsible for data protection early. Laws can set short deadlines.</li>
+      <li><strong>Press Resolve</strong> when it is over. If the attacker comes back, a new incident opens and links to this one.</li>
+      <li><strong>Learn from it.</strong> Would you have wanted to know earlier? Add a rule, a log source or a detector.</li>
+    </ol>
+    <p>All the buttons and statuses are in <a href="/docs/incidents/">Incidents Inbox</a>.</p>
+  </div>
+
+  <h2 id="choose" class={h2}>Alert, Rule or Detector</h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>You want to know when</th><th class={th}>Use</th><th class={th}>Because</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>one log is suspicious by itself: a PHP file called in the upload folder</td><td class={td}>A <a href="/docs/detection-rules/">rule</a></td><td class={td}>It looks at each log on its own.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>something happens too often: more than 50 failed sign-ins in 5 minutes</td><td class={td}>An <a href="/docs/api/#alerts">alert</a> with a threshold, under <strong>Monitor → Alerts</strong></td><td class={td}>It counts. A rule cannot.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>one person signs in from two places too far apart</td><td class={td}>An <a href="/docs/detectors/#impossible-travel">impossible travel</a> detector</td><td class={td}>It connects two logs.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>a service writes far more than usual, or stops, and you do not know the right number</td><td class={td}>A <a href="/docs/detectors/#log-volume">log volume</a> detector</td><td class={td}>It learns what is usual for each hour of the week.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>many weak signs about one address, host or user add up</td><td class={td}>The <a href="/docs/entity-risk/">risk score</a></td><td class={td}>It sums detections over days.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">An alert opens an incident of its own kind, not a security incident. It does not count for the risk score, coverage or compliance.</p>
+  </div>
+
+  <h2 id="roles" class={h2}>Who May See and Do What</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Each role can do what the one before it can.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Role</th><th class={th}>Sees</th><th class={th}>Does</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>Member</strong></td><td class={td}>Detections, incidents, rules, detectors, exceptions, coverage and compliance reports. Scores of addresses and hosts.</td><td class={td}>Works on incidents: create, acknowledge, assign, comment, merge, resolve, delete, mark as false positive, export. Tries a rule on past logs.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Admin</strong></td><td class={td}>Also the scores of users, and which account an incident of such a score is about.</td><td class={td}>Changes rules, packs, rule sources, log sources, exceptions, detectors, alerts, routing, the scope of coverage and the rules of a compliance report. Turns on the score of addresses and hosts, and resets scores.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Owner</strong></td><td class={td}>The same as an admin.</td><td class={td}>Turns the score of users on or off.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Scores of people are only for owners and admins.</strong> The score of a user is an assessment of a person, often an employee, so it is off until an owner turns it on. Read <a href="/docs/entity-risk/#users">what to consider first</a>. Members still see the user names in detections.</p>
+  </div>
+
+  <h2 id="next" class={h2}>Where to Go Next</h2>
+
+  <div class="space-y-4">
+    <p><strong>Finding things</strong></p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><a href="/docs/detection-rules/">Detection Rules</a>: add rules, read their page, test them, exceptions.</li>
+      <li><a href="/docs/log-sources/">Log Sources</a>: tell rules which service sends what, and how its fields are called.</li>
+      <li><a href="/docs/detectors/">Detectors</a>: impossible travel and unusual log volume.</li>
+      <li><a href="/docs/wazuh/">Wazuh</a> and <a href="/docs/osquery/">osquery</a>: what happens on the machines themselves.</li>
+    </ul>
+    <p><strong>Working on what was found</strong></p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><a href="/docs/incidents/">Incidents Inbox</a>: statuses, buttons and the API.</li>
+      <li><a href="/docs/incident-grouping/">Incident Grouping</a>: when an incident opens, what joins it, who is told.</li>
+      <li><a href="/docs/incident-cases/">Priority, TLP and Export</a>: the fields of a case, and what leaves LogTide.</li>
+      <li><a href="/docs/entity-risk/">Entities and Risk Score</a>: weak signs that add up.</li>
+    </ul>
+    <p><strong>Seeing where you stand</strong></p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><a href="/docs/attack-coverage/">ATT&amp;CK Coverage</a>: which attacks your rules can find.</li>
+      <li><a href="/docs/compliance/">Compliance Evidence</a>: what your rules can show an auditor.</li>
+    </ul>
+  </div>
+</DocsLayout>
