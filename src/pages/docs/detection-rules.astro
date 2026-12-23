@@ -88,7 +88,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
 
   <div class="mb-8 space-y-4">
     <p>A Sigma rule says which logs it reads in <code>logsource</code> (product, category, service). Without a mapping, LogTide compares <code>service</code> with the service name of the log, <code>product</code> with the <code>product</code> metadata field, and <code>category</code> with the <code>category</code> metadata field or the service name. Most logs do not carry these.</p>
-    <p>Under <strong>Security → Log sources</strong>, tab <strong>Services</strong>, an owner or admin says what a service sends. The service can be a name or a pattern with <code>*</code>. LogTide suggests mappings for nginx, Apache, web access logs, sshd, auditd, Sysmon, CloudTrail and PostgreSQL. A suggestion does nothing until you confirm it.</p>
+    <p>Under <strong>Security → Setup → Log sources</strong>, an owner or admin says what a service sends, with <strong>Add log source</strong> or by confirming a suggestion with <strong>Review and confirm</strong>. The service can be a name or a pattern with <code>*</code>. LogTide suggests mappings for nginx, Apache, web access logs, sshd, auditd, Sysmon, CloudTrail and PostgreSQL. A suggestion does nothing until you confirm it.</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li><strong>Preview</strong> shows which rules would wake up and what they would have recorded. Nothing is saved.</li>
       <li>A new mapping has a quiet period of 24 hours by default. The rules it wakes record detections but open no incident and notify nobody. You can end it early, or choose none.</li>
@@ -101,7 +101,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
 
   <div class="mb-8 space-y-4">
     <p>SigmaHQ rules use names such as <code>c-ip</code> or <code>CommandLine</code>. On mapped web server, process, auditd and CloudTrail sources, LogTide already reads common names for them, such as <code>client_ip</code> or <code>process.command_line</code>. A field with the exact name always wins.</p>
-    <p>If your logs use another name, add it under <strong>Field names</strong>. New names stay quiet for 24 hours.</p>
+    <p>If your logs use another name, add it under <strong>Field names</strong>, in the Fine tuning part of the Log sources page. New names stay quiet for 24 hours.</p>
   </div>
 
   <h2 id="exceptions" class={h2}>Exceptions</h2>
@@ -123,7 +123,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     </div>
     <p>Comparisons ignore case. A condition on a field the log does not have never matches. <code>entity.ip</code>, <code>entity.user</code> and <code>entity.host</code> stand for the addresses, users and hosts LogTide finds in the log. An exception can have a reason and an expiry date.</p>
     <p>You can start an exception from a match of the preview or from a sample log. The form is filled with what it finds there, such as the service, the address and the user. Check the conditions before you save.</p>
-    <p><strong>Security → Exceptions</strong> lists all of them. Owners and admins can edit them there, and delete several at once with an undo.</p>
+    <p><strong>Security → Rules → Exceptions</strong> lists all of them. Owners and admins can edit them from the menu of each row, and delete several at once with an undo.</p>
   </div>
 
   <h2 id="states" class={h2}>Rule States</h2>
@@ -142,6 +142,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
   <h2 id="trying" class={h2}>Trying a Rule</h2>
 
   <div class="mb-8 space-y-4">
+    <p>The page of a rule, under <strong>Security → Rules → All rules</strong>, shows first what the rule found and how it behaves. <strong>Edit</strong> there opens a side panel with its state, severity, notices and projects. The text of the rule, the preview and the sample logs are under <strong>Definition</strong>, and the versions under <strong>History</strong>.</p>
     <p>The preview runs a rule on stored logs of the last 24 hours, 7 days or 30 days. It records nothing. It shows the number of matches and the newest 20 of them.</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>It reads the newest logs first: at most 50,000, or 150,000 for 30 days.</li>
@@ -149,7 +150,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
       <li>It can run 6 times a minute.</li>
       <li>Unsaved edits of a rule can be previewed before you save them.</li>
     </ul>
-    <p>You can do this before the import too. The <strong>Import rule</strong> window can preview the rule, or try it on one log that you paste, as text or JSON. Nothing is stored.</p>
+    <p>You can do this before the import too. The <strong>Import rule</strong> window, opened with <strong>Import a rule from YAML</strong> in the menu of the rules list, can preview the rule, or try it on one log that you paste, as text or JSON. Nothing is stored.</p>
   </div>
 
   <h2 id="samples" class={h2}>Sample Logs</h2>
@@ -186,6 +187,6 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
   <h2 id="sync" class={h2}>Sync Results</h2>
 
   <div class="mb-8 space-y-4">
-    <p>Each synchronization with SigmaHQ is kept. <strong>Sync results</strong> under Detection rules lists its errors, warnings and unsupported rules, with a search and a CSV download. The last 30 synchronizations of an organization are kept.</p>
+    <p>Each synchronization with SigmaHQ is kept. <strong>Sync results</strong>, opened from the menu of SigmaHQ under <strong>Security → Setup → Rule sources</strong> with <strong>Results of each sync</strong>, lists its errors, warnings and unsupported rules, with a search and a CSV download. The last 30 synchronizations of an organization are kept.</p>
   </div>
 </DocsLayout>

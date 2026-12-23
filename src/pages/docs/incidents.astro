@@ -56,8 +56,10 @@ const keywords = [
       the list updates live.
     </p>
     <p>
-      An incident page shows one merged timeline of events, comments and status history, with
-      actions in the header and a panel specific to the source.
+      An incident page shows what happened first, then one timeline of events, comments and
+      status history, where repeated detections are folded into one line. The case fields are on
+      the side. <strong>Acknowledge</strong> or <strong>Resolve</strong> is the button at the top,
+      and the other actions are in the menu beside it.
     </p>
   </div>
 
@@ -146,7 +148,7 @@ const keywords = [
       <li><strong>Acknowledge</strong> - tells the team you are looking at it. An already acknowledged incident is left unchanged.</li>
       <li><strong>Assign</strong> - to any member of the organization, or to nobody. Assigning to someone outside the organization is rejected.</li>
       <li><strong>Resolve</strong> - closes the incident. You can add a comment first; comments appear in the timeline.</li>
-      <li><strong>Mark false positive</strong> - security incidents only. From a security incident you can also add a detection rule exception based on the logs that matched.</li>
+      <li><strong>Mark as false positive</strong> - security incidents only. From a security incident you can also add a detection rule exception based on the logs that matched.</li>
       <li><strong>Publish to status page</strong> - on a monitor incident, creates a pre-filled <a href="/docs/status-page/">status update</a> for your public page.</li>
     </ul>
 
