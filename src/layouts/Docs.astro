@@ -405,6 +405,15 @@ try {
     @apply list-none space-y-2 pl-0;
   }
 
+  /* Steps keep their numbers. */
+  .docs-content ol.list-decimal {
+    list-style-type: decimal;
+  }
+
+  .docs-content ol.list-decimal:not(.list-inside) {
+    @apply pl-6;
+  }
+
   .docs-content li > p {
     @apply my-0;
   }

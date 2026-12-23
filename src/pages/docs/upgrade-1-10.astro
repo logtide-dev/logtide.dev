@@ -168,7 +168,7 @@ docker compose --profile logging up -d --force-recreate fluent-bit`} />
       <li><strong>Requests have size limits.</strong> A JSON body is at most 1 MB, with more for single logs, receivers and dashboards. Batch and OTLP ingestion keep their own limits. A dashboard holds at most 100 panels, and one person keeps at most 20 live streams open.</li>
       <li><strong>Failed sign-ins slow down the next ones.</strong> After five from one address for one account, that address waits.</li>
       <li><strong>Security pages are arranged differently.</strong> The menu has Overview, Detections, Entities, Rules, Reports and Setup. Links to the old pages still work.</li>
-      <li><strong>Webhook addresses saved on a Sigma rule are not called.</strong> The page of such a rule offers to make a notification channel of the address.</li>
+      <li><strong>Webhook addresses saved on a Sigma rule are not called.</strong> The page of such a rule offers to make a notification destination of the address.</li>
       <li><strong>Database ports listen on this host only.</strong> PostgreSQL, Redis, ClickHouse and MongoDB are published on <code>127.0.0.1</code>. A SQL client or backup on another machine stops reaching them: see <a href="/docs/deployment/#database-ports">what to do</a>.</li>
       <li><strong>The MongoDB profile requires a user.</strong> Set <code>MONGODB_USERNAME</code> and <code>MONGODB_PASSWORD</code> before you start 1.10: the user is created at the first start when the database has none. Without them, and without <code>MONGODB_AUTH=none</code>, MongoDB does not start. A database whose users you made by hand starts as before.</li>
       <li><strong>Syslog is read correctly in more formats.</strong> RFC 5424 and the rsyslog forward format are read, with the new Fluent Bit files. RFC 3164 lines keep their service names, and the whole tag is in <code>metadata.tag</code>. Only lines that were read wrong before change host or service: for example pfSense lines without a host, Cisco lines with a sequence number or a year, and lines that match no format, which now go to the service <code>syslog</code>. Check saved searches and alerts on those.</li>
@@ -185,6 +185,7 @@ docker compose --profile logging up -d --force-recreate fluent-bit`} />
   <div class="mb-8 space-y-4">
     <p>Detectors and the risk score are off until you turn them on.</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><a href="/docs/security/">Security: how it works</a> explains the security part from the start: the words, the first hour, and what to do when an incident opens.</li>
       <li><a href="/docs/detectors/">Detectors</a> notice impossible travel between two sign-ins, and services that write far more than usual or stop.</li>
       <li>The <a href="/docs/entity-risk/">risk score</a> adds up weak signals about one address, host or user.</li>
       <li><a href="/docs/attack-coverage/">ATT&amp;CK coverage</a> shows which attack techniques your rules can find, and what to do next.</li>

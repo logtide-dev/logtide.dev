@@ -46,7 +46,7 @@ export const comparisonGroups: ComparisonGroup[] = [
     title: 'Monitoring and alerts',
     rows: [
       { label: 'Alert rules', free: '5', pro: U, proPlus: U },
-      { label: 'Notification channels', free: '3', pro: U, proPlus: U },
+      { label: 'Notification destinations', free: '3', pro: U, proPlus: U },
       { label: 'Uptime monitors', free: '10', pro: '25', proPlus: '100' },
       { label: 'Fastest check interval', free: '5 minutes', pro: '1 minute', proPlus: '30 seconds' },
       { label: 'Status pages', free: '1', pro: '5', proPlus: U },

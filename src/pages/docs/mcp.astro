@@ -67,7 +67,7 @@ const keywords = [
       <li>Find the errors in the <code>api</code> service from the last hour and show the logs around the worst one.</li>
       <li>Follow a trace by id, with the logs that carry the same trace id.</li>
       <li>Chart a metric, group it by a label and compare it with the previous window.</li>
-      <li>List the alert rules that fired this week and which channels they notify.</li>
+      <li>List the alert rules that fired this week and which destinations they notify.</li>
       <li>Triage error groups and security incidents, then resolve, assign or comment on them.</li>
       <li>Wait for a log to appear while you reproduce a bug, then read it.</li>
     </ul>
@@ -358,7 +358,7 @@ X-API-Key: lp_...`}
       Tools that read project data take <code>projectId</code>. It is optional when the credential
       reaches exactly one project and required otherwise. A project that does not exist and one
       outside the credential give the same <code>Project not found or not accessible</code> error.
-      Tools on organization-level objects (channels, members, saved searches, detection packs) take
+      Tools on organization-level objects (destinations, members, saved searches, detection packs) take
       <code>organizationId</code>, optional when the credential reaches exactly one organization.
       Creates follow the same split: most take a project, while <code>create_saved_search</code>
       and <code>enable_detection_pack</code> take an organization. Single-item tools such as
@@ -493,9 +493,9 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_alert_rules</code></td><td class="py-2 pr-4">Rules of the project plus organization-wide rules of its organization. Without <code>projectId</code>, every reachable project. Each rule lists its notification channels (id, name, type).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_alert_rules</code></td><td class="py-2 pr-4">Rules of the project plus organization-wide rules of its organization. Without <code>projectId</code>, every reachable project. Each rule lists its notification destinations (id, name, type).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_alert_history</code></td><td class="py-2 pr-4">Firings, newest first. <code>ruleId</code>, <code>limit</code> 1 to 100, <code>offset</code> 0 to 1000.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_notification_channels</code></td><td class="py-2 pr-4">Id, name, type and enabled flag of the organization's channels. Nothing from the channel configuration. Available with the Alerts kind, or with write on Security (<code>enable_detection_pack</code> needs channel ids).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_notification_channels</code></td><td class="py-2 pr-4">Id, name, type and enabled flag of the organization's destinations. Nothing from the destination configuration. Available with the Alerts kind, or with write on Security (<code>enable_detection_pack</code> needs destination ids).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_alert_rule</code></td><td class="py-2 pr-4">Creates a log threshold, rate-of-change, metric or span rule in a project, or an organization-wide rule (not a span rule) when <code>projectId</code> is omitted.</td><td class="py-2">Write</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>update_alert_rule</code></td><td class="py-2 pr-4">Edits a rule, including enabling and disabling it. Disabling a rule resolves its open incident and sends the resolve notifications.</td><td class="py-2">Write</td></tr>
           <tr><td class="py-2 pr-4"><code>snooze_alert_rule</code></td><td class="py-2 pr-4">Snoozes until a date within 365 days, or <code>null</code> to end the snooze.</td><td class="py-2">Write</td></tr>
@@ -506,7 +506,7 @@ X-API-Key: lp_...`}
     <p class="text-sm text-muted-foreground">
       Creating or updating a metric alert rule needs the Metrics kind, a span alert rule the Traces
       kind, and a log based rule the Logs kind, on top of write on Alerts. Snoozing needs only write on Alerts. Rules notify through
-      channels only: <code>channelIds</code> come from <code>list_notification_channels</code> and
+      destinations only: <code>channelIds</code> come from <code>list_notification_channels</code> and
       each must belong to the rule's organization. Webhook URLs and email recipients cannot be set
       through MCP.
     </p>
@@ -567,16 +567,17 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_incidents</code>, <code>get_incident</code></td><td class="py-2 pr-4">Incidents with filters <code>status</code>, <code>severity</code>, <code>source</code>. The detail includes comments, history, linked detections and the stored IP reputation and geolocation data of attacker IPs.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_incidents</code>, <code>get_incident</code></td><td class="py-2 pr-4">Incidents with filters <code>status</code>, <code>severity</code>, <code>source</code>. The detail includes comments, history, linked detections and the stored IP reputation and geolocation data of attacker IPs. Of an <a href="/docs/entity-risk/#users">incident about a user account</a>, members get the number of detections only.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detections</code></td><td class="py-2 pr-4">Sigma rule matches, newest first (default 24 hours).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>security_overview</code></td><td class="py-2 pr-4">The dashboard statistics for 24 hours (default), 7 or 30 days.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_sigma_rules</code>, <code>get_sigma_rule</code></td><td class="py-2 pr-4">Rules with filters. The detail has the rule YAML and recent matches.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_sigma_rules</code>, <code>get_sigma_rule</code></td><td class="py-2 pr-4">Rules with filters, <code>state</code> among them. The detail has the rule YAML and recent matches.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detection_packs</code></td><td class="py-2 pr-4">Packs with their activation state.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>update_incident</code></td><td class="py-2 pr-4">Status, severity, assignee, title, description. An invalid transition returns the service's error.</td><td class="py-2">Write</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>acknowledge_incident</code></td><td class="py-2 pr-4">Moves an open incident to investigating.</td><td class="py-2">Write</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>add_incident_comment</code></td><td class="py-2 pr-4">Adds a comment.</td><td class="py-2">Write</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>set_sigma_rule_enabled</code></td><td class="py-2 pr-4">Enables or disables a rule. Enabling honors the active rule limit.</td><td class="py-2">Write</td></tr>
-          <tr><td class="py-2 pr-4"><code>enable_detection_pack</code></td><td class="py-2 pr-4">Enables a pack for the organization, creating organization-wide rules. Honors the active rule limit.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>set_sigma_rule_enabled</code></td><td class="py-2 pr-4">Enables a rule, which puts it in production, or disables it, which turns it off. Enabling honors the active rule limit.</td><td class="py-2">Write</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>set_sigma_rule_state</code></td><td class="py-2 pr-4">Moves a rule to <code>draft</code>, <code>test</code>, <code>production</code> or <code>off</code>. See <a href="/docs/detection-rules/#states">rule states</a>. Rules in test and in production count towards the active rule limit.</td><td class="py-2">Write</td></tr>
+          <tr><td class="py-2 pr-4"><code>enable_detection_pack</code></td><td class="py-2 pr-4">Enables a pack for the organization, creating organization-wide rules in production, or in test with <code>startInTest</code>. Honors the active rule limit.</td><td class="py-2">Write</td></tr>
         </tbody>
       </table>
     </div>
@@ -604,8 +605,8 @@ X-API-Key: lp_...`}
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_detectors</code>, <code>get_detector</code></td><td class="py-2 pr-4"><a href="/docs/detectors/">Detectors</a> with their state, what they watch in words and what they cannot see. The detail adds the latest findings of 30 days, the state of each watched service and the questions about addresses that wait for an answer.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_entities</code></td><td class="py-2 pr-4">Addresses, hosts and user accounts by <a href="/docs/entity-risk/">risk score</a>, with the change in 24 hours, the threshold and the open incident. Filters <code>type</code> and <code>search</code>.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_entity</code></td><td class="py-2 pr-4">Why one of them has its score: for each rule how many times, how many points, first and last. Also its incidents.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_exceptions</code></td><td class="py-2 pr-4">What rules and detectors ignore, until when, who added it and why, and how many matches it held back. For one <code>ruleId</code>, or all.</td><td class="py-2">Read</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_exception</code></td><td class="py-2 pr-4">Makes a rule or detector ignore what meets the conditions. A reason is required. It ends after 30 days unless you give another date, or <code>null</code> for never. Returns how many detections of the last 30 days it would have held back. One that would ignore everything is refused.</td><td class="py-2">Write, owner or admin</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_exceptions</code></td><td class="py-2 pr-4">What rules and detectors ignore, until when, who added it and why, and how many matches it held back. For one <code>ruleId</code>, or all. Long texts and lists of values are shortened.</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_exception</code></td><td class="py-2 pr-4">Makes a rule or detector ignore what meets the conditions. A reason is required. It ends after 30 days unless you give another date, or <code>null</code> for never. It takes two calls: the first saves nothing and returns how many detections of the last 30 days it would have held back, with a <code>confirm</code> code; the second repeats the same exception with the code. One that would ignore everything is refused.</td><td class="py-2">Write, owner or admin</td></tr>
           <tr><td class="py-2 pr-4"><code>answer_detector_question</code></td><td class="py-2 pr-4">Answers the question of an impossible travel detector about an address: <code>office</code>, <code>vpn</code>, <code>attack</code> or <code>not_now</code>. Only a question that waits can be answered.</td><td class="py-2">Write, owner or admin</td></tr>
         </tbody>
       </table>
@@ -679,7 +680,7 @@ X-API-Key: lp_...`}
           </tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_error_issue</code></td><td class="py-2 pr-4">Creates an <a href="/docs/error-issues/">issue</a> in the GitHub, Linear or Jira connected to the project, in two calls. The first returns the draft, where it goes, who can read it and a <code>confirm</code> code, and creates nothing. The second sends the same title and text with the code.</td><td class="py-2">Write, personal token</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>create_error_issue</code></td><td class="py-2 pr-4">Creates an <a href="/docs/error-issues/">issue</a> in the GitHub, Linear or Jira connected to the project, in two calls. The first returns the draft, where it goes, who can read it and a <code>confirm</code> code, and creates nothing. The second sends the same title and text with the code. A code is good once, for the person it was given to and for 15 minutes.</td><td class="py-2">Write, personal token</td></tr>
           <tr><td class="py-2 pr-4"><code>link_error_issue</code></td><td class="py-2 pr-4">Links an issue that already exists. Nothing is written in the tracker.</td><td class="py-2">Write, personal token</td></tr>
         </tbody>
       </table>
@@ -807,7 +808,7 @@ X-API-Key: lp_...`}
         You answer: "It is our vulnerability scanner, it runs every night until the end of January."
       </li>
       <li>
-        The assistant proposes the exception, and after your yes it calls <code>create_exception</code>:
+        The assistant proposes the exception and calls <code>create_exception</code>, which saves nothing yet:
       </li>
     </ol>
 
@@ -826,7 +827,9 @@ X-API-Key: lp_...`}
 
     <p>
       The answer says how many detections of the last 30 days the exception would have held back: 40 of
-      52 here, so the rule still sees everybody else. The assistant can then close the incident with
+      52 here, so the rule still sees everybody else. When a rule found more than 5,000, only the newest
+      5,000 are compared and the answer says so. After your yes the assistant sends the same call again
+      with the <code>confirm</code> code of the answer, and the exception is saved. It can then close the incident with
       <code>update_incident</code>. The exception and the change are in the audit log under your name,
       marked as made through MCP.
     </p>
@@ -854,7 +857,7 @@ X-API-Key: lp_...`}
       <li><strong>Same checks as the REST API.</strong> A write goes through validation, plan and capability limits, project and organization ownership checks and the active rule limits.</li>
       <li><strong>Audited with the token.</strong> Each write adds an audit log entry with the action the REST route records (for example <code>rule.created</code>, <code>dashboard.updated</code> or <code>detectionpack.enabled</code>), with <code>via: "mcp"</code> and the token id in its metadata. Writes whose REST route has no audit entry get one from the tool.</li>
       <li><strong>Personal token required for some actions.</strong> <code>create_dashboard</code>, <code>add_dashboard_panel</code>, <code>create_saved_search</code>, <code>acknowledge_incident</code> and <code>add_incident_comment</code> need a person as author. An organization token calling them gets a tool error that says so.</li>
-      <li><strong>Owner or admin only.</strong> <code>create_maintenance</code>, <code>update_maintenance</code>, <code>set_monitor_enabled</code>, <code>set_sigma_rule_enabled</code>, <code>enable_detection_pack</code> and the tools that change alert rules keep the UI rule. An organization token counts as admin, and a personal token acts with the role the user has in that organization right now.</li>
+      <li><strong>Owner or admin only.</strong> <code>create_maintenance</code>, <code>update_maintenance</code>, <code>set_monitor_enabled</code>, <code>set_sigma_rule_enabled</code>, <code>set_sigma_rule_state</code>, <code>enable_detection_pack</code> and the tools that change alert rules keep the UI rule. An organization token counts as admin, and a personal token acts with the role the user has in that organization right now.</li>
       <li><strong>New in 1.10.</strong> <code>create_exception</code>, <code>answer_detector_question</code>, <code>create_error_issue</code> and <code>link_error_issue</code> need a personal token. The first two also need the owner or admin role; every member can create or link an issue, as in the app.</li>
       <li><strong>Nothing is deleted.</strong> No tool deletes anything. The write tools never set webhook URLs, email recipients or monitor targets.</li>
       <li><strong>Detection packs.</strong> A pack can be enabled through MCP but not disabled. Disable it from the UI.</li>
@@ -883,7 +886,7 @@ X-API-Key: lp_...`}
     <h3 id="never-returned" class="text-lg font-semibold mb-3 scroll-mt-24">What is never returned</h3>
 
     <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
-      <li>Webhook URLs, channel configuration (URLs, headers, auth, routing keys) and email recipients, in alert rules, Sigma rules and channels. Channels appear by id, name, type and enabled flag only.</li>
+      <li>Webhook URLs, destination configuration (URLs, headers, auth, routing keys) and email recipients, in alert rules, Sigma rules and destinations. Destinations appear by id, name, type and enabled flag only.</li>
       <li>Monitor targets beyond scheme, host and port, and monitor HTTP headers or credentials.</li>
       <li>Email addresses of LogTide accounts (members, assignees, authors, recipients). Assignees and authors appear by display name.</li>
       <li>Anything the credential cannot reach: other projects, other organizations, soft-deleted projects.</li>
@@ -914,7 +917,7 @@ X-API-Key: lp_...`}
 
     <ul class="list-disc pl-6 space-y-1 text-muted-foreground">
       <li>Reads run inside the request context of the organization (and, for logs, traces and metrics, the project), so <a href="/docs/lifecycle-hooks/">lifecycle hooks</a> and extensions see them as on a REST request.</li>
-      <li>Exceptions to the full reach rule: organization-wide alert rules are listed to any credential with the Alerts kind that reaches one project of the organization (with redacted values, below). Notification channels and <code>list_members</code> need only one reachable project. A saved search is visible, and can be created, when every project in its state is reachable.</li>
+      <li>Exceptions to the full reach rule: organization-wide alert rules are listed to any credential with the Alerts kind that reaches one project of the organization (with redacted values, below). Notification destinations and <code>list_members</code> need only one reachable project. A saved search is visible, and can be created, when every project in its state is reachable.</li>
       <li>Creating an organization-wide alert rule or dashboard needs full organization reach, and so does a dashboard panel that names no project (also on a project dashboard).</li>
       <li>Project-less error groups are not returned by <code>list_error_groups</code>. <code>get_error_group</code> reads one by id with full reach.</li>
       <li>An incident that groups detections from projects the credential cannot read comes without its aggregate fields: detection count, affected services, MITRE fields, IP data, time window, trace id, description and last event time. Changing its title or description needs full reach.</li>

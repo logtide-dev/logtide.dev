@@ -10,6 +10,7 @@ const headings = [
   { text: "Endpoint Contract", slug: "endpoint-contract", depth: 2 },
   { text: "Tokens", slug: "tokens", depth: 2 },
   { text: "Adapters", slug: "adapters", depth: 2 },
+  { text: "Incidents", slug: "incidents", depth: 2 },
   { text: "Pipeline Guarantees", slug: "pipeline-guarantees", depth: 2 },
   { text: "Management API", slug: "management-api", depth: 2 }
 ];
@@ -320,6 +321,38 @@ Content-Type: application/json`}
       The create dialog exposes the four path fields; <code>levelMap</code> and <code>defaults</code>
       can be set through the API (<code>PATCH /api/v1/projects/{'{projectId}'}/receivers/{'{id}'}</code>
       with a <code>fieldMapping</code> object).
+    </p>
+  </div>
+
+  <h2 id="incidents" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
+    Incidents
+  </h2>
+
+  <div class="mb-8 space-y-4">
+    <p>
+      Receivers of type <strong>Grafana</strong>, <strong>Alertmanager</strong> and
+      <strong>Generic JSON</strong> can open incidents. Under <strong>What it creates</strong>, choose
+      <strong>Logs</strong>, <strong>Incidents</strong> or <strong>Logs and incidents</strong>. With
+      <strong>Incidents</strong> alone, no log is stored. New in 1.10.
+    </p>
+    <ul class="list-disc list-outside space-y-2 pl-5 text-sm">
+      <li><strong>Grafana and Alertmanager</strong>: use the URL in a Grafana webhook contact point or an Alertmanager webhook receiver. A new receiver creates incidents. One alert group is one incident. The severity comes from the <code>severity</code> label, medium without one.</li>
+      <li><strong>Any other tool</strong>: use a <strong>Generic JSON</strong> receiver, which creates logs until you change it. Say which fields hold the title and the key. You can also name the fields for status, severity, host and link.</li>
+      <li><strong>Wazuh</strong> works another way: its alerts become logs and <a href="/docs/wazuh/">detections</a>, and the detections are grouped into security incidents.</li>
+      <li><strong>GitHub, Uptime and Odoo</strong> receivers create logs only. A <a href="/docs/detection-rules/">detection rule</a> or an alert on those logs can open an incident.</li>
+    </ul>
+    <p>
+      For Grafana, Alertmanager and Generic JSON, these incidents have the source
+      <code>external</code> and are not security incidents. A message with the same key updates the
+      same incident. When the source says it is resolved, the incident is resolved, unless somebody
+      is working on it: then only its timeline says so. An incident closed by hand does not open again
+      just because the source repeats the same alert. Above 60 new incidents an hour from one
+      receiver, the rest are collected in one.
+    </p>
+    <p>
+      No notice is sent unless you tick <strong>Notify when an incident opens</strong>, because the
+      source usually tells people already. To see what a message would do before you save, paste it in
+      <strong>Try a message</strong>.
     </p>
   </div>
 

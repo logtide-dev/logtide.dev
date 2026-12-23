@@ -1,0 +1,91 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "Why Rules Need Them", slug: "why", depth: 2 },
+  { text: "Confirming a Log Source", slug: "confirm", depth: 2 },
+  { text: "The Quiet Period", slug: "quiet", depth: 2 },
+  { text: "Field Names", slug: "fields", depth: 2 },
+  { text: "Proxies", slug: "proxies", depth: 2 }
+];
+
+const keywords = [
+  "Sigma logsource mapping",
+  "Sigma field names",
+  "Sigma rules nginx",
+  "SIEM log sources"
+];
+
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Log Sources"
+  description="Tell the detection rules of LogTide what each service sends: confirm log sources, the quiet period, field names and the addresses of your proxies."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:list-tree" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Log Sources</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-4">
+    A log source says what a service sends, for example that <code>shop-nginx</code> writes the logs of a web server. With it, <a href="/docs/detection-rules/">rules</a> for that kind of logs know where to look.
+  </p>
+
+  <SecurityGuideLink />
+
+  <h2 id="why" class={h2}>Why Rules Need Them</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A public rule cannot know the names of your services. It says which kind of logs it reads, in <code>logsource</code>: a category such as <code>webserver</code>, a product such as <code>linux</code>, a service such as <code>sshd</code>.</p>
+    <p>Without a confirmed log source, LogTide can only compare names. It looks for <code>service</code> in the service name of the log, for <code>product</code> in the <code>product</code> metadata field, and for <code>category</code> in the <code>category</code> metadata field or the service name. Most logs do not carry these, so the rule never matches.</p>
+  </div>
+
+  <h2 id="confirm" class={h2}>Confirming a Log Source</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Open <strong>Security → Setup → Log sources</strong>. Owners and admins can change this page.</p>
+    <ol class="list-decimal list-inside space-y-2 ml-2">
+      <li>Under <strong>Waiting for you to confirm</strong> are the services that LogTide recognized in the logs of the last 7 days: nginx, Apache, IIS and other web servers, sshd, auditd, Sysmon, CloudTrail and PostgreSQL. Press <strong>Review and confirm</strong>. For another service, use <strong>Add log source</strong>.</li>
+      <li>Press <strong>Preview</strong>. It shows which rules wake up, and what they would have recorded in the last 7 days. Nothing is saved.</li>
+      <li>Choose the <a href="#quiet">quiet period</a>, then press <strong>Confirm</strong> or <strong>Add</strong>.</li>
+    </ol>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A suggestion does nothing until you confirm it.</li>
+      <li>The name of the service can have <code>*</code> for any text, for example <code>nginx*</code>.</li>
+      <li>A log source only adds. Rules that matched before still match.</li>
+      <li>An organization can have up to 1,000.</li>
+    </ul>
+  </div>
+
+  <h2 id="quiet" class={h2}>The Quiet Period</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A new log source can wake many rules at once. For 24 hours, unless you choose otherwise, those rules record what they find but open no incident and notify nobody. Use the time to look at their detections. You can choose no quiet period, or end it early with <strong>End the quiet period now</strong> in the menu of the row.</p>
+  </div>
+
+  <h2 id="fields" class={h2}>Field Names</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Rules also ask for fields by a fixed name, such as <code>c-ip</code> or <code>CommandLine</code>, and your logs may call them something else. For confirmed sources of web servers, processes, auditd and CloudTrail, LogTide already reads the common names, such as <code>client_ip</code> or <code>process.command_line</code>. A field with the exact name always wins.</p>
+    <p>If your logs use yet another name, add it under <strong>Fine tuning → Field names</strong> on the same page. It applies only to services with a confirmed log source, and your logs are not changed. New names stay quiet for 24 hours.</p>
+    <p>If the value is only in the text of the message, there is no field to name. Take it out with a <a href="/docs/log-pipelines/">log pipeline</a> first.</p>
+  </div>
+
+  <h2 id="proxies" class={h2}>Proxies</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>If a load balancer, a CDN or an office NAT stands in front of your servers, its address can be in every log. It is not the attacker. List such addresses under <strong>Fine tuning → Proxies</strong>. LogTide then looks at who came through them, in <code>X-Forwarded-For</code> and similar fields.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Add single addresses or ranges, up to 200. They apply to new detections.</li>
+      <li>LogTide suggests addresses that many clients seem to come through. Add one only if it is yours or your provider's. An attacker can make its own address look like a proxy, and would no longer be blamed.</li>
+      <li>Through the API: <code>PUT /api/v1/siem/settings</code> with <code>organizationId</code> and <code>proxyIps</code>.</li>
+    </ul>
+  </div>
+</DocsLayout>

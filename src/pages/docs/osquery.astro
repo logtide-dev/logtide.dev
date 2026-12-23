@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import { Code } from 'astro:components';
 import { Icon } from 'astro-icon/components';
 
@@ -33,9 +34,11 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <h1 class="text-3xl font-bold">osquery</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
-    osquery writes the results of its scheduled queries to a file. Fluent Bit sends each line to LogTide, and a log pipeline turns it into fields. There is no special receiver.
+  <p class="text-lg text-muted-foreground mb-4">
+    osquery answers questions about a machine, such as which users exist and which ports are open. It writes the results of scheduled queries to a file. Fluent Bit sends each line to LogTide, and a log pipeline turns it into fields for your <a href="/docs/detection-rules/">rules</a>. There is no special receiver.
   </p>
+
+  <SecurityGuideLink />
 
   <h2 id="need" class={h2}>What You Need</h2>
 
@@ -124,7 +127,7 @@ detection:
   condition: selection and not first_run
 level: medium`}
     />
-    <p>Import it under <strong>Security → Rules → All rules</strong>, with <strong>Import a rule from YAML</strong> in the menu. It is saved as a <a href="/docs/detection-rules/#states">draft</a>, so move it to test or production. See <a href="/docs/detection-rules/">Detection Rules</a>, and <a href="/docs/incident-grouping/">Incident Grouping</a> for when detections open an incident.</p>
+    <p><a href="/docs/detection-rules/#import">Import it</a> under <strong>Security → Rules → All rules</strong>. It is saved as a draft, so move it to test or production. See <a href="/docs/incident-grouping/">Incident Grouping</a> for when detections open an incident.</p>
     <p class="text-sm text-muted-foreground">The first run of a query reports every row as added, with <code>counter</code> 0. The rule leaves those out. An account that exists before <code>osqueryd</code> has ever run is part of that first run.</p>
   </div>
 </DocsLayout>

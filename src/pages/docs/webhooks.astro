@@ -12,7 +12,7 @@ const headings = [
   { text: "Event Types", slug: "event-types", depth: 2 },
   { text: "Discord Destinations", slug: "discord-destinations", depth: 2 },
   { text: "Slack and Teams Destinations", slug: "slack-and-teams-destinations", depth: 2 },
-  { text: "PagerDuty Channels", slug: "pagerduty-channels", depth: 2 },
+  { text: "PagerDuty Destinations", slug: "pagerduty-channels", depth: 2 },
   { text: "Verifying Signatures", slug: "verifying-signatures", depth: 2 },
   { text: "SSRF Protection", slug: "ssrf-protection", depth: 2 },
   { text: "Replaying Deliveries", slug: "replaying-deliveries", depth: 2 },
@@ -32,7 +32,7 @@ const keywords = [
   "alert.resolved webhook",
   "metric alert webhook",
   "span alert webhook",
-  "PagerDuty notification channel"
+  "PagerDuty notification destination"
 ];
 ---
 
@@ -51,7 +51,7 @@ const keywords = [
 
   <p class="text-lg text-muted-foreground mb-8">
     LogTide delivers events - alerts, anomalies, errors, monitor status changes, security
-    incidents, and notification-channel webhooks - to your endpoints through a centralized
+    incidents, and notification destination webhooks - to your endpoints through a centralized
     dispatcher with SSRF protection, retry with exponential backoff, a dead-letter queue, and
     delivery logging.
   </p>
@@ -63,7 +63,7 @@ const keywords = [
   <div class="mb-8 space-y-4">
     <p>
       Every outbound delivery - whether it originates from an alert rule, an uptime monitor, an
-      error group, a security incident, or a notification channel - flows through one well-tested
+      error group, a security incident, or a notification destination - flows through one well-tested
       dispatcher. That gives every webhook the same guarantees:
     </p>
 
@@ -249,7 +249,7 @@ const event = parseWebhookEvent(body);`}
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>project.health.resolved</code></td><td class="py-2">A project health issue cleared. Same <code>data</code> shape as <code>project.health.opened</code>, with <code>resolved_at</code> set.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hardware.health.degraded</code></td><td class="py-2">A hardware host got worse: from ok to warning or critical, or from warning to critical. Not sent for muted hosts.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>hardware.health.recovered</code></td><td class="py-2">A hardware host that had an open hardware incident is healthy again. Same <code>data</code> shape as <code>hardware.health.degraded</code>.</td></tr>
-          <tr><td class="py-2 pr-4"><code>channel.test</code></td><td class="py-2">A test delivery sent when verifying a notification channel.</td></tr>
+          <tr><td class="py-2 pr-4"><code>channel.test</code></td><td class="py-2">A test delivery sent when verifying a notification destination.</td></tr>
         </tbody>
       </table>
     </div>
@@ -727,14 +727,14 @@ const event = parseWebhookEvent(body);`}
       Discord's webhook endpoint only accepts bodies carrying <code>content</code>,
       <code>embeds</code> or file parts, and rejects anything else with HTTP 400. A webhook whose
       URL is a Discord endpoint therefore receives a Discord message instead of the envelope - no
-      channel setting or extra configuration is involved.
+      destination setting or extra configuration is involved.
     </p>
 
     <p>
       Detection covers host <code>discord.com</code> or <code>discordapp.com</code> (including
       subdomains such as <code>ptb.</code> and <code>canary.</code>) with a path starting
       <code>/api/webhooks/</code> or <code>/api/v10/webhooks/</code>. It applies to every source - 
-      channel test, monitors, alerts, security incidents, error groups - as well as retries and
+      destination test, monitors, alerts, security incidents, error groups - as well as retries and
       replays.
     </p>
 
@@ -805,25 +805,25 @@ const event = parseWebhookEvent(body);`}
 
     <p class="text-sm text-muted-foreground">
       Both formats apply to every source (alerts, alert resolutions, monitors, security incidents,
-      error groups, channel tests), retries and replays, and the delivery log keeps the envelope. The signature covers the bytes actually sent, as for Discord. Test a destination before saving it from
+      error groups, destination tests), retries and replays, and the delivery log keeps the envelope. The signature covers the bytes actually sent, as for Discord. Test a destination before saving it from
       the destination form. See <a href="/docs/notification-routing/">Notification Routing</a>
       for how destinations are chosen.
     </p>
   </div>
 
   <h2 id="pagerduty-channels" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
-    PagerDuty Channels
+    PagerDuty Destinations
   </h2>
 
   <div class="mb-8 space-y-4">
     <p>
-      A notification channel of type PagerDuty holds an Events API v2 routing key and posts to
+      A notification destination of type PagerDuty holds an Events API v2 routing key and posts to
       <code>https://events.pagerduty.com/v2/enqueue</code> through the same dispatcher: persisted,
       retried with backoff on 429 and 5xx, and dead-lettered after the last attempt. A new incident
-      that routes to the channel sends a <code>trigger</code> event with the dedup key
+      that routes to the destination sends a <code>trigger</code> event with the dedup key
       <code>incident:&lt;incident id&gt;</code>, the incident title as summary, the severity mapped
       to the PagerDuty levels critical, error, warning or info, and a link back to the incident.
-      The Test button of the channel triggers and immediately resolves, so it never leaves an open
+      The Test button of the destination triggers and immediately resolves, so it never leaves an open
       incident behind.
     </p>
   </div>

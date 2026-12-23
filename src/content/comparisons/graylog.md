@@ -284,7 +284,7 @@ Compare LogTide and Graylog results for 1-2 weeks:
 | GELF input | HTTP API / SDK | Direct HTTP ingestion |
 | Syslog input | Fluent Bit relay | Forward via Fluent Bit |
 | Alert Condition | Alert Rule | Similar functionality |
-| Notification | Webhook / Email | Alert delivery channels |
+| Notification | Webhook / Email | Alert delivery destinations |
 | Content Pack | N/A | Use Sigma rules from SigmaHQ |
 | Lookup Table | metadata JSON | Store enrichment data in metadata |
 | Graylog Security | Sigma Rules + SIEM | Built-in, no extra license |

@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import { Icon } from 'astro-icon/components';
 
 const headings = [
@@ -34,13 +35,16 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <h1 class="text-3xl font-bold">Incident Grouping</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
-    From 1.10, detections of Sigma rules are grouped into security incidents by attacker, not one by one. Detections from <a href="/docs/wazuh/">Wazuh</a> are grouped the same way, with one difference for <a href="/docs/wazuh/#quiet">changed files</a>.
+  <p class="text-lg text-muted-foreground mb-4">
+    LogTide puts the detections about one attacker into one security incident, so that you work on one case instead of a hundred matches. This page says when an incident opens, what joins it and who is told.
   </p>
+
+  <SecurityGuideLink />
 
   <h2 id="who" class={h2}>Who the Attacker Is</h2>
 
   <div class="mb-8 space-y-4">
+    <p>For example, 203.0.113.50 calls a PHP file in the upload folder of a web server four times in ten minutes. A <a href="/docs/detection-rules/#what">rule</a> with severity high makes four detections. They have the address in common, so they become one incident, called <code>Suspicious activity from 203.0.113.50</code>.</p>
     <p>LogTide reads addresses, users and hosts from the log of each detection, from the usual field names such as <code>client.ip</code>, <code>src_ip</code>, <code>user</code> or <code>host</code>. It groups by the first of these it finds: a public address, a private address, a user, a host, then the service.</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>A public address is the attacker: its detections go into one incident, whatever the rule.</li>
@@ -48,7 +52,8 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
       <li>Each project is grouped on its own.</li>
       <li>Values hidden by PII masking are not used. Hashed values are.</li>
     </ul>
-    <p class="text-sm text-muted-foreground">A log can carry the address of your own proxy or NAT. Owners and admins can list those addresses or ranges, up to 200, with <code>PUT /api/v1/siem/settings</code> and <code>&#123;"proxyIps": [...]&#125;</code>, so that they identify nobody.</p>
+    <p>If a proxy or NAT stands in front of your servers, its address can be in every log. <a href="/docs/log-sources/#proxies">List your proxies</a>, so that they are not taken for the attacker.</p>
+    <p class="text-sm text-muted-foreground">Detections from <a href="/docs/wazuh/">Wazuh</a> are grouped the same way, with one difference for <a href="/docs/wazuh/#quiet">changed files</a>.</p>
   </div>
 
   <h2 id="opening" class={h2}>When an Incident Opens</h2>
@@ -79,17 +84,26 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
       <li>A new detection of the group joins an open or acknowledged incident if it comes less than 24 hours after the last one and the incident is less than 7 days old.</li>
       <li>A detection with the same trace id as one in the incident can join it too, up to 10 entities.</li>
       <li>After an incident is resolved, the next activity opens a new incident that links to the previous one.</li>
-      <li>Marking an incident as false positive keeps its rules quiet for that group for 24 hours. The detections are still recorded.</li>
+      <li>Marking an incident as <a href="/docs/incidents/#false-positive">false positive</a> keeps its rules quiet for 24 hours, only for the addresses, users and hosts already in it. The detections are still recorded.</li>
     </ul>
   </div>
 
   <h2 id="notices" class={h2}>Notices</h2>
 
   <div class="mb-8 space-y-4">
+    <p>There are two kinds of notices. Each has its own default under <strong>Settings → Notifications → <a href="/docs/notification-routing/">Routing</a></strong>. Without a default, owners and admins get an email, if the server can send email.</p>
+    <p><strong>Security incidents</strong> tell you about a case:</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>A new incident is announced once.</li>
       <li>When the severity rises or new high rules appear, one update is sent. Updates of one incident are collected for 5 minutes.</li>
       <li>When more than 10 new incidents open in an hour, you get a summary instead of one message each: at most one an hour, or one every 10 minutes if one is critical.</li>
+      <li>In the app, all members are told about high and critical incidents, and owners and admins about the others.</li>
     </ul>
+    <p><strong>Security detections</strong> tell you that a rule in production matched, also when no incident opens:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>One rule sends at most one notice every 5 minutes, unless you change <a href="/docs/detection-rules/#notices">its time between notices</a>.</li>
+      <li>When the notice of an incident already covers the detections, the default destinations do not get a second one. Destinations chosen on the rule itself still do.</li>
+    </ul>
+    <p>A rule in test, or in a <a href="/docs/log-sources/#quiet">quiet period</a>, tells nobody.</p>
   </div>
 </DocsLayout>

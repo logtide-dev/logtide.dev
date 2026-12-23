@@ -223,7 +223,7 @@ At this point you have clean, structured Log4j2 logs in CloudWatch. Now let's ma
 
 Zero code changes: keep Log4j2 exactly as configured above and forward the function's log group to LogTide with a CloudWatch subscription filter and a small forwarder function.
 
-This is the same pattern used for Node.js functions, so follow the forwarder setup in the [AWS Lambda integration guide](/integrations/aws-lambda/#approach-2-cloudwatch-to-logtide-forwarding). The JSON layout from Step 1 pays off here: each event is already structured JSON, so the forwarder can map `level`, `message`, and your context fields (such as `orderId`) into LogTide's structured metadata instead of shipping opaque text lines. Set the function's log format to JSON for this; in text format the forwarder only sees plain lines.
+This is the same pattern used for Node.js functions, so follow the forwarder setup in the [AWS Lambda integration guide](/integrations/aws-lambda/#option-2-forward-cloudwatch-logs). The JSON layout from Step 1 pays off here: each event is already structured JSON, so the forwarder can map `level`, `message`, and your context fields (such as `orderId`) into LogTide's structured metadata instead of shipping opaque text lines. Set the function's log format to JSON for this; in text format the forwarder only sees plain lines.
 
 **Choose this approach when** you have many existing Java functions, you can't modify their code, or you want CloudWatch to remain the primary sink with LogTide as the search and alerting layer.
 

@@ -1,37 +1,43 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
+import { Code } from 'astro:components';
 import { Icon } from 'astro-icon/components';
 
 const headings = [
-  { text: "Rules That Cannot Run", slug: "supported", depth: 2 },
-  { text: "Rules That Can or Cannot Match", slug: "can-match", depth: 2 },
-  { text: "Log Source Mappings", slug: "log-sources", depth: 2 },
-  { text: "Field Names", slug: "fields", depth: 2 },
-  { text: "Exceptions", slug: "exceptions", depth: 2 },
+  { text: "What a Rule Is", slug: "what", depth: 2 },
+  { text: "Adding Rules", slug: "add", depth: 2 },
+  { text: "Write or Import One", slug: "import", depth: 3 },
+  { text: "Detection Packs", slug: "packs", depth: 3 },
+  { text: "SigmaHQ", slug: "sigmahq", depth: 3 },
+  { text: "Your Own Repository", slug: "repositories", depth: 3 },
   { text: "Rule States", slug: "states", depth: 2 },
+  { text: "Reading the Page of a Rule", slug: "page", depth: 2 },
+  { text: "Rules That Can or Cannot Match", slug: "can-match", depth: 2 },
   { text: "Trying a Rule", slug: "trying", depth: 2 },
-  { text: "Sample Logs", slug: "samples", depth: 2 },
   { text: "From Test to Production", slug: "promotion", depth: 2 },
-  { text: "Versions", slug: "versions", depth: 2 },
-  { text: "Sync Results", slug: "sync", depth: 2 }
+  { text: "Exceptions", slug: "exceptions", depth: 2 },
+  { text: "Changing a Rule", slug: "changing", depth: 2 },
+  { text: "Rules That Cannot Run", slug: "supported", depth: 2 }
 ];
 
 const keywords = [
   "Sigma rules LogTide",
-  "Sigma logsource mapping",
-  "Sigma field names",
+  "write a Sigma rule",
   "Sigma exceptions",
-  "SigmaHQ sync"
+  "SigmaHQ sync",
+  "detection packs"
 ];
 
 const th = "py-2 pr-4 font-semibold";
 const td = "py-2 pr-4";
 const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+const h3 = "text-lg font-semibold scroll-mt-24";
 ---
 
 <DocsLayout
   title="Detection Rules"
-  description="Sigma rules in LogTide: which rules can run and which can match, log source mappings, field names, exceptions, testing rules, versions and sync results."
+  description="Sigma rules in LogTide: what a rule is, how to write, import or sync rules, how to read their page, test them, add exceptions and move them to production."
   keywords={keywords}
   headings={headings}
 >
@@ -42,90 +48,87 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <h1 class="text-3xl font-bold">Detection Rules</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
-    Sigma rules run on your logs as they arrive. From 1.10 LogTide says whether each rule can run and whether it can match anything you send.
+  <p class="text-lg text-muted-foreground mb-4">
+    A detection rule describes a suspicious log. LogTide compares every new log with your rules, and each match is a detection.
   </p>
 
-  <p class="mb-8">What one log cannot show, such as an impossible trip between two sign-ins, is the work of <a href="/docs/detectors/">detectors</a>. To see which attack techniques your rules can find, see <a href="/docs/attack-coverage/">ATT&amp;CK Coverage</a>. To use them as evidence for a standard, see <a href="/docs/compliance/">Compliance Evidence</a>.</p>
+  <SecurityGuideLink />
 
-  <h2 id="supported" class={h2}>Rules That Cannot Run</h2>
+  <h2 id="what" class={h2}>What a Rule Is</h2>
 
   <div class="mb-8 space-y-4">
-    <p>A Sigma rule in LogTide checks each log on its own. A new rule that needs more than that, or a feature LogTide does not have, is marked <strong>Not supported</strong>, says why, and stays off:</p>
+    <p>Rules are written in <a href="https://sigmahq.io/">Sigma</a>, an open format in YAML. This one finds calls to a PHP file in the upload folder of a web server:</p>
+    <Code
+      lang="yaml"
+      theme="one-dark-pro"
+      code={`title: PHP file called in the upload folder
+description: Uploads should be pictures. A PHP file there can be a way in.
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|startswith: /uploads/
+    cs-uri-stem|endswith: .php
+  condition: selection
+level: high
+tags:
+  - attack.persistence
+  - attack.t1505.003`}
+    />
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li>time windows (<code>timeframe</code>) and aggregations such as <code>| count()</code> and <code>near</code>;</li>
-      <li>Sigma correlation rules and filter rules;</li>
-      <li>the modifiers <code>|neq</code>, <code>|fieldref</code>, <code>|expand</code> and the time part modifiers such as <code>|hour</code>, and unknown modifiers;</li>
-      <li>regular expressions that use constructs LogTide cannot run, are longer than allowed or could take too long;</li>
-      <li>a condition that names a selection that does not exist, an empty selection or an invalid address range.</li>
+      <li><code>logsource</code> says which logs it reads. LogTide knows which services those are from your <a href="/docs/log-sources/">log sources</a>.</li>
+      <li><code>detection</code> says what the log must have. Here the path has to start with one text and end with another.</li>
+      <li><code>level</code> is the severity of its detections: informational, low, medium, high or critical. It decides <a href="/docs/incident-grouping/#opening">when an incident opens</a>.</li>
+      <li><code>tags</code> name the kind of attack in ATT&amp;CK. <a href="/docs/attack-coverage/">Coverage</a> reads them.</li>
     </ul>
-    <p>To count events, use a <a href="/docs/api/#alerts">log alert</a> with a threshold.</p>
-
-    <h3 id="ignores-the-count" class="text-lg font-semibold scroll-mt-24">Existing rules with a count or a time window</h3>
-    <p>Rules with <code>count()</code> or <code>timeframe</code> that you had before 1.10 are not switched off. They keep running as before, on every matching log. They are marked <strong>ignores the count</strong>, and a notice asks the owner to decide: replace the rule with an alert rule, change it, or keep it as it is.</p>
-    <p class="text-sm text-muted-foreground">After the upgrade to 1.10, existing rules with other unsupported features are switched off, and owners and admins are told which.</p>
+    <p><strong>A rule sees one log at a time.</strong> It cannot count or connect logs. To be told about many failed sign-ins in five minutes, use an <a href="/docs/api/#alerts">alert</a> with a threshold. For an impossible trip between two sign-ins, use a <a href="/docs/detectors/">detector</a>.</p>
   </div>
 
-  <h2 id="can-match" class={h2}>Rules That Can or Cannot Match</h2>
+  <h2 id="add" class={h2}>Adding Rules</h2>
 
   <div class="mb-8 space-y-4">
-    <p>A rule can be valid and still never fire, because no log has the fields it reads. For each project LogTide looks at samples of the logs of the last seven days and shows:</p>
+    <p>All rules are under <strong>Security → Rules → All rules</strong>. Owners and admins can add and change them. There are four ways to add rules:</p>
     <div class="overflow-x-auto">
       <table class="w-full text-sm border-collapse">
         <thead>
-          <tr class="border-b border-border text-left"><th class={th}>Shown</th><th class={th}>Meaning</th></tr>
+          <tr class="border-b border-border text-left"><th class={th}>Way</th><th class={th}>Good for</th><th class={th}>They start in</th></tr>
         </thead>
         <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class={td}><strong>Can match</strong></td><td class={td}>A service sends the right kind of logs with the fields the rule reads.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}><strong>Missing fields</strong></td><td class={td}>The right kind of logs arrive, but they lack fields the rule reads. The page lists them.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}><strong>No matching logs</strong></td><td class={td}>No service is known to send what the rule reads.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}><strong>Not supported</strong></td><td class={td}>The rule cannot run.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><a href="#import">Write or import one</a></td><td class={td}>Something only you have</td><td class={td}>Draft</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><a href="#packs">Detection pack</a></td><td class={td}>A first small set</td><td class={td}>Production, or test if you tick it</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><a href="#sigmahq">SigmaHQ</a></td><td class={td}>Public rules for logs you already send</td><td class={td}>Test, unless you change it</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><a href="#repositories">Your own repository</a></td><td class={td}>A team that keeps its rules in git</td><td class={td}>Test, unless you change it</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="text-sm text-muted-foreground">The rules list can be filtered by this state.</p>
-  </div>
+    <p class="text-sm text-muted-foreground">Your plan can limit how many rules run. Rules in test count too.</p>
 
-  <h2 id="log-sources" class={h2}>Log Source Mappings</h2>
+    <h3 id="import" class={h3}>Write or import one</h3>
+    <p>Choose <strong>Import a rule from YAML</strong> in the menu at the top of the list. Write the rule there, paste it, or upload a file. LogTide checks it as you type. You can try it on past logs, or on one log that you paste as text or JSON. Nothing is stored until you press <strong>Import rule</strong>.</p>
+    <p>One file holds one rule, up to 64 KiB. The rule is saved as a draft, so move it to test to run it. A rule imported through the API starts in production, unless the request sends another <code>state</code>.</p>
 
-  <div class="mb-8 space-y-4">
-    <p>A Sigma rule says which logs it reads in <code>logsource</code> (product, category, service). Without a mapping, LogTide compares <code>service</code> with the service name of the log, <code>product</code> with the <code>product</code> metadata field, and <code>category</code> with the <code>category</code> metadata field or the service name. Most logs do not carry these.</p>
-    <p>Under <strong>Security → Setup → Log sources</strong>, an owner or admin says what a service sends, with <strong>Add log source</strong> or by confirming a suggestion with <strong>Review and confirm</strong>. The service can be a name or a pattern with <code>*</code>. LogTide suggests mappings for nginx, Apache, web access logs, sshd, auditd, Sysmon, CloudTrail and PostgreSQL. A suggestion does nothing until you confirm it.</p>
+    <h3 id="packs" class={h3}>Detection packs</h3>
+    <p>A pack is a small set of rules that comes with LogTide. Choose <strong>Browse detection packs</strong> in the same menu. Four packs are about security: Auth &amp; Security, Antivirus &amp; Malware, Rootkit Detection and File Integrity Monitoring. The last three need the logs of a tool that does the scan, such as ClamAV, rkhunter or AIDE.</p>
+    <p>Before you press <strong>Enable pack</strong> you can change the severity of each rule, choose destinations and tick <strong>Start in test</strong>. Without the tick the rules start in production. Disabling a pack turns its rules off and keeps their detections.</p>
+
+    <h3 id="sigmahq" class={h3}>SigmaHQ</h3>
+    <p>SigmaHQ is the public collection of Sigma rules. Press <strong>Sync from SigmaHQ</strong> and choose single rules or whole categories. Choose only what fits the logs you send. From <a href="/docs/attack-coverage/#sigmahq">ATT&amp;CK Coverage</a> you can also add the rules for one technique.</p>
+    <p>How they are kept up to date is under <strong>Security → Setup → Rule sources</strong>, in the menu of SigmaHQ, with <strong>Settings</strong>:</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li><strong>Preview</strong> shows which rules would wake up and what they would have recorded. Nothing is saved.</li>
-      <li>A new mapping has a quiet period of 24 hours by default. The rules it wakes record detections but open no incident and notify nobody. You can end it early, or choose none.</li>
-      <li>A mapping only adds: rules that matched before still match.</li>
-      <li>An organization can have up to 1,000 mappings.</li>
+      <li><strong>When a release comes out</strong>: update every night, or review the changes first.</li>
+      <li><strong>Imported rules start in</strong>: test by default.</li>
+      <li><strong>Stay on release</strong>: follow the newest one, or keep one you name.</li>
     </ul>
-  </div>
+    <p id="sync" class="scroll-mt-24">An update changes only the rules you have, and keeps your own changes to them. A rule that SigmaHQ removed is turned off, not deleted. <strong>Results of each sync</strong>, in the same menu, lists errors, warnings and rules that cannot run, with a search and a CSV download. The last 30 are kept.</p>
 
-  <h2 id="fields" class={h2}>Field Names</h2>
-
-  <div class="mb-8 space-y-4">
-    <p>SigmaHQ rules use names such as <code>c-ip</code> or <code>CommandLine</code>. On mapped web server, process, auditd and CloudTrail sources, LogTide already reads common names for them, such as <code>client_ip</code> or <code>process.command_line</code>. A field with the exact name always wins.</p>
-    <p>If your logs use another name, add it under <strong>Field names</strong>, in the Fine tuning part of the Log sources page. New names stay quiet for 24 hours.</p>
-  </div>
-
-  <h2 id="exceptions" class={h2}>Exceptions</h2>
-
-  <div class="mb-8 space-y-4">
-    <p>An exception silences one rule for known good activity. It has 1 to 5 conditions, and all must match:</p>
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm border-collapse">
-        <thead>
-          <tr class="border-b border-border text-left"><th class={th}>Operator</th><th class={th}>Matches</th></tr>
-        </thead>
-        <tbody class="text-muted-foreground">
-          <tr class="border-b border-border/50"><td class={td}><code>equals</code></td><td class={td}>The field is the value.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}><code>contains</code></td><td class={td}>The field holds the text.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}><code>in</code></td><td class={td}>The field is one of up to 50 values.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}><code>cidr</code></td><td class={td}>The field is an address in one of the ranges.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>Comparisons ignore case. A condition on a field the log does not have never matches. <code>entity.ip</code>, <code>entity.user</code> and <code>entity.host</code> stand for the addresses, users and hosts LogTide finds in the log. An exception can have a reason and an expiry date.</p>
-    <p>You can start an exception from a match of the preview or from a sample log. The form is filled with what it finds there, such as the service, the address and the user. Check the conditions before you save.</p>
-    <p><strong>Security → Rules → Exceptions</strong> lists all of them. Owners and admins can edit them from the menu of each row, and delete several at once with an undo.</p>
+    <h3 id="repositories" class={h3}>Your own repository</h3>
+    <p>If you keep rules in git, press <strong>Add repository</strong> under <strong>Security → Setup → Rule sources</strong>. LogTide reads the <code>.yml</code> and <code>.yaml</code> files and never writes to the repository.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Give the https address used to clone it. A branch or tag, a folder and a project are optional.</li>
+      <li>A private repository needs an access token that can read the code. It is stored encrypted, so the server needs an <a href="/docs/encryption-key/">encryption key</a>.</li>
+      <li>It is checked every night. <strong>Update every night</strong> applies the changes. With <strong>Review changes first</strong> nothing changes until you accept it, the first rules included.</li>
+      <li>If a sync would turn off many rules at once, it waits for you in both cases. An emptied folder or a wrong branch looks like that.</li>
+    </ul>
   </div>
 
   <h2 id="states" class={h2}>Rule States</h2>
@@ -137,27 +140,58 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
       <li><strong>Production</strong>: runs, opens incidents and notifies.</li>
       <li><strong>Off</strong>: does not run.</li>
     </ul>
-    <p>A rule that you import in the interface is saved as a draft. Move it to test or production to run it. A rule imported through the API starts in production, unless the request sends another <code>state</code>.</p>
+    <p>A new rule is best started in test. <a href="/docs/detectors/#states">Detectors</a> have the same four states.</p>
     <p class="text-sm text-muted-foreground">An alert rule linked to a Sigma rule is paused while the rule is not in production.</p>
+  </div>
+
+  <h2 id="page" class={h2}>Reading the Page of a Rule</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Click a rule in the list. Beside its name are the severity and one status, such as <strong>Running</strong>, <strong>In test</strong> or <strong>Cannot match: no such logs</strong>. The page goes from what matters most to the details:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>At the top</strong>: when the rule fires, in words, which logs it reads and how often it fired in the last 7 days. <strong>Details</strong> has every condition, the author and the technique.</li>
+      <li><strong>Detections</strong>: who and what it found, and the incident of each.</li>
+      <li><strong>How it behaves</strong>: its state, its severity, who is told and how often, the projects it runs in and its exceptions. <strong>Edit</strong> changes the state, the severity and the notices.</li>
+      <li><strong>Definition</strong>: the text of the rule, the preview and the sample logs.</li>
+      <li><strong>History</strong>: every change of the text, and who made it.</li>
+    </ul>
+    <p>The button at the top right is the usual next step: <strong>Move to test</strong> for a draft, <strong>Move to production</strong> for a rule in test, <strong>Add exception</strong> for one in production.</p>
+    <p id="notices" class="scroll-mt-24">Destinations chosen on a rule replace the <a href="/docs/notification-routing/#organization-defaults">defaults of the organization</a> for its detections. One rule sends at most one notice every 5 minutes, unless you change <strong>Time between notices</strong>. A new critical incident is always told. See <a href="/docs/incident-grouping/#notices">who is told about what</a>.</p>
+  </div>
+
+  <h2 id="can-match" class={h2}>Rules That Can or Cannot Match</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A rule can be valid and still never fire, because no log has the fields it reads. About once a day LogTide looks at samples of the logs of the last 7 days, project by project, and shows:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Shown</th><th class={th}>Meaning</th><th class={th}>What to do</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>Can match</strong></td><td class={td}>A service sends the right kind of logs with the fields the rule reads.</td><td class={td}>Nothing.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Missing fields</strong></td><td class={td}>The right kind of logs arrive, but they lack fields the rule reads. The page lists them.</td><td class={td}>Take them out of the text with a <a href="/docs/log-pipelines/">pipeline</a>, or add a <a href="/docs/log-sources/#fields">field name</a>.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>No matching logs</strong></td><td class={td}>No service is known to send what the rule reads.</td><td class={td}>Confirm a <a href="/docs/log-sources/">log source</a>, or send these logs. If you do not have them, turn the rule off.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Not supported</strong></td><td class={td}>The rule <a href="#supported">cannot run</a>.</td><td class={td}>Look for another way to find it.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>In the list, <strong>View: Needs attention</strong> shows the rules in test or production that your logs cannot make match. <strong>Check again what can match</strong>, in the menu, does not wait for the daily check.</p>
   </div>
 
   <h2 id="trying" class={h2}>Trying a Rule</h2>
 
   <div class="mb-8 space-y-4">
-    <p>The page of a rule, under <strong>Security → Rules → All rules</strong>, shows first what the rule found and how it behaves. <strong>Edit</strong> there opens a side panel with its state, severity, notices and projects. The text of the rule, the preview and the sample logs are under <strong>Definition</strong>, and the versions under <strong>History</strong>.</p>
-    <p>The preview runs a rule on stored logs of the last 24 hours, 7 days or 30 days. It records nothing. It shows the number of matches and the newest 20 of them.</p>
+    <h3 id="preview" class={h3}>On past logs</h3>
+    <p>The preview, under <strong>Definition</strong>, runs a rule on stored logs of the last 24 hours, 7 days or 30 days. It records nothing. It shows the number of matches and the newest 20 of them. Members can use it too.</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>It reads the newest logs first: at most 50,000, or 150,000 for 30 days.</li>
       <li>It stops after 30 seconds. When it stops early or reaches the limit, it says that the scan is partial.</li>
       <li>It can run 6 times a minute.</li>
       <li>Unsaved edits of a rule can be previewed before you save them.</li>
     </ul>
-    <p>You can do this before the import too. The <strong>Import rule</strong> window, opened with <strong>Import a rule from YAML</strong> in the menu of the rules list, can preview the rule, or try it on one log that you paste, as text or JSON. Nothing is stored.</p>
-  </div>
 
-  <h2 id="samples" class={h2}>Sample Logs</h2>
-
-  <div class="mb-8 space-y-4">
+    <h3 id="samples" class={h3}>Sample logs</h3>
     <p>A sample log says that the rule must match it, or must not. LogTide tries the samples again after every change, and marks the ones that do not behave as expected. A failing sample never blocks saving.</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>Paste a log, or save one from a match.</li>
@@ -171,24 +205,70 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
   <h2 id="promotion" class={h2}>From Test to Production</h2>
 
   <div class="mb-8 space-y-4">
-    <p>The page of a rule in test shows what it did there: how long it has been in test, its matches, the services they came from and how many incidents would have been opened. You can also list the matches made in test. They are kept for 30 days.</p>
-    <p>A rule goes to production only when somebody moves it there. Before that, LogTide shows these figures. It also warns when the rule cannot match your logs as they are now. You can still move it. When you move several rules at once, figures are shown for the first 200 in test.</p>
+    <p>The page of a rule in test shows what it did there: how long it has been in test, its matches, the services they came from and how many incidents it would have opened. Detections made in test are kept for 30 days. They are listed apart from the others: in <strong>Security → Detections</strong>, choose <strong>More filters → Rules in test</strong>.</p>
+    <p>A rule goes to production only when somebody moves it there. LogTide shows the same figures first, and warns when the rule cannot match your logs as they are now. You can still move it.</p>
+    <p>To move several rules, select them in the list and press <strong>To production</strong>. Figures are shown for the first 200 in test.</p>
   </div>
 
-  <h2 id="versions" class={h2}>Versions</h2>
+  <h2 id="exceptions" class={h2}>Exceptions</h2>
 
   <div class="mb-8 space-y-4">
-    <p>LogTide keeps the last 50 versions of a rule, from its first change on. Each shows who made it and when, and what changed.</p>
-    <p>An owner or admin can restore a version of a custom rule. The rule takes that text again, with its name, severity and logic. Its state stays as it is, and the restore is kept as a new version.</p>
+    <p>An exception makes one rule or one <a href="/docs/detectors/#exceptions">detector</a> skip a case that you know is harmless. What fits it makes no detection, opens no incident and sends no notice. Owners and admins can add them:</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
-      <li>A version holds the text of the rule only. State, channels, exceptions and samples are not part of it.</li>
-      <li>Rules from SigmaHQ, a repository or a detection pack cannot be restored.</li>
+      <li>with <strong>Add exception</strong>, on the page of the rule or the detector;</li>
+      <li>from a detection, with <strong>False positive: add exception</strong>;</li>
+      <li>from an incident, when you <a href="/docs/incidents/#false-positive">mark it as a false positive</a>;</li>
+      <li>from a match of the preview or from a sample log.</li>
     </ul>
+    <p>For example, your own security scanner asks for PHP files every night. The exception for the rule above is: <code>entity.ip</code> equals <code>198.51.100.20</code>.</p>
+    <p>An exception has 1 to 5 conditions, and all must match:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Shown</th><th class={th}>API value</th><th class={th}>Matches</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>equals</td><td class={td}><code>equals</code></td><td class={td}>The field is the value.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>contains</td><td class={td}><code>contains</code></td><td class={td}>The field holds the text.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>is one of</td><td class={td}><code>in</code></td><td class={td}>The field is one of up to 50 values.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>is in range</td><td class={td}><code>cidr</code></td><td class={td}>The field is an address in one of the ranges. The short form on the page of a rule does not offer it: add the exception first, then edit it.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><code>entity.ip</code>, <code>entity.user</code> and <code>entity.host</code> stand for the addresses, users and hosts LogTide finds in the log. Any other name is a field of the log.</li>
+      <li>Comparisons ignore case. A condition on a field the log does not have never matches.</li>
+      <li>It ends after 30 days unless you choose another time or <strong>Never</strong>.</li>
+      <li>Write the reason. In a year nobody remembers it.</li>
+      <li>A form that LogTide filled in is a proposal. Check the conditions: only a service or a host hides everybody on it.</li>
+    </ul>
+    <p><strong>Security → Rules → Exceptions</strong> lists all of them, with how many times each one held something back. Owners and admins can edit them from the menu of each row, and delete several at once with an undo.</p>
   </div>
 
-  <h2 id="sync" class={h2}>Sync Results</h2>
+  <h2 id="changing" class={h2}>Changing a Rule</h2>
 
   <div class="mb-8 space-y-4">
-    <p>Each synchronization with SigmaHQ is kept. <strong>Sync results</strong>, opened from the menu of SigmaHQ under <strong>Security → Setup → Rule sources</strong> with <strong>Results of each sync</strong>, lists its errors, warnings and unsupported rules, with a search and a CSV download. The last 30 synchronizations of an organization are kept.</p>
+    <p>What you can change depends on where the rule comes from. The text of a rule you wrote can be changed with <strong>Edit YAML</strong>. The text of a rule from SigmaHQ or a pack cannot, because the next update would write over it. A rule from a repository is changed in the repository. To change what such a rule looks for, choose <strong>Duplicate as custom</strong> and edit the copy.</p>
+    <p>State, destinations and exceptions can be changed on every rule. An update keeps them.</p>
+
+    <h3 id="versions" class={h3}>Versions</h3>
+    <p><strong>History</strong> keeps the last 50 versions of the text, from the first change on. Each shows who made it and when, and what changed. An owner or admin can restore a version of a custom rule. The rule takes that text again, with its name, severity and logic. Its state stays as it is, and the restore is kept as a new version. State, destinations, exceptions and samples are not part of a version.</p>
+  </div>
+
+  <h2 id="supported" class={h2}>Rules That Cannot Run</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Sigma has features that need more than one log, and some that LogTide does not have. A new rule that uses them is marked <strong>Not supported</strong> and says why. It can be kept as a draft, but it does not run:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>time windows (<code>timeframe</code>) and aggregations such as <code>| count()</code> and <code>near</code>;</li>
+      <li>Sigma correlation rules and filter rules;</li>
+      <li>the modifiers <code>|neq</code>, <code>|fieldref</code>, <code>|expand</code> and the time part modifiers such as <code>|hour</code>, and unknown modifiers;</li>
+      <li>regular expressions that use constructs LogTide cannot run, are longer than allowed or could take too long;</li>
+      <li>a condition that names a selection that does not exist, an empty selection or an invalid address range.</li>
+    </ul>
+
+    <h3 id="ignores-the-count" class={h3}>Rules from before 1.10 with a count or a time window</h3>
+    <p>Rules with <code>count()</code> or <code>timeframe</code> that you had before 1.10 keep running, on every matching log. They are marked <strong>ignores the count</strong>, and a notice asks the owner to decide: replace the rule with an <a href="/docs/api/#alerts">alert</a> with a threshold, change it, or keep it as it is.</p>
+    <p class="text-sm text-muted-foreground">Existing rules with other unsupported features are switched off by the upgrade, and owners and admins are told which.</p>
   </div>
 </DocsLayout>
