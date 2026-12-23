@@ -1,0 +1,232 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "What a Detector Notices", slug: "overview", depth: 2 },
+  { text: "Creating a Detector", slug: "create", depth: 2 },
+  { text: "Impossible Travel", slug: "impossible-travel", depth: 2 },
+  { text: "Questions About Addresses", slug: "addresses", depth: 2 },
+  { text: "Unusual Log Volume", slug: "log-volume", depth: 2 },
+  { text: "Draft, Test and Production", slug: "states", depth: 2 },
+  { text: "Exceptions", slug: "exceptions", depth: 2 },
+  { text: "Who Can Change Them", slug: "permissions", depth: 2 }
+];
+
+const keywords = [
+  "impossible travel detection",
+  "unusual log volume alert",
+  "log anomaly detection",
+  "LogTide detectors"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+const h3 = "text-lg font-semibold scroll-mt-24";
+---
+
+<DocsLayout
+  title="Detectors"
+  description="Detectors in LogTide: impossible travel between two sign-ins and unusual log volume of a service, trying them on past logs, test, production and exceptions."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:radar" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Detectors</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    A detector notices what no single log shows, such as two sign-ins too far apart or a service that goes quiet. New in 1.10.
+  </p>
+
+  <h2 id="overview" class={h2}>What a Detector Notices</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A <a href="/docs/detection-rules/">detection rule</a> looks at one log at a time. A detector compares logs with each other, or with the past. There are two kinds:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Kind</th><th class={th}>Notices</th><th class={th}>In production</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>Impossible travel</strong></td><td class={td}>One user signing in from two places too far apart to travel between in the time.</td><td class={td}>Opens a security incident, tells the channels you choose, or both.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Log volume</strong></td><td class={td}>A service that writes far more logs or errors than usual, or stops writing.</td><td class={td}>Tells your channels. It never opens a security incident.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Detectors are under <strong>Security → Rules → Detectors</strong>. None is switched on until you create it. An organization can have up to 20.</p>
+  </div>
+
+  <h2 id="create" class={h2}>Creating a Detector</h2>
+
+  <div class="mb-8 space-y-4">
+    <ol class="list-decimal list-inside space-y-2 ml-2">
+      <li>Press <strong>New detector</strong> and choose the kind. The page says what it sees and what it cannot see.</li>
+      <li>Give it a name, choose where to look, and try it on the past. A trial stores and sends nothing.</li>
+      <li>Choose the severity of what it finds and the channels to tell.</li>
+      <li>Press <strong>Start in Test</strong>. This needs a trial with exactly these settings. <strong>Save as draft</strong> does not.</li>
+    </ol>
+  </div>
+
+  <h2 id="impossible-travel" class={h2}>Impossible Travel</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>For example, Anna signs in from Milan at 9:00 and from Singapore at 9:40. One of the two is probably not Anna.</p>
+
+    <h3 id="travel-logs" class={h3}>The logs it needs</h3>
+    <p>It needs logs of successful sign-ins, with the user and the public IP address in fields. You can add up to 5 sources. Each has a search that finds only successful sign-ins, the field with the user and the field with the address. A search cannot use a <a href="/docs/query-syntax/#regex">regular expression</a>.</p>
+    <p>Two sources are ready made: <strong>SSH sign-ins (sshd)</strong> and <strong>AWS console sign-ins (CloudTrail)</strong>. They need steps in a <a href="/docs/log-pipelines/">log pipeline</a> to extract the fields. The form shows the steps to copy. Logs stored before you add them cannot be read.</p>
+    <p>For your own application, a source could be:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Field of the form</th><th class={th}>Example</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Search that finds only successful sign-ins</td><td class={td}><code>service:auth event:login_ok</code></td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Field with the user</td><td class={td}><code>user.email</code></td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Field with the IP address</td><td class={td}><code>client_ip</code></td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Field where a geoip step puts the place</td><td class={td}><code>geo</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="travel-place" class={h3}>Where the place comes from</h3>
+    <p>LogTide looks up the place of the address. If <a href="/docs/pii-masking/">PII masking</a> hides the address, it uses the place that a <code>geoip</code> pipeline step saved before masking. So with masked addresses you need that step. The lists of VPN and office addresses do not work on masked addresses.</p>
+    <p>A redacted user name cannot be compared. A hashed one can.</p>
+
+    <h3 id="travel-limits" class={h3}>Limits and known addresses</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Setting</th><th class={th}>Default</th><th class={th}>Notes</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Faster than</td><td class={td}>900 km per hour</td><td class={td}>100 to 5,000.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>And farther apart than</td><td class={td}>500 km</td><td class={td}>50 to 5,000. The uncertainty of each place is taken off the distance first.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Accounts never judged</td><td class={td}>None</td><td class={td}>For shared accounts such as <code>root</code>. Up to 200.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>VPN or proxy addresses and ranges</td><td class={td}>None</td><td class={td}>Sign-ins from them are ignored. Up to 200.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Office addresses and ranges</td><td class={td}>None</td><td class={td}>Real places: still compared, but LogTide does not ask what they are. Up to 200.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>List the exits of your company VPN before the first trial. Otherwise people who switch it on seem to travel.</p>
+
+    <h3 id="travel-trial" class={h3}>The trial</h3>
+    <p><strong>Try on the last 30 days</strong> shows the alerts the settings would have given, and how many sign-ins had no user or no place. It reads about 50,000 logs, and says so when there were more.</p>
+
+    <h3 id="travel-blind" class={h3}>What it does not see</h3>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Failed sign-ins.</li>
+      <li>Someone who signs in after the real user has been away long enough to have travelled there, for example only at night.</li>
+      <li>Places closer than the distance you set.</li>
+      <li>Private addresses, addresses marked as VPN or proxy, and addresses whose city is not known or very uncertain.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">The detector keeps the places of sign-ins for 30 days. <strong>Forget a person</strong>, in the answers on its page, deletes the ones of one user and their known places. Detections and incidents stay.</p>
+  </div>
+
+  <h2 id="addresses" class={h2}>Questions About Addresses</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>When an address is behind an impossible journey, or when several users share it, the page of the detector asks what it is. While the question is open, journeys through one address are normally gathered in one incident.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Answer</th><th class={th}>What it does</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>Office</strong></td><td class={td}>A real place of yours. Sign-ins from it are still compared, and LogTide stops asking.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>VPN or proxy</strong></td><td class={td}>Its place means nothing, so sign-ins from it are no longer compared. The detector would not see an attack through it.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>This was an attack</strong></td><td class={td}>Later impossible journeys with this address go to the incident of the user they touch. The address is not blocked: do that where people sign in.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Not now</strong></td><td class={td}>Nothing is marked. The next alert asks again.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>A question without an answer goes away after 7 days. An answer applies to sign-ins from then on. You can take it back under <strong>Answers about addresses and people</strong>.</p>
+    <p>The page can also ask whether two places are normal for one person, when it saw them on 3 days or more and always at a possible speed. <strong>Known place</strong> means that journeys of this person between the two raise no alert for 180 days. Confirm it only if this is how the person works: a stolen password used from one of the two places would not be noticed.</p>
+  </div>
+
+  <h2 id="log-volume" class={h2}>Unusual Log Volume</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>For example, the checkout service usually writes about 2,000 logs in 15 minutes on Monday at 9:00. This Monday it wrote 20,000, or none.</p>
+    <p>LogTide counts logs and errors in windows of 15 minutes. It compares them with the same hour of the week over the last four weeks, in the time zone you choose. A change must fill two windows in a row, so a notice comes about 40 minutes or more after it starts. It comes later for a service whose logs arrive late.</p>
+
+    <h3 id="volume-services" class={h3}>Choosing services</h3>
+    <p>You choose services one by one, up to 500 in a detector. The list has the ones that wrote in the last 14 days. A service must be tried on its own past before you can choose it. <strong>Try the next 25 on their past</strong> tries several at once. The answers are:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Recommended</strong>: the service is steady. You see how many alerts it would have given, and whether a silence would be noticed.</li>
+      <li><strong>Too irregular</strong>: it would give too many alerts. You can still choose it.</li>
+      <li><strong>Not enough history</strong>: there are fewer than 14 days of logs. If you choose it, the detector learns and starts to judge when there are enough. The page shows when it will be ready.</li>
+    </ul>
+
+    <h3 id="volume-sensitivity" class={h3}>Sensitivity</h3>
+    <p>The count must be far above the usual, and not small. In one window it needs at least:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Sensitivity</th><th class={th}>Too many logs</th><th class={th}>Too many errors</th><th class={th}>No logs, when usual is</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Low</td><td class={td}>200 logs</td><td class={td}>50 errors</td><td class={td}>20 logs or more</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Medium (default)</td><td class={td}>100 logs</td><td class={td}>20 errors</td><td class={td}>10 logs or more</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>High</td><td class={td}>50 logs</td><td class={td}>10 errors</td><td class={td}>10 logs or more</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="volume-schedule" class={h3}>Working hours, holidays and new levels</h3>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Nights and weekends need no setting, because each hour is compared with the same hour of other weeks.</li>
+      <li>There is no calendar of holidays. On a holiday a service that is usually busy can look silent. For a day you know of, add an exception for the service with an expiry date.</li>
+      <li>A new level seen on 3 of the last 7 days becomes the usual. Slow growth does too.</li>
+      <li>A silence is told only for a service that writes in at least 9 of 10 windows. For a job that runs now and then, create a log heartbeat monitor. The list offers one next to such a service.</li>
+    </ul>
+
+    <h3 id="volume-notices" class={h3}>What is told</h3>
+    <p>In production, the start of an anomaly goes to the channels of the detector. If it has none, it goes to the alert channels of the organization, or by email to owners and admins if there are none. Owners and admins also get it in the app. Another message says when it is over.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A service that hovers around the limit gives one alert, not one an hour: too many logs or errors is over after 4 quiet hours.</li>
+      <li>A silence is over when the service writes again. After a day without logs it is closed too.</li>
+      <li>When three or more services go silent together, and they are at least half of the ones whose silence could be told, you get one message for all of them.</li>
+      <li>When LogTide itself has trouble receiving logs, silences are held back and the page says so.</li>
+    </ul>
+    <p>The page of the detector lists the watched services: unusual, as usual, or learning. It also says when the checks have stopped.</p>
+  </div>
+
+  <h2 id="states" class={h2}>Draft, Test and Production</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Draft</strong>: saved, not looking at anything.</li>
+      <li><strong>Test</strong>: looks at new logs and records what it finds. Nothing is sent and no incident is opened.</li>
+      <li><strong>Production</strong>: looks at new logs and acts on what it finds.</li>
+      <li><strong>Off</strong>: not looking. Past detections are kept.</li>
+    </ul>
+    <p>A detector goes to production only from test, with <strong>Move to Production</strong>. Before you confirm, LogTide says what it found in test and what it will do from then on. A detector that was off starts again from test.</p>
+    <p><strong>Edit</strong> opens the settings. In test or production, changed settings must be tried before you can save them, and they apply at once. A change of name, severity or channels needs no trial.</p>
+    <p>An impossible journey opens an incident on its own. It does not have to reach the thresholds of <a href="/docs/incident-grouping/#opening">Incident Grouping</a>.</p>
+    <p class="text-sm text-muted-foreground">Deleting a detector also deletes what it remembers: sign-ins, answers and learned counts. Detections and incidents stay.</p>
+  </div>
+
+  <h2 id="exceptions" class={h2}>Exceptions</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Add exception</strong>, on the page of the detector, skips what fits it from then on: no detection, no incident, no notice. It works like an <a href="/docs/detection-rules/#exceptions">exception of a rule</a>, with a reason and an expiry date if you want.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>For impossible travel, use <code>entity.user</code>, <code>entity.ip</code>, <code>service</code> or a field of the sign-in log. Places cannot be used: confirm a known place instead.</li>
+      <li>For log volume, use <code>service</code>.</li>
+    </ul>
+    <p>The page shows how many times each exception held something back.</p>
+  </div>
+
+  <h2 id="permissions" class={h2}>Who Can Change Them</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Owners and admins of the organization create, try and change detectors, and answer the questions. Members can see detectors, their detections and the answers. Creating, changing and deleting a detector is recorded in the audit log.</p>
+  </div>
+</DocsLayout>

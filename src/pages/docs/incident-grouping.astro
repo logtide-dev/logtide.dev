@@ -69,7 +69,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
         </tbody>
       </table>
     </div>
-    <p>Detections that do not reach a threshold stay as detections. A rule that fires from 5 different public addresses within an hour makes one incident for the rule, a campaign, instead of one for each address.</p>
+    <p>Detections that do not reach a threshold stay as detections. They can still add up over days in the <a href="/docs/entity-risk/">risk score</a> of an address, host or user. An <a href="/docs/detectors/#impossible-travel">impossible travel</a> detector opens an incident without these thresholds. A rule that fires from 5 different public addresses within an hour makes one incident for the rule, a campaign, instead of one for each address.</p>
   </div>
 
   <h2 id="joining" class={h2}>What Joins It</h2>

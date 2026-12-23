@@ -1,0 +1,135 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "What the States Mean", slug: "states", depth: 2 },
+  { text: "What to Do Next", slug: "next", depth: 2 },
+  { text: "The List and the Matrix", slug: "matrix", depth: 2 },
+  { text: "Rules for One Technique", slug: "sigmahq", depth: 2 },
+  { text: "Choosing What Counts", slug: "scope", depth: 2 },
+  { text: "Export for the Navigator", slug: "navigator", depth: 2 },
+  { text: "When It Is Computed", slug: "computed", depth: 2 }
+];
+
+const keywords = [
+  "MITRE ATT&CK coverage",
+  "Sigma rules ATT&CK matrix",
+  "ATT&CK Navigator layer",
+  "SigmaHQ rules by technique"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="ATT&CK Coverage"
+  description="Which MITRE ATT&CK techniques your detection rules can find in LogTide: covered, limited and available, what to do next, SigmaHQ rules and Navigator export."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:grid-3x3" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">ATT&amp;CK Coverage</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    ATT&amp;CK is a public list of the ways to attack, kept by MITRE. This page of LogTide shows which of them your detection rules can find in the logs you send. New in 1.10.
+  </p>
+
+  <p class="mb-8">It is under <strong>Security → Reports → ATT&amp;CK coverage</strong>. Every member can read it.</p>
+
+  <h2 id="states" class={h2}>What the States Mean</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Each technique has one state. It comes from the rules that name the technique and from whether they <a href="/docs/detection-rules/#can-match">can match</a> your logs.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>State</th><th class={th}>Meaning</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>Covered</strong></td><td class={td}>At least one rule in production that can match your logs.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Limited</strong></td><td class={td}>Rules only in test, rules that cannot match yet, or only some sub-techniques covered. The technique says which.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Available</strong></td><td class={td}>Rules exist, but they are drafts or off.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Not covered</strong></td><td class={td}>No rule, or only rules that LogTide cannot run.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Covered does not mean that you are protected, nor that the technique is always found. One rule for one variant of a technique is enough for the state.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A rule with an exception that never expires and catches everything it finds makes the technique limited, not covered.</li>
+      <li>Only Sigma rules for security count. <a href="/docs/detectors/">Detectors</a> do not.</li>
+      <li>What <a href="/docs/wazuh/">Wazuh</a> found is shown with an <strong>External</strong> mark. It does not count as coverage.</li>
+    </ul>
+    <p>Nobody covers all of ATT&amp;CK, and many techniques leave no trace in the logs you have. The top of the page says how many techniques your rules and your logs can reach today. That number is a better goal than the total.</p>
+  </div>
+
+  <h2 id="next" class={h2}>What to Do Next</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The page lists what is worth doing, the greatest effect first. Beside each step is the number of techniques not covered yet that its rules look for. It is not a promise that they will be covered, and a technique can count in more than one step.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Step</th><th class={th}>When it is suggested</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Move rules from test to production</td><td class={td}>Rules in test can match your logs.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Switch on rules you already have</td><td class={td}>They are off but can match. They start in test.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Switch on a detection pack</td><td class={td}>Its rules read logs you send.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Add SigmaHQ rules</td><td class={td}>Public rules exist for logs you send. They start in test.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Confirm what a service sends</td><td class={td}>A <a href="/docs/detection-rules/#log-sources">log source mapping</a> would wake up rules that wait.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Send a new kind of log</td><td class={td}>Rules wait for logs that no service sends.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Owners and admins can act on the steps. After moving or switching on rules, <strong>Undo</strong> puts them back.</p>
+  </div>
+
+  <h2 id="matrix" class={h2}>The List and the Matrix</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Where the gaps are</strong> lists the tactics in the order of an attack, with how many techniques are covered and the detections of the period. Open a tactic to see its techniques: first what your rules look for, then what could be covered with rules that exist, then the rest.</p>
+    <p><strong>Open the matrix</strong> shows all the tactics side by side. A covered technique has a stronger color with more rules: one, 2 to 4, or 5 and more. The arrow keys move between techniques.</p>
+    <p>Both can be searched by name or ID and filtered by state and platform. The filters are in the address, so a link opens the same view.</p>
+    <p class="text-sm text-muted-foreground">The project and the time range are at the top. The time range changes the detections, not the coverage. With more than one project selected, all projects are shown.</p>
+  </div>
+
+  <h2 id="sigmahq" class={h2}>Rules for One Technique</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Click a technique to see why it is limited, its sub-techniques, your rules that name it, and the detections of the period.</p>
+    <p><strong>SigmaHQ rules</strong> lists the public rules that name this technique or one of its sub-techniques, and how many you have already. Owners and admins can select some and import them. They start in test and notify nobody.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>An imported rule helps only if it can match your logs. Check it on its own page before you move it to production.</li>
+      <li>If your plan limits the active rules, the ones over the limit are added switched off, and the page says so.</li>
+    </ul>
+  </div>
+
+  <h2 id="scope" class={h2}>Choosing What Counts</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Choose what counts</strong>, in the menu at the top, leaves out the platforms you do not have, for example macOS. It applies to the whole organization, and owners and admins can change it.</p>
+    <p>Reconnaissance and Resource Development are left out at first, because they leave almost no trace in your logs. You can include them there.</p>
+  </div>
+
+  <h2 id="navigator" class={h2}>Export for the Navigator</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Export for ATT&amp;CK Navigator</strong>, in the same menu, downloads <code>logtide-attack-layer.json</code>. Open it in MITRE's <a href="https://mitre-attack.github.io/attack-navigator/">ATT&amp;CK Navigator</a> to compare it with other layers or to share it.</p>
+    <p>The layer has the state of each technique as a color and a score: 3 for covered, 2 for limited and 1 for available. The comment has the number of rules and detections.</p>
+    <p>Through the API: <code>GET /api/v1/siem/coverage</code> and <code>GET /api/v1/siem/coverage/navigator</code>, with <code>organizationId</code> and, if you want, <code>projectId</code>. Both take a session token and at most 60 requests a minute.</p>
+  </div>
+
+  <h2 id="computed" class={h2}>When It Is Computed</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The coverage is computed each time you open the page, from the rules as they are then. Whether a rule can match comes from a check that runs about once a day on the logs of the last seven days. After you start to send a new kind of log, the state can therefore take up to a day to change.</p>
+    <p class="text-sm text-muted-foreground">LogTide 1.10 uses ATT&amp;CK 20.1. Old identifiers in rules are read as the ones that replaced them. An identifier that ATT&amp;CK does not have is listed at the bottom of the page and not counted.</p>
+  </div>
+</DocsLayout>

@@ -1,0 +1,141 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "What It Is Not", slug: "limits", depth: 2 },
+  { text: "The Standards", slug: "standards", depth: 2 },
+  { text: "What the Report Shows", slug: "report", depth: 2 },
+  { text: "How Much Evidence There Is", slug: "evidence", depth: 2 },
+  { text: "Choosing Which Rules Help", slug: "rules", depth: 2 },
+  { text: "Printing and Export", slug: "export", depth: 2 }
+];
+
+const keywords = [
+  "NIS2 evidence logs",
+  "ISO 27001 log monitoring evidence",
+  "SOC 2 security monitoring evidence",
+  "PCI DSS log monitoring",
+  "GDPR breach detection"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Compliance Evidence"
+  description="Collect evidence from detection rules for NIS2, ISO 27001, GDPR, SOC 2 and PCI DSS in LogTide: what the report shows, which rules help, printing and export."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:clipboard-check" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Compliance Evidence</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    A report of what your detection rules can show an auditor, one standard at a time. New in 1.10.
+  </p>
+
+  <h2 id="limits" class={h2}>What It Is Not</h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+      <div class="flex items-start gap-3">
+        <Icon name="lucide:alert-circle" class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+        <p class="text-sm">
+          This helps you collect evidence. It is not a certification, an audit or legal advice, and it does not show that you comply with any law or standard.
+        </p>
+      </div>
+    </div>
+    <p>The same words are on every report and in every export. A standard asks for much more than logs: policies, people, contracts, backups. The report has only the parts that security monitoring can help with, and says for each where that help stops.</p>
+    <p>It is for the person who prepares an audit or answers a customer's questions, and for the team that has to know which rules are missing.</p>
+  </div>
+
+  <h2 id="standards" class={h2}>The Standards</h2>
+
+  <div class="mb-8 space-y-4">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Standard</th><th class={th}>About</th><th class={th}>Parts in the report</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>NIS2</strong></td><td class={td}>Security duties for essential and important entities in the EU</td><td class={td}>4 articles</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>ISO/IEC 27001:2022</strong></td><td class={td}>How an organization manages its information security</td><td class={td}>12 controls</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>GDPR</strong></td><td class={td}>Protection of personal data of people in the EU</td><td class={td}>2 articles</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>SOC 2</strong></td><td class={td}>Criteria for reports on companies that run services for others</td><td class={td}>9 criteria</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>PCI DSS 4.0</strong></td><td class={td}>Rules for whoever handles payment card data</td><td class={td}>10 requirements</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-sm text-muted-foreground">The descriptions are LogTide's own words, not the text of the standards. Read the standard itself for what it asks.</p>
+  </div>
+
+  <h2 id="report" class={h2}>What the Report Shows</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Open <strong>Security → Reports → Compliance</strong>, choose the standard, the project and the period: 7, 30 (default), 90, 180 or 365 days. For each part of the standard the report has:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>what it asks, how LogTide helps, and what LogTide does not do;</li>
+      <li>the rules that help, and whether each one is running;</li>
+      <li>what they found in the period: detections, incidents, how many are closed and the mean time to close them;</li>
+      <li>what is missing, with a link to the page where you can solve it.</li>
+    </ul>
+    <p>For example, <strong>A.8.5</strong> of ISO/IEC 27001 is about secure sign-in. Rules notice failed sign-ins and password guessing, where your systems log them. The report can show that these rules ran, what they found and how the incidents were closed. It cannot show that your sign-in is secure.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>One detection counts for every part its rule helps with, so the numbers of the parts do not add up to a total.</li>
+      <li>Incidents marked as false positive are listed apart and not counted. What rules find in test is not counted.</li>
+      <li>Only detection rules are in the report. <a href="/docs/detectors/">Detectors</a> and <a href="/docs/wazuh/">Wazuh</a> alerts are not.</li>
+      <li>Detections are kept 180 days. A longer period has nothing older, and the report says so.</li>
+    </ul>
+  </div>
+
+  <h2 id="evidence" class={h2}>How Much Evidence There Is</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Each part has a label. It says how much there is to show, never that the part is met.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Label</th><th class={th}>Meaning</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>Has evidence</strong></td><td class={td}>Rules are running, they found something in the period, and LogTide sees nothing missing.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Partly</strong></td><td class={td}>There is something to show, and something is missing. For example a rule is off or in test, cannot match your logs, or has an incident still open.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>No evidence yet</strong></td><td class={td}>No confirmed rule is running, and nothing was found in the period.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>A part whose rules run but found nothing is <strong>Partly</strong>. That can be good news, but there is no finding to show.</p>
+  </div>
+
+  <h2 id="rules" class={h2}>Choosing Which Rules Help</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>LogTide proposes rules for each part from the <a href="/docs/attack-coverage/">ATT&amp;CK</a> techniques they name. Rules of a detection pack are confirmed from the start. Any other rule is a suggestion, and is not counted until an owner or admin confirms it.</p>
+    <p><strong>Edit rules</strong>, on each part, opens the list:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Confirm</strong> a suggestion, or all the ones of that part.</li>
+      <li><strong>Remove</strong> a rule that does not help. It is not suggested again for that part.</li>
+      <li><strong>Add a rule</strong> by its name, also one that LogTide did not suggest.</li>
+    </ul>
+    <p>The menu at the top can confirm the suggestions of all the parts at once. Look at them first: you are the one who will explain to an auditor why a rule is there. The changes are recorded in the audit log.</p>
+    <p class="text-sm text-muted-foreground">Members can read and export the report. For them the button is <strong>See tags</strong>.</p>
+  </div>
+
+  <h2 id="export" class={h2}>Printing and Export</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Print or save as PDF</strong> prints the report alone, each part on a new page. It has the organization, the projects, the period, when it was made and by whom. A part with more than 200 rules says how many are left out.</li>
+      <li><strong>Export as CSV</strong>, in the menu, has one line for each part and rule, with all the rules. The totals of a part are on its first line only, so that a sum stays right.</li>
+    </ul>
+    <p>A report shows the state of the rules when it is made. Save one at regular times if you have to show how things were.</p>
+    <p>Through the API: <code>GET /api/v1/compliance/nis2</code>, or <code>/api/v1/compliance/nis2/export</code> for the CSV, with <code>organizationId</code>. The other names are <code>iso27001</code>, <code>gdpr</code>, <code>soc2</code> and <code>pci-dss</code>. Both take a session token and at most 60 requests a minute.</p>
+  </div>
+</DocsLayout>

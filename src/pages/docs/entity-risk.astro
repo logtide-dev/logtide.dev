@@ -1,0 +1,190 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "What an Entity Is", slug: "entities", depth: 2 },
+  { text: "Turning It On", slug: "turn-on", depth: 2 },
+  { text: "How Points Are Counted", slug: "points", depth: 2 },
+  { text: "When an Incident Opens", slug: "incidents", depth: 2 },
+  { text: "Users", slug: "users", depth: 2 },
+  { text: "Groups and Exclusions", slug: "groups", depth: 2 },
+  { text: "Reading the Page", slug: "reading", depth: 2 },
+  { text: "Resetting a Score", slug: "reset", depth: 2 }
+];
+
+const keywords = [
+  "entity risk score",
+  "risk based alerting",
+  "SIEM risk score",
+  "LogTide entities"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+const h3 = "text-lg font-semibold scroll-mt-24";
+---
+
+<DocsLayout
+  title="Entities and Risk Score"
+  description="The risk score in LogTide: how detections of one address, host or user add up, how points fade, when a score opens an incident, groups and exclusions."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:fingerprint" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Entities and Risk Score</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    Many weak signals about one address or host can be worth an incident, even when none of them is alone. The risk score adds them up. New in 1.10.
+  </p>
+
+  <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 mb-8">
+    <div class="flex items-start gap-3">
+      <Icon name="lucide:info" class="w-5 h-5 text-blue-500 mt-0.5 shrink-0" />
+      <div>
+        <h4 class="font-medium mb-1">A sum of signals, not a verdict</h4>
+        <p class="text-sm text-muted-foreground">
+          A high score says where to look first. It does not say that somebody did something wrong. Read the detections before you draw conclusions.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="entities" class={h2}>What an Entity Is</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>An entity is a public IP address, a host or a user that a security detection names. LogTide reads it from the log, as for <a href="/docs/incident-grouping/#who">incident grouping</a>. One detection can name several and counts for each of them.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Private addresses get no score.</li>
+      <li>The same address in two projects has two scores.</li>
+      <li>Detections of rules, of <a href="/docs/wazuh/">Wazuh</a> and of <a href="/docs/detectors/#impossible-travel">impossible travel</a> count, the last ones only when the detector opens incidents. What is found in test does not, nor do log volume detectors.</li>
+    </ul>
+  </div>
+
+  <h2 id="turn-on" class={h2}>Turning It On</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The score is off at first. An owner or admin turns it on for addresses and hosts under <strong>Security → Entities</strong>, in <strong>Score settings</strong>. It counts only what arrives from that moment. If you turn it off and on again, it starts again from that moment.</p>
+    <p><a href="#users">Users</a> have a switch of their own.</p>
+  </div>
+
+  <h2 id="points" class={h2}>How Points Are Counted</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Each detection brings points by its severity:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Severity</th><th class={th}>Points</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Info</td><td class={td}>1</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Low</td><td class={td}>6</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Medium</td><td class={td}>15</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>High</td><td class={td}>40</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Critical</td><td class={td}>100</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Repeats count less.</strong> The second detection of the same rule within 7 days counts for half, the third for a third, and so on. One noisy rule does not fill the score alone.</li>
+      <li><strong>Points fade.</strong> They halve every 24 hours and are gone after 7 days.</li>
+      <li><strong>Stages of an attack count more.</strong> When different rules name different ATT&amp;CK tactics, the sum is multiplied: by 1.25 for two tactics, 1.5 for three, 1.75 for four and 2 for five or more. Info detections do not add to this.</li>
+      <li><strong>Changed files count little.</strong> All the file changes that Wazuh reports below high count as one rule, and add at most 50 points.</li>
+      <li><strong>False positives count nothing.</strong> When you mark an incident as a false positive, its detections leave the score.</li>
+    </ul>
+
+    <h3 id="example" class={h3}>An example</h3>
+    <p>Within an hour, one address triggers a medium rule about credential access three times and a high rule about persistence once.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Step</th><th class={th}>Points</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Medium rule, three times: 15 + 7.5 + 5</td><td class={td}>27.5</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>High rule, once</td><td class={td}>40</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Two tactics seen by two rules: 67.5 × 1.25</td><td class={td}>84</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>A day later, if nothing else happens</td><td class={td}>42</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>84 is under the usual line of 100, so the score opens no incident. One more high rule would take it over.</p>
+  </div>
+
+  <h2 id="incidents" class={h2}>When an Incident Opens</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>At 100 points the score opens an incident, such as <code>High risk host: web-03</code>. Its severity is high, or critical if one of the detections is. If the entity already has an open incident of its own, the detections join that one.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A critical detection is enough alone.</li>
+      <li>Points that sit in an open incident about something else are shown in the score, but do not open a second incident.</li>
+      <li>Resolving an incident of the entity starts its score again from zero.</li>
+      <li>Without a new detection a score can only go down.</li>
+    </ul>
+    <p>The score works beside <a href="/docs/incident-grouping/">incident grouping</a>, which opens incidents with its own thresholds.</p>
+  </div>
+
+  <h2 id="users" class={h2}>Users</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Users are not scored until an owner of the organization turns it on, with <strong>Turn on for users</strong>. Admins cannot. The switch is separate because the score of a user is an assessment of a person, often an employee. In some countries, including in the European Union, you may have to inform people or agree it with their representatives first.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Only owners and admins see the scores of users.</li>
+      <li>An incident that the score opens names the account to everybody who can open the incident. It does not say the score. The notice sent outside LogTide does not name the account.</li>
+      <li>Turning it off removes the scores of users and their resets. Incidents and detections stay.</li>
+    </ul>
+    <p>The score cannot tell who used an account, or why.</p>
+  </div>
+
+  <h2 id="groups" class={h2}>Groups and Exclusions</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>In <strong>Score settings</strong>, a group gives some entities a line of their own, or leaves them out. For example:</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Group</th><th class={th}>Members</th><th class={th}>What it changes</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}>Database servers</td><td class={td}><code>db-*</code></td><td class={td}>Incident at 50</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Our scanner</td><td class={td}><code>203.0.113.0/28</code></td><td class={td}>Left out of the score</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A group is made of addresses, hosts or users. <code>*</code> stands for anything, and ranges work for addresses.</li>
+      <li>The line can be from 1 to 10,000. An entity in several groups takes the lowest line, and is left out if one of them says so.</li>
+      <li>With a line above 100, one critical detection no longer reaches it alone.</li>
+      <li>Leaving an entity out changes only the score. Rules still find things about it and open incidents as before.</li>
+      <li>Up to 100 groups, with up to 500 members each.</li>
+    </ul>
+    <p><strong>Exclude from the score</strong>, in the menu of an entity, makes such a group for it. It applies in every project.</p>
+  </div>
+
+  <h2 id="reading" class={h2}>Reading the Page</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Security → Entities</strong> lists the entities with points, the highest first, with the line of each, the change in 24 hours and the open incident. The bars are compared with the highest score of the page.</p>
+    <p>The page of an entity goes from the answer to the reasons:</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>a sentence with the score, the line and how many times rules fired, then what to do next;</li>
+      <li>the trend of the last 7 days, with the line that opens an incident;</li>
+      <li>its incidents;</li>
+      <li><strong>Why the score is</strong>: each rule with its times and points. A row opens to its detections. The points already include fading and the bonus for stages;</li>
+      <li><strong>About this score</strong>: since when it counts, the line and the resets.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">With very many detections the page can say that the score is partial, or that the list comes from the newest 100,000 detections. The numbers are then not exact.</p>
+  </div>
+
+  <h2 id="reset" class={h2}>Resetting a Score</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Reset score</strong>, in the menu of an entity, is for something you have looked at and explained. The points gathered so far stop counting. Detections and incidents stay. It asks for a reason and keeps it with the reset. Owners and admins can reset, and change groups.</p>
+  </div>
+</DocsLayout>
