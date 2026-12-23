@@ -136,8 +136,10 @@ const h3 = "text-lg font-semibold scroll-mt-24";
     <p>Users are not scored until an owner of the organization turns it on, with <strong>Turn on for users</strong>. Admins cannot. The switch is separate because the score of a user is an assessment of a person, often an employee. In some countries, including in the European Union, you may have to inform people or agree it with their representatives first.</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>Only owners and admins see the scores of users.</li>
-      <li>An incident that the score opens names the account to everybody who can open the incident. It does not say the score. The notice sent outside LogTide does not name the account.</li>
-      <li>Turning it off removes the scores of users and their resets. Incidents and detections stay.</li>
+      <li>An incident that the score opens is called <code>A user account reached the risk threshold</code>. Owners and admins also see which account, with a link to it, in the list of incidents and in the incident. Members see that it is about an account, not which one. Neither the title nor the description says the score.</li>
+      <li>Notices, live updates and exports do not name the account because of its score.</li>
+      <li>Detections show the accounts they found to every member, also when they are in such an incident.</li>
+      <li>Turning it off removes the scores of users and their resets. Incidents and detections stay, but incidents that a score opened no longer show the account.</li>
     </ul>
     <p>The score cannot tell who used an account, or why.</p>
   </div>
