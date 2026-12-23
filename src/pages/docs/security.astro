@@ -79,7 +79,7 @@ const boxText = "mt-0.5 text-sm text-muted-foreground";
     <p>Seven words are enough to read every page. The example is the same on the whole page: somebody breaks into the web server of a shop, called <code>web-01</code>.</p>
     <dl class="divide-y divide-border rounded-lg border border-border">
       {words.map((w) => (
-        <div class="grid gap-x-6 gap-y-1 px-4 py-3 md:grid-cols-[7rem_minmax(0,1fr)_minmax(0,1fr)]">
+        <div class="!my-0 grid gap-x-6 gap-y-1 px-4 py-3 md:grid-cols-[7rem_minmax(0,1fr)_minmax(0,1fr)]">
           <dt class="font-semibold">{w.word}</dt>
           <dd>{w.meaning}</dd>
           <dd class="text-sm text-muted-foreground"><span class="sr-only">Example: </span>{w.example}</dd>
@@ -109,7 +109,7 @@ const boxText = "mt-0.5 text-sm text-muted-foreground";
         </li>
         <li>
           <Icon name="lucide:arrow-down" class="mx-auto my-1.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
-          <div class="grid gap-3 sm:grid-cols-2">
+          <div class="!my-0 grid gap-3 sm:grid-cols-2">
             <div class={box}>
               <p class={boxTitle}>3. Rules</p>
               <p class={boxText}>Compare this log, on its own, with what they describe.</p>
@@ -236,7 +236,7 @@ const boxText = "mt-0.5 text-sm text-muted-foreground";
       <li><strong>Look for more.</strong> Open the address, the user or the host to see its other detections. If the same attacker had an earlier incident, the page links to it.</li>
       <li><strong>Decide.</strong> Is it harmless, real, or not clear yet? If it is harmless, <a href="#false-positive">mark it as a false positive</a>. If it is not clear, ask the person who runs the system. Treat it as real until you know.</li>
       <li><strong>If it is real, act on the systems.</strong> LogTide does not do it for you. Usual steps are to block the address, disable the account, change passwords and keys, and take the server off the network. Copy what you may need as evidence before you clean or reinstall.</li>
-      <li><strong>Write down what you do.</strong> Add comments as you go, with the time. Set a <a href="/docs/incident-cases/">priority and a case reference</a>. If the details must not travel by email or chat, set the label TLP to RED. <strong>Export as PDF</strong> keeps a copy.</li>
+      <li><strong>Write down what you do.</strong> Add comments as you go, with the time. Set a <a href="/docs/incident-cases/">priority and a case reference</a>. If the details must not travel by email or chat from now on, set the label TLP to RED. <strong>Export as PDF</strong> keeps a copy.</li>
       <li><strong>Tell who has to know.</strong> If personal data may be involved, ask the person responsible for data protection early. Laws can set short deadlines.</li>
       <li><strong>Press Resolve</strong> when it is over. If the attacker comes back, a new incident opens and links to this one.</li>
       <li><strong>Learn from it.</strong> Would you have wanted to know earlier? Add a rule, a log source or a detector.</li>
