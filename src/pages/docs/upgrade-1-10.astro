@@ -9,6 +9,7 @@ const headings = [
   { text: "Upgrade", slug: "upgrade", depth: 2 },
   { text: "How Long It Takes", slug: "how-long", depth: 2 },
   { text: "What Changes", slug: "changes", depth: 2 },
+  { text: "What Is New", slug: "new", depth: 2 },
   { text: "Going Back to 1.9", slug: "rollback", depth: 2 }
 ];
 
@@ -176,6 +177,22 @@ docker compose --profile logging up -d --force-recreate fluent-bit`} />
       <li><strong>One ingestion request takes at most 100,000 logs.</strong> See <a href="/docs/api/#ingestion-answers">ingestion answers</a>.</li>
       <li><strong>Log pipelines have limits.</strong> A pipeline with more than 50 steps <a href="/docs/log-pipelines/#limits">runs its first 50</a>.</li>
       <li><strong>Search has groups and regex.</strong> Queries that were valid before keep their meaning. See <a href="/docs/query-syntax/">Query Syntax</a>.</li>
+    </ul>
+  </div>
+
+  <h2 id="new" class={h2}>What Is New</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Detectors and the risk score are off until you turn them on.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><a href="/docs/detectors/">Detectors</a> notice impossible travel between two sign-ins, and services that write far more than usual or stop.</li>
+      <li>The <a href="/docs/entity-risk/">risk score</a> adds up weak signals about one address, host or user.</li>
+      <li><a href="/docs/attack-coverage/">ATT&amp;CK coverage</a> shows which attack techniques your rules can find, and what to do next.</li>
+      <li><a href="/docs/compliance/">Compliance evidence</a> collects what your rules found, for five standards.</li>
+      <li><a href="/docs/log-patterns/">Log patterns</a> group similar messages and show what is new since an earlier period.</li>
+      <li><a href="/docs/wazuh/">Wazuh</a> and <a href="/docs/osquery/">osquery</a> can send their results to LogTide.</li>
+      <li><a href="/docs/incident-cases/">Priority, TLP and a case reference</a> on incidents, and a CSV export.</li>
+      <li><a href="/docs/domain-monitors/">Domain expiry monitors</a> and <a href="/docs/ai-costs/">AI costs</a>.</li>
     </ul>
   </div>
 

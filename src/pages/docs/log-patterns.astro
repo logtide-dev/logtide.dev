@@ -1,0 +1,113 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: "What a Pattern Is", slug: "pattern", depth: 2 },
+  { text: "Opening the View", slug: "view", depth: 2 },
+  { text: "Comparing With Another Period", slug: "compare", depth: 2 },
+  { text: "From a Pattern to Its Logs", slug: "actions", depth: 2 },
+  { text: "The Sample", slug: "sample", depth: 2 },
+  { text: "API and MCP", slug: "api", depth: 2 }
+];
+
+const keywords = [
+  "log patterns",
+  "log clustering",
+  "group similar log messages",
+  "new log messages after deploy"
+];
+
+const th = "py-2 pr-4 font-semibold";
+const td = "py-2 pr-4";
+const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2";
+---
+
+<DocsLayout
+  title="Log Patterns"
+  description="Group similar log messages into patterns in LogTide, compare them with an earlier period to see what is new or gone, and know how large the sample is."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:group" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Log Patterns</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-8">
+    Thousands of logs are often a few messages written many times. The Patterns view groups them, and shows what changed since an earlier period. New in 1.10.
+  </p>
+
+  <h2 id="pattern" class={h2}>What a Pattern Is</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A pattern is a message of one service with its variable parts taken out. These three logs</p>
+    <pre class="overflow-x-auto rounded-lg border border-border p-4 text-sm"><code>Payment 1041 failed after 230 ms
+Payment 1042 failed after 1200 ms
+Payment 1057 failed after 95 ms</code></pre>
+    <p>are one pattern:</p>
+    <pre class="overflow-x-auto rounded-lg border border-border p-4 text-sm"><code>Payment &lt;num&gt; failed after &lt;num&gt; ms</code></pre>
+    <p>LogTide recognizes numbers, dates, addresses, emails, UUIDs, hexadecimal values and mixed ids. Any other part that varies is <code>&lt;*&gt;</code>. It reads the first line of a message, up to 1,000 characters. You have nothing to set up.</p>
+  </div>
+
+  <h2 id="view" class={h2}>Opening the View</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>In <strong>Logs</strong>, run a search and choose <strong>Patterns</strong>, beside Table and Terminal. It uses the same query, projects and time range. The largest pattern comes first, with its share of the logs, its count and its service. At most 500 patterns are listed, and the remaining logs are in <strong>Other</strong>.</p>
+    <p>Click a pattern to see its levels, its course over time and up to three examples.</p>
+    <p class="text-sm text-muted-foreground">Patterns are of a fixed time range, so live tail stops when you open them.</p>
+  </div>
+
+  <h2 id="compare" class={h2}>Comparing With Another Period</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><strong>Compare with</strong> starts on the previous period of the same length. The other choices are the same time yesterday (for ranges up to 24 hours), the same time last week (up to 7 days), a chosen range (up to 31 days) or nothing.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-border text-left"><th class={th}>Change</th><th class={th}>Meaning</th></tr>
+        </thead>
+        <tbody class="text-muted-foreground">
+          <tr class="border-b border-border/50"><td class={td}><strong>New</strong></td><td class={td}>Seen now, and not in the other period.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>Gone</strong></td><td class={td}>Seen in the other period, and not now.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>+80%</strong>, <strong>-40%</strong></td><td class={td}>How much more or less often it is written.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>-</strong></td><td class={td}>Too few logs to say.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>After a release, for example, search <code>service:checkout</code> over the last hour and compare it with the same time yesterday. The new patterns are the messages that the release brought.</p>
+    <p>A change is shown only when it is well beyond chance. No change is shown when one of the periods has fewer than 20 logs, or when the other one goes back before the first log or past the retention.</p>
+  </div>
+
+  <h2 id="actions" class={h2}>From a Pattern to Its Logs</h2>
+
+  <div class="mb-8 space-y-4">
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><strong>Show logs</strong> adds the pattern to your search and goes to the table. For a pattern that is gone, it goes to the other period.</li>
+      <li><strong>Exclude</strong> takes the pattern out of the search. This is a quick way through noise: exclude what you know, and look at what is left.</li>
+      <li><strong>Create alert</strong> starts an <a href="/docs/api/#alerts">alert rule</a> with the search of the pattern.</li>
+    </ul>
+    <p>These use the <a href="/docs/query-syntax/">query syntax</a>. When a pattern is marked <strong>Approximate</strong>, its search can also match other logs, so Exclude can hide more than the pattern. A pattern with no fixed text cannot be opened as a search.</p>
+  </div>
+
+  <h2 id="sample" class={h2}>The Sample</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>The view reads at most 20,000 logs for each period. If the search matches no more than that, it reads them all and the counts are exact. If it matches more, the 20,000 are a random sample. The top of the view says how many logs were sampled, and counts with <code>~</code> are estimates.</p>
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>A rare message can be missing from a sample. Do not take its absence as proof: search for its text.</li>
+      <li>When the period is very large, from about 500,000 logs, the sample comes from short time windows spread over it. Short bursts can be missed, and new and gone patterns cannot be told. Add a filter or choose a shorter range.</li>
+      <li>Grouping stops at a time limit. The logs it did not reach are in Other, and the view says so.</li>
+    </ul>
+    <p class="text-sm text-muted-foreground">Patterns are made when you ask for them and are not stored. They come from the stored messages, so what <a href="/docs/pii-masking/">PII masking</a> hid stays hidden.</p>
+  </div>
+
+  <h2 id="api" class={h2}>API and MCP</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><code>GET /api/v1/logs/patterns</code> takes the filters of the log search, with <code>compare</code> set to <code>previous</code>, <code>day</code>, <code>week</code> or <code>custom</code>. With <code>custom</code>, add <code>compareFrom</code> and <code>compareTo</code>. At most 30 requests a minute.</p>
+    <p>An AI agent can use the <code>log_patterns</code> tool of the <a href="/docs/mcp/#tools-logs">MCP server</a>, one call at a time and at most 6 a minute.</p>
+  </div>
+</DocsLayout>

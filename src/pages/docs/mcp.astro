@@ -411,6 +411,7 @@ X-API-Key: lp_...`}
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>get_log_context</code></td><td class="py-2 pr-4">Neighbouring logs. <code>before</code> and <code>after</code> 0 to 50, default 10 each.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>list_services</code></td><td class="py-2 pr-4">Service names that wrote logs in the range (default 1 hour).</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>top_errors</code></td><td class="py-2 pr-4">Most frequent error and critical messages, with counts (default 1 hour).</td><td class="py-2">Read</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>log_patterns</code></td><td class="py-2 pr-4">Recurring messages with counts, optionally compared with another period (default 1 hour). See <a href="/docs/log-patterns/">Log Patterns</a>.</td><td class="py-2">Read</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4"><code>wait_for_logs</code></td><td class="py-2 pr-4">Waits for new logs matching <code>service</code>, <code>level</code> and <code>q</code>. See the limits below.</td><td class="py-2">Read</td></tr>
           <tr><td class="py-2 pr-4"><code>find_correlated_logs</code></td><td class="py-2 pr-4">Logs that share an identifier value (request id, user id, trace id) within <code>windowMinutes</code> of a reference time.</td><td class="py-2">Read</td></tr>
         </tbody>

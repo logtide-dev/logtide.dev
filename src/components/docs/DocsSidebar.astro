@@ -112,11 +112,24 @@ const navigation: NavSection[] = [
     ],
   },
   {
+    title: 'Security',
+    icon: 'lucide:shield-check',
+    items: [
+      { title: 'Detection Rules', href: '/docs/detection-rules/', icon: 'lucide:shield-check' },
+      { title: 'Detectors', href: '/docs/detectors/', icon: 'lucide:radar' },
+      { title: 'Incident Grouping', href: '/docs/incident-grouping/', icon: 'lucide:users-round' },
+      { title: 'Entities and Risk Score', href: '/docs/entity-risk/', icon: 'lucide:fingerprint' },
+      { title: 'ATT&CK Coverage', href: '/docs/attack-coverage/', icon: 'lucide:grid-3x3' },
+      { title: 'Compliance Evidence', href: '/docs/compliance/', icon: 'lucide:clipboard-check' },
+    ],
+  },
+  {
     title: 'Guides',
     icon: 'lucide:book',
     items: [
       { title: 'Architecture', href: '/docs/architecture/', icon: 'lucide:layout' },
       { title: 'Query Syntax', href: '/docs/query-syntax/', icon: 'lucide:search' },
+      { title: 'Log Patterns', href: '/docs/log-patterns/', icon: 'lucide:group' },
       { title: 'Log Pipelines', href: '/docs/log-pipelines/', icon: 'lucide:git-branch' },
       { title: 'PII Masking', href: '/docs/pii-masking/', icon: 'lucide:shield-alert' },
       { title: 'Metrics', href: '/docs/metrics/', icon: 'lucide:chart-line' },
@@ -125,8 +138,6 @@ const navigation: NavSection[] = [
       { title: 'Recording AI Calls', href: '/docs/ai-calls/', icon: 'lucide:message-square' },
       { title: 'Custom Dashboards', href: '/docs/dashboards/', icon: 'lucide:layout-dashboard' },
       { title: 'Incidents Inbox', href: '/docs/incidents/', icon: 'lucide:siren' },
-      { title: 'Detection Rules', href: '/docs/detection-rules/', icon: 'lucide:shield-check' },
-      { title: 'Incident Grouping', href: '/docs/incident-grouping/', icon: 'lucide:users-round' },
       { title: 'Priority, TLP and Export', href: '/docs/incident-cases/', icon: 'lucide:tag' },
       { title: 'Notification Routing', href: '/docs/notification-routing/', icon: 'lucide:send' },
       { title: 'Notifications and Delivery', href: '/docs/notification-status/', icon: 'lucide:bell-ring' },
