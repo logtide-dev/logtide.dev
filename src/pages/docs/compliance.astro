@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import { Icon } from 'astro-icon/components';
 
 const headings = [
@@ -37,9 +38,11 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <h1 class="text-3xl font-bold">Compliance Evidence</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
-    A report of what your detection rules can show an auditor, one standard at a time. New in 1.10.
+  <p class="text-lg text-muted-foreground mb-4">
+    A report of what your <a href="/docs/detection-rules/">rules</a> can show an auditor, one standard at a time. You need it only if somebody asks you for such evidence. New in 1.10.
   </p>
+
+  <SecurityGuideLink />
 
   <h2 id="limits" class={h2}>What It Is Not</h2>
 

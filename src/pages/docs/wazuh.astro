@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import { Code } from 'astro:components';
 import { Icon } from 'astro-icon/components';
 
@@ -37,9 +38,11 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <h1 class="text-3xl font-bold">Wazuh</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
-    From 1.10, a Wazuh manager can send its alerts to LogTide. Every alert is stored as a log. Alerts from level 7 up are also detections, grouped into incidents.
+  <p class="text-lg text-muted-foreground mb-4">
+    Wazuh watches what happens on your machines with agents of its own, which LogTide does not have. A Wazuh manager can send its alerts to LogTide. Every alert is stored as a log. Alerts from level 7 up are also detections, grouped into incidents with those of your rules. New in 1.10.
   </p>
+
+  <SecurityGuideLink />
 
   <h2 id="need" class={h2}>What You Need</h2>
 

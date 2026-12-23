@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import { Icon } from 'astro-icon/components';
 
 const headings = [
@@ -37,9 +38,11 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <h1 class="text-3xl font-bold">ATT&amp;CK Coverage</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
-    ATT&amp;CK is a public list of the ways to attack, kept by MITRE. This page of LogTide shows which of them your detection rules can find in the logs you send. New in 1.10.
+  <p class="text-lg text-muted-foreground mb-4">
+    ATT&amp;CK is a public list of the ways to attack, called techniques, kept by MITRE. Coverage shows which of them your <a href="/docs/detection-rules/">rules</a> can find in the logs you send, and what to add next. New in 1.10.
   </p>
+
+  <SecurityGuideLink />
 
   <p class="mb-8">It is under <strong>Security → Reports → ATT&amp;CK coverage</strong>. Every member can read it.</p>
 
@@ -83,7 +86,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
           <tr class="border-b border-border/50"><td class={td}>Switch on rules you already have</td><td class={td}>They are off but can match. They start in test.</td></tr>
           <tr class="border-b border-border/50"><td class={td}>Switch on a detection pack</td><td class={td}>Its rules read logs you send.</td></tr>
           <tr class="border-b border-border/50"><td class={td}>Add SigmaHQ rules</td><td class={td}>Public rules exist for logs you send. They start in test.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}>Confirm what a service sends</td><td class={td}>A <a href="/docs/detection-rules/#log-sources">log source mapping</a> would wake up rules that wait.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}>Confirm what a service sends</td><td class={td}>A <a href="/docs/log-sources/">log source</a> would wake up rules that wait.</td></tr>
           <tr class="border-b border-border/50"><td class={td}>Send a new kind of log</td><td class={td}>Rules wait for logs that no service sends.</td></tr>
         </tbody>
       </table>

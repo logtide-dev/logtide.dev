@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import { Icon } from 'astro-icon/components';
 
 const headings = [
@@ -33,9 +34,11 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
     <h1 class="text-3xl font-bold">Priority, TLP and Export</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
-    From 1.10 an incident has a priority, a TLP label and a case reference, and the incident list can be exported as CSV.
+  <p class="text-lg text-muted-foreground mb-4">
+    Three fields help a team to work on an <a href="/docs/incidents/">incident</a> as a case: how urgent it is, who may read about it, and the ticket it belongs to. The list can also be exported as CSV.
   </p>
+
+  <SecurityGuideLink />
 
   <h2 id="fields" class={h2}>Case Fields</h2>
 
@@ -48,7 +51,7 @@ const h2 = "text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2
         </thead>
         <tbody class="text-muted-foreground">
           <tr class="border-b border-border/50"><td class={td}><strong>Priority</strong></td><td class={td}>P1 to P4</td><td class={td}>Until someone chooses one it follows the severity: critical P1, high P2, medium P3, anything else P4.</td></tr>
-          <tr class="border-b border-border/50"><td class={td}><strong>TLP</strong></td><td class={td}>RED, AMBER+STRICT, AMBER, GREEN, CLEAR, or not set</td><td class={td}>The labels of TLP 2.0. Only RED changes what LogTide sends.</td></tr>
+          <tr class="border-b border-border/50"><td class={td}><strong>TLP</strong></td><td class={td}>RED, AMBER+STRICT, AMBER, GREEN, CLEAR, or not set</td><td class={td}>The Traffic Light Protocol, a common way to say how far information may travel. The labels are those of TLP 2.0. Only RED changes what LogTide sends.</td></tr>
           <tr class="border-b border-border/50"><td class={td}><strong>Case reference</strong></td><td class={td}>Up to 500 characters</td><td class={td}>A ticket number or a link.</td></tr>
         </tbody>
       </table>

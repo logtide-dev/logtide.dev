@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import { Icon } from 'astro-icon/components';
 
 const headings = [
@@ -39,9 +40,11 @@ const h3 = "text-lg font-semibold scroll-mt-24";
     <h1 class="text-3xl font-bold">Entities and Risk Score</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
-    Many weak signals about one address or host can be worth an incident, even when none of them is alone. The risk score adds them up. New in 1.10.
+  <p class="text-lg text-muted-foreground mb-4">
+    Many weak signs about one address, host or user can be worth an incident, even when none of them is alone. The risk score adds them up over days. It is optional, and off at first. New in 1.10.
   </p>
+
+  <SecurityGuideLink />
 
   <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 mb-8">
     <div class="flex items-start gap-3">

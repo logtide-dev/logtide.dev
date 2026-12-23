@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import { Icon } from 'astro-icon/components';
 
 const headings = [
@@ -39,9 +40,11 @@ const h3 = "text-lg font-semibold scroll-mt-24";
     <h1 class="text-3xl font-bold">Detectors</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
+  <p class="text-lg text-muted-foreground mb-4">
     A detector notices what no single log shows, such as two sign-ins too far apart or a service that goes quiet. New in 1.10.
   </p>
+
+  <SecurityGuideLink />
 
   <h2 id="overview" class={h2}>What a Detector Notices</h2>
 
@@ -201,12 +204,7 @@ const h3 = "text-lg font-semibold scroll-mt-24";
   <h2 id="states" class={h2}>Draft, Test and Production</h2>
 
   <div class="mb-8 space-y-4">
-    <ul class="list-disc list-inside space-y-2 ml-2">
-      <li><strong>Draft</strong>: saved, not looking at anything.</li>
-      <li><strong>Test</strong>: looks at new logs and records what it finds. Nothing is sent and no incident is opened.</li>
-      <li><strong>Production</strong>: looks at new logs and acts on what it finds.</li>
-      <li><strong>Off</strong>: not looking. Past detections are kept.</li>
-    </ul>
+    <p>A detector has the same <a href="/docs/detection-rules/#states">four states</a> as a rule. In test it records what it finds, sends nothing and opens no incident.</p>
     <p>A detector goes to production only from test, with <strong>Move to Production</strong>. Before you confirm, LogTide says what it found in test and what it will do from then on. A detector that was off starts again from test.</p>
     <p><strong>Edit</strong> opens the settings. In test or production, changed settings must be tried before you can save them, and they apply at once. A change of name, severity or channels needs no trial.</p>
     <p>An impossible journey opens an incident on its own. It does not have to reach the thresholds of <a href="/docs/incident-grouping/#opening">Incident Grouping</a>.</p>
@@ -216,12 +214,11 @@ const h3 = "text-lg font-semibold scroll-mt-24";
   <h2 id="exceptions" class={h2}>Exceptions</h2>
 
   <div class="mb-8 space-y-4">
-    <p><strong>Add exception</strong>, on the page of the detector, skips what fits it from then on: no detection, no incident, no notice. It works like an <a href="/docs/detection-rules/#exceptions">exception of a rule</a>, with a reason and an expiry date if you want.</p>
+    <p><strong>Add exception</strong>, on the page of the detector, skips a harmless case from then on. Exceptions work as <a href="/docs/detection-rules/#exceptions">those of a rule</a>. The fields are different:</p>
     <ul class="list-disc list-inside space-y-2 ml-2">
       <li>For impossible travel, use <code>entity.user</code>, <code>entity.ip</code>, <code>service</code> or a field of the sign-in log. Places cannot be used: confirm a known place instead.</li>
       <li>For log volume, use <code>service</code>.</li>
     </ul>
-    <p>The page shows how many times each exception held something back.</p>
   </div>
 
   <h2 id="permissions" class={h2}>Who Can Change Them</h2>

@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../layouts/Docs.astro';
+import SecurityGuideLink from '../../components/docs/SecurityGuideLink.astro';
 import Card from '../../components/ui/Card.astro';
 import CardContent from '../../components/ui/CardContent.astro';
 import { Code } from 'astro:components';
@@ -10,6 +11,7 @@ const headings = [
   { text: "Sources", slug: "sources", depth: 2 },
   { text: "Statuses", slug: "statuses", depth: 2 },
   { text: "Working an Incident", slug: "working-an-incident", depth: 2 },
+  { text: "Marking a False Positive", slug: "false-positive", depth: 3 },
   { text: "Auto-Resolve", slug: "auto-resolve", depth: 2 },
   { text: "Links From Alerts and Monitors", slug: "links", depth: 2 },
   { text: "API", slug: "api", depth: 2 }
@@ -38,10 +40,12 @@ const keywords = [
     <h1 class="text-3xl font-bold">Incidents Inbox</h1>
   </div>
 
-  <p class="text-lg text-muted-foreground mb-8">
+  <p class="text-lg text-muted-foreground mb-4">
     Alerts, uptime outages, security detections and manually created incidents share one list
     and one API. You see what needs attention in one place, whoever or whatever raised it.
   </p>
+
+  <SecurityGuideLink>The guide has <a href="/docs/security/#incident">what to do when an incident opens</a>, step by step.</SecurityGuideLink>
 
   <h2 id="overview" class="text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2">
     Overview
@@ -49,7 +53,7 @@ const keywords = [
 
   <div class="mb-8 space-y-4">
     <p>
-      Open <strong>Incidents</strong> in the sidebar. The list shows status, severity, title,
+      Open <strong>Monitor → Incidents</strong>. The list shows status, severity, title,
       source, project, assignee, age and the time of the last event. It defaults to incidents that
       are Open or Acknowledged and can be filtered by source, severity, assignee (Me, Unassigned,
       Anyone) and project. You can acknowledge, resolve or assign several incidents at once, and
@@ -57,8 +61,8 @@ const keywords = [
     </p>
     <p>
       An incident page shows what happened first, then one timeline of events, comments and
-      status history, where repeated detections are folded into one line. The case fields are on
-      the side. <strong>Acknowledge</strong> or <strong>Resolve</strong> is the button at the top,
+      status history, where repeated detections are folded into one line. The
+      <a href="/docs/incident-cases/">case fields</a> are on the side. <strong>Acknowledge</strong> or <strong>Resolve</strong> is the button at the top,
       and the other actions are in the menu beside it.
     </p>
   </div>
@@ -79,9 +83,10 @@ const keywords = [
         </thead>
         <tbody class="text-muted-foreground">
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Alert</td><td class="py-2 pr-4"><code>alert</code></td><td class="py-2">An alert rule starts firing. While it keeps firing, new triggers update the same incident.</td></tr>
-          <tr class="border-b border-border/50"><td class="py-2 pr-4">Monitor</td><td class="py-2 pr-4"><code>monitor</code></td><td class="py-2">An uptime monitor reaches its failure threshold and is reported down.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">Uptime</td><td class="py-2 pr-4"><code>monitor</code></td><td class="py-2">An uptime monitor reaches its failure threshold and is reported down.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Security</td><td class="py-2 pr-4"><code>sigma</code></td><td class="py-2">Detections are <a href="/docs/incident-grouping/">grouped by attacker</a> into security incidents, with MITRE tags, IP reputation and geo data. The <a href="/docs/entity-risk/#incidents">risk score</a> of an entity and an <a href="/docs/detectors/">impossible travel</a> detector can open one too.</td></tr>
           <tr class="border-b border-border/50"><td class="py-2 pr-4">Hardware</td><td class="py-2 pr-4"><code>hardware</code></td><td class="py-2">A host in <a href="/docs/hardware-health/">Monitor → Hardware</a> turns warning or critical. Resolved when the host is healthy again.</td></tr>
+          <tr class="border-b border-border/50"><td class="py-2 pr-4">External</td><td class="py-2 pr-4"><code>external</code></td><td class="py-2">Another tool reports a problem through a <a href="/docs/receivers/">webhook receiver</a> that is set to open incidents.</td></tr>
           <tr><td class="py-2 pr-4">Manual</td><td class="py-2 pr-4"><code>manual</code></td><td class="py-2">A member creates one, for example through <code>POST /api/v1/siem/incidents</code>.</td></tr>
         </tbody>
       </table>
@@ -134,8 +139,7 @@ const keywords = [
     </div>
 
     <p class="text-sm text-muted-foreground">
-      The stored status values did not change; the interface labels <code>investigating</code> as
-      Acknowledged. Setting an incident back to Open clears its resolution.
+      Setting an incident back to Open clears its resolution.
     </p>
   </div>
 
@@ -148,7 +152,10 @@ const keywords = [
       <li><strong>Acknowledge</strong> - tells the team you are looking at it. An already acknowledged incident is left unchanged.</li>
       <li><strong>Assign</strong> - to any member of the organization, or to nobody. Assigning to someone outside the organization is rejected.</li>
       <li><strong>Resolve</strong> - closes the incident. You can add a comment first; comments appear in the timeline.</li>
-      <li><strong>Mark as false positive</strong> - security incidents only. From a security incident you can also add a detection rule exception based on the logs that matched.</li>
+      <li><strong>Mark as false positive</strong> - security incidents only. See <a href="#false-positive">below</a>.</li>
+      <li><strong>Merge with another</strong> - security and manual incidents. The older of the two keeps the detections and comments of both.</li>
+      <li><strong>Move detections</strong> - select them in the timeline to move them to a new or another incident.</li>
+      <li><strong>Export as PDF</strong> - security incidents only.</li>
       <li><strong>Publish to status page</strong> - on a monitor incident, creates a pre-filled <a href="/docs/status-page/">status update</a> for your public page.</li>
     </ul>
 
@@ -156,6 +163,20 @@ const keywords = [
       Bulk actions work on up to 100 incidents per request. Incidents the action does not apply to
       (for example acknowledging a resolved incident) are skipped and reported in the response;
       the rest are updated.
+    </p>
+
+    <h3 id="false-positive" class="text-lg font-semibold scroll-mt-24">Marking a false positive</h3>
+    <p>
+      Any member can choose <strong>Just mark</strong>. It silences the same rules for 24 hours, only
+      for the addresses, users and hosts already in this incident. Anybody new still opens one. The
+      detections are still recorded, and the incident says how many were silenced.
+    </p>
+    <p>
+      Owners and admins also see a proposed <a href="/docs/detection-rules/#exceptions">exception</a>
+      for each rule, with the share of its detections of the last days that it would have skipped.
+      Check the conditions, write the reason, then mark and add. LogTide proposes nothing when only
+      something shared is known, such as a private address or a host, because the exception would hide
+      everybody who uses it.
     </p>
   </div>
 
