@@ -141,7 +141,7 @@ services:
     # Your app just writes to stdout - no code changes needed!
 
   fluent-bit:
-    image: fluent/fluent-bit:4.2.2  # or cr.fluentbit.io/fluent/fluent-bit:4.2.2 for ARM64
+    image: fluent/fluent-bit:5.2.2  # or cr.fluentbit.io/fluent/fluent-bit:5.2.2 for ARM64
     volumes:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -748,7 +748,7 @@ docker compose --profile logging up -d`} />
           <Code lang="yaml" theme="one-dark-pro" code={dockerCode} />
           <p class="text-xs text-muted-foreground">
             See the full <a href="/docs/no-sdk-setup/" class="text-primary-readable underline">No-SDK Setup guide</a> for complete Fluent Bit configuration.
-            For ARM64/Raspberry Pi, use <code class="bg-muted px-1 rounded">cr.fluentbit.io/fluent/fluent-bit:4.2.2</code>.
+            For ARM64/Raspberry Pi, use <code class="bg-muted px-1 rounded">cr.fluentbit.io/fluent/fluent-bit:5.2.2</code>.
           </p>
         </TabsContent>
 

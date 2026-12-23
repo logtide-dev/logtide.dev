@@ -191,6 +191,9 @@ const headings = [
     Tag         syslog.tcp
     # A longer line closes the connection (the default is 32 kB)
     Buffer_Max_Size   256KB
+    # Fluent Bit 5.2 takes 64 connections and closes quiet ones: no limit here
+    net.max_connections  0
+    net.io_timeout       0s
     # Says so in the log when that happens
     Log_Level         debug
 
@@ -209,6 +212,9 @@ const headings = [
     Format      octet_counting
     Tag         syslog.framed
     Buffer_Max_Size   256KB
+    # Fluent Bit 5.2 takes 64 connections and closes quiet ones: no limit here
+    net.max_connections  0
+    net.io_timeout       0s
     Log_Level         debug
 
 # =============================================================================
@@ -745,7 +751,7 @@ COMPOSE_PROFILES=logging`} />
               lang="yaml"
               theme="one-dark-pro"
               code={`fluent-bit:
-  image: fluent/fluent-bit:4.2.2  # For ARM64: cr.fluentbit.io/fluent/fluent-bit:4.2.2
+  image: fluent/fluent-bit:5.2.2  # For ARM64: cr.fluentbit.io/fluent/fluent-bit:5.2.2
   container_name: logtide-fluent-bit
   profiles:
     - logging  # Only starts with --profile logging or COMPOSE_PROFILES=logging
