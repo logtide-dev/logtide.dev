@@ -1,0 +1,221 @@
+---
+import DocsLayout from '../../layouts/Docs.astro';
+import CodeBlock from '../../components/docs/CodeBlock.astro';
+import { Icon } from 'astro-icon/components';
+
+const headings = [
+  { text: 'Match Events', slug: 'match', depth: 2 },
+  { text: 'Field Names', slug: 'fields', depth: 2 },
+  { text: 'Find Out Why', slug: 'explain', depth: 2 },
+  { text: 'Rules With Problems', slug: 'problems', depth: 2 },
+  { text: 'Several Events Over Time', slug: 'correlations', depth: 2 },
+  { text: 'Test Rules in CI', slug: 'ci', depth: 2 },
+  { text: 'Convert to SQL', slug: 'sql', depth: 2 },
+  { text: 'In the Browser', slug: 'browser', depth: 2 },
+];
+
+const keywords = ['sigma rules typescript', 'sigma rules nodejs', 'sigma engine javascript', 'test sigma rules CI', 'sigma correlation', 'sigma to sql'];
+const h2 = 'text-2xl font-semibold mb-4 scroll-mt-24 border-b border-border pb-2';
+
+const match = `import { loadRules } from '@logtide/sigma-engine';
+
+const rules = loadRules(\`
+title: Encoded PowerShell
+id: encoded-powershell
+logsource:
+  product: windows
+detection:
+  selection:
+    CommandLine|contains: ' -enc '
+  filter:
+    User: SYSTEM
+  condition: selection and not filter
+\`);
+
+for (const { rule, matchedFields } of rules.match({
+  CommandLine: 'powershell -enc AAAA',
+  User: 'bob',
+})) {
+  console.log(rule.title, matchedFields);
+}
+// Encoded PowerShell { CommandLine: 'powershell -enc AAAA' }`;
+
+const files = `import { readFileSync, readdirSync } from 'node:fs';
+
+const texts = readdirSync('rules')
+  .filter((file) => file.endsWith('.yml'))
+  .map((file) => readFileSync(\`rules/\${file}\`, 'utf8'));
+
+const rules = loadRules(texts);`;
+
+const fields = `const rules = loadRules(yaml, {
+  fields: { CommandLine: 'process.command_line' },
+});`;
+
+const explain = `const why = rules.explain(
+  { CommandLine: 'powershell -enc AAAA', User: 'SYSTEM' },
+  'encoded-powershell',
+);
+
+why.outcome; // 'no_match'
+why.selections.map(({ name, result }) => [name, result]);
+// [['selection', true], ['filter', true]]`;
+
+const problems = `for (const { ruleTitle, path, message } of rules.problems) {
+  console.warn(ruleTitle, path, message);
+}`;
+
+const correlationYaml = `title: Failed sign-in
+name: failed_sign_in
+logsource:
+  category: authentication
+detection:
+  selection:
+    outcome: failure
+  condition: selection
+---
+title: Many failed sign-ins from one address
+correlation:
+  type: event_count
+  rules:
+    - failed_sign_in
+  group-by:
+    - ip
+  timespan: 5m
+  condition:
+    gte: 10`;
+
+const correlate = `const correlator = loadRules(yaml).correlate({ time: 'timestamp' });
+
+for (const event of events) {
+  for (const { rule, group, count } of correlator.push(event).correlations) {
+    console.log(rule.title, group, count);
+  }
+}`;
+
+const cases = `match:
+  - CommandLine: powershell -enc AAAA
+    User: bob
+no_match:
+  - CommandLine: notepad.exe`;
+
+const workflow = `- run: npx @logtide/sigma-engine test rules/ --format junit --output sigma.xml`;
+
+const sql = `import { loadRules, toSql } from '@logtide/sigma-engine';
+
+const [rule] = loadRules(yaml).rules;
+
+const { sql, params } = toSql(rule, {
+  dialect: 'postgres', // or 'clickhouse'
+  table: 'events',
+  columns: {
+    CommandLine: 'command_line',
+    User: { sql: "metadata->>'user'" },
+    DestinationPort: { column: 'dst_port', type: 'integer' },
+  },
+});
+
+const { rows } = await client.query(sql, params);`;
+---
+
+<DocsLayout
+  title="Sigma Engine for TypeScript"
+  description="Evaluate Sigma rules on JavaScript objects with @logtide/sigma-engine: match events, find out why a rule stays silent, follow correlations and test rules in CI."
+  keywords={keywords}
+  headings={headings}
+>
+  <div class="flex items-center gap-3 mb-4">
+    <div class="p-2 bg-primary/10 rounded-lg">
+      <Icon name="lucide:braces" class="w-6 h-6 text-primary-readable" />
+    </div>
+    <h1 class="text-3xl font-bold">Sigma Engine for TypeScript</h1>
+  </div>
+
+  <p class="text-lg text-muted-foreground mb-4">
+    <code>@logtide/sigma-engine</code> tells you which <a href="https://sigmahq.io">Sigma</a> rules match an event. It is the engine LogTide runs, as a library for Node 20 or later and for the browser.
+  </p>
+  <p class="mb-4">To try a rule without installing anything, use the <a href="/sigma/">online tester</a>. The code is on <a href="https://github.com/logtide-dev/logtide-sigma-engine">GitHub</a>, under the MIT license.</p>
+
+  <CodeBlock code="npm install @logtide/sigma-engine" lang="bash" />
+
+  <h2 id="match" class={`${h2} mt-10`}>Match Events</h2>
+
+  <div class="mb-8 space-y-4">
+    <CodeBlock code={match} lang="typescript" />
+    <p><code>loadRules</code> takes one YAML text or a list of them, and each can hold several rules. Load once, then match as many events as you like.</p>
+    <CodeBlock code={files} lang="typescript" />
+    <p>The engine does not look at <code>logsource</code>: give it only the rules that make sense for your events.</p>
+  </div>
+
+  <h2 id="fields" class={h2}>Field Names</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A rule asks for <code>CommandLine</code>, and your events may call it something else. Say where each field is, with dots for nested objects.</p>
+    <CodeBlock code={fields} lang="typescript" />
+  </div>
+
+  <h2 id="explain" class={h2}>Find Out Why</h2>
+
+  <div class="mb-8 space-y-4">
+    <p><code>explain</code> shows the result of each selection and field for one rule. Here the filter is true too, so the rule stays silent.</p>
+    <CodeBlock code={explain} lang="typescript" />
+  </div>
+
+  <h2 id="problems" class={h2}>Rules With Problems</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A rule that cannot be read or evaluated is left out, and the others still run. Always look at <code>problems</code>, or a rule can be missing without you noticing.</p>
+    <CodeBlock code={problems} lang="typescript" />
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li><code>warnings</code> lists rules that run but may not mean what they say.</li>
+      <li>Regular expressions have a time limit. <code>match</code> leaves out a rule that ran out of time. <code>evaluate</code> returns it in <code>undecided</code>.</li>
+    </ul>
+  </div>
+
+  <h2 id="correlations" class={h2}>Several Events Over Time</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>A correlation rule is about more than one event, for example ten failed sign-ins from one address in five minutes.</p>
+    <CodeBlock code={correlationYaml} lang="yaml" />
+    <p>Create one correlator and give it every event, in order.</p>
+    <CodeBlock code={correlate} lang="typescript" />
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>The types are <code>event_count</code>, <code>value_count</code>, <code>temporal</code> and <code>temporal_ordered</code>. The older <code>count() by ip &gt; 10</code> works too.</li>
+      <li>A correlation fires at most once per time span for each group.</li>
+      <li>An event can arrive up to a minute late. Change it with <code>maxLateMs</code>.</li>
+      <li>Events are kept in memory, up to 100,000. Change it with <code>maxEvents</code>. <code>correlator.stats</code> counts the events that were dropped or ignored.</li>
+    </ul>
+  </div>
+
+  <h2 id="ci" class={h2}>Test Rules in CI</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Next to <code>rules/powershell.yml</code>, write the events it should and should not match in <code>rules/powershell.test.yml</code>:</p>
+    <CodeBlock code={cases} lang="yaml" />
+    <CodeBlock code="npx @logtide/sigma-engine test rules/" lang="bash" />
+    <p>The command fails if a rule cannot be evaluated or a case gives the wrong answer, and tells you why. For a correlation, each case is a list of events. In a CI job, write a JUnit report:</p>
+    <CodeBlock code={workflow} lang="yaml" />
+    <p>Add <code>--require-cases</code> to fail on rules without cases. <code>--help</code> lists the other options.</p>
+  </div>
+
+  <h2 id="sql" class={h2}>Convert to SQL</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>To search events you already stored, turn a rule into a PostgreSQL or ClickHouse query. Say which column holds each field.</p>
+    <CodeBlock code={sql} lang="typescript" />
+    <ul class="list-disc list-inside space-y-2 ml-2">
+      <li>Values are always parameters. Text you write in <code>sql</code> goes into the query as it is, so never build it from user input.</li>
+      <li>A rule that cannot keep its meaning as a query throws <code>SqlConversionError</code>. Its <code>problems</code> say why, for example a field without a column or a look-ahead in a regular expression.</li>
+      <li><code>NULL</code> means that the event does not have the field. If your ClickHouse columns are not nullable, use <code>nullIf(column, '')</code>.</li>
+      <li>Rules with keywords need <code>keywords</code>, the list of columns to search.</li>
+      <li>A column holds one value. Lists and correlations are not converted, and <code>logsource</code> is not part of the query: add your own condition to <code>where</code>.</li>
+      <li>Two characters differ: the Kelvin sign and the dotted capital I are not read as <code>k</code> and <code>i</code>. An emoji counts as one character for <code>?</code>, and as two in the engine.</li>
+    </ul>
+  </div>
+
+  <h2 id="browser" class={h2}>In the Browser</h2>
+
+  <div class="mb-8 space-y-4">
+    <p>Bundlers such as Vite, webpack and esbuild pick the browser version by themselves. It gives the same answers, with one difference: a page cannot stop a regular expression that never ends. If rules come from people you do not trust, run the engine in a Web Worker and end it when it takes too long.</p>
+  </div>
+</DocsLayout>

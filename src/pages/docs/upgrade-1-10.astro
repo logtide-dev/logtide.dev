@@ -122,7 +122,7 @@ docker compose exec -T postgres pg_dump -U logtide -Fc logtide > logtide-before-
     <ol class="list-decimal list-inside space-y-2 ml-2">
       <li>Get the 1.10 <code>docker-compose.yml</code>. The older file does not pass the new variables to the containers. If you changed your file, copy your changes over.</li>
       <li>Set <a href="/docs/encryption-key/"><code>LOGTIDE_ENCRYPTION_KEY</code></a> in <code>.env</code>.</li>
-      <li>If you pin image versions, set them to 1.10.0.</li>
+      <li>If you pin image versions, set them to 1.10.1.</li>
       <li>Pull and start.</li>
     </ol>
     <Code lang="bash" theme="one-dark-pro" code={`cp docker-compose.yml docker-compose.yml.1.9
@@ -130,8 +130,8 @@ curl -O https://raw.githubusercontent.com/logtide-dev/logtide/main/docker/docker
 
 # add to .env, with the output of: openssl rand -base64 32
 # LOGTIDE_ENCRYPTION_KEY=...
-# LOGTIDE_BACKEND_IMAGE=logtide/backend:1.10.0
-# LOGTIDE_FRONTEND_IMAGE=logtide/frontend:1.10.0
+# LOGTIDE_BACKEND_IMAGE=logtide/backend:1.10.1
+# LOGTIDE_FRONTEND_IMAGE=logtide/frontend:1.10.1
 
 docker compose pull
 docker compose up -d

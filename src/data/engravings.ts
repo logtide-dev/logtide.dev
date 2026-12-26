@@ -18,5 +18,6 @@ export const ENGRAVINGS = {
   'elk-alternatives-lightship': { width: 1600, height: 795 },
   'cloud-logging-pricing-barges': { width: 1600, height: 795 },
   'self-hosted-boathouse': { width: 1600, height: 795 },
+  'sigma-lookout': { width: 1600, height: 795 },
 } as const;
 export type EngravingName = keyof typeof ENGRAVINGS;

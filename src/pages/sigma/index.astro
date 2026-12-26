@@ -1,0 +1,177 @@
+---
+import Engraving from '../../components/art/Engraving.astro';
+import { Icon } from 'astro-icon/components';
+import Layout from '../../layouts/Landing.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import Button from '../../components/ui/Button.astro';
+import { EXAMPLES } from '../../lib/sigma/examples';
+
+const install = 'npm install @logtide/sigma-engine';
+const area =
+  'code-area relative block h-[340px] w-full resize-y border-0 bg-transparent p-4 font-mono text-[13px] leading-6 placeholder:text-muted-foreground focus:outline-none focus:ring-0 lg:h-[430px]';
+const panel =
+  'code-surface elevate overflow-hidden rounded-xl border border-primary/25 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary';
+const label = 'flex items-center gap-2 border-b border-primary/20 bg-primary/[0.08] px-4 py-2.5 text-sm font-medium';
+const kind = 'ml-auto font-mono text-xs font-normal text-muted-foreground';
+---
+
+<Layout
+  title="Test a Sigma rule online | LogTide"
+  description="Paste a Sigma rule and a log event to see if the rule matches, and why. Runs in your browser: your logs are never uploaded."
+  keywords={['sigma rule tester', 'test sigma rule online', 'sigma playground', 'sigma rule validator', 'sigma correlation rules']}
+  breadcrumbs={[
+    { name: 'Home', url: '/' },
+    { name: 'Test a Sigma rule', url: '/sigma/' },
+  ]}
+>
+  <Header />
+  <main class="relative isolate">
+    <div class="sigma-glow" aria-hidden="true"></div>
+    <Engraving name="sigma-lookout" eager class="hidden sm:block -z-10 right-0 top-0 h-[250px] w-[460px] opacity-70 lg:h-[285px] lg:w-[800px] lg:opacity-100" position="right top" fadeLeft={[10, 40]} fadeBottom={28} />
+    <div class="mx-auto max-w-[77.5rem] px-4 pb-20 pt-12 sm:px-6 md:pt-16 lg:px-10">
+    <h1 class="text-[clamp(2.25rem,1.6rem+2.6vw,3.75rem)] font-bold">Test a Sigma rule</h1>
+    <p class="mt-4 max-w-[620px] sm:max-lg:max-w-[440px] text-lg text-muted-foreground">
+      Paste a rule and an event to see if they match, and why. It runs in your browser: your logs are never uploaded.
+    </p>
+    <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+      <a href="/docs/sigma-engine/" class="inline-flex items-center gap-1.5 text-primary-readable underline-offset-4 hover:underline"><Icon name="lucide:book-open" class="h-4 w-4" aria-hidden="true" />Read the docs</a>
+      <a href="/docs/detection-rules/" class="inline-flex items-center gap-1.5 text-primary-readable underline-offset-4 hover:underline"><Icon name="lucide:shield-check" class="h-4 w-4" aria-hidden="true" />Detection rules in LogTide</a>
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <label class="flex items-center gap-2 text-sm">
+        <span class="text-muted-foreground">Example</span>
+        <select id="sigma-example" autocomplete="off" class="h-10 max-w-[60vw] rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+          <option value="">Your own</option>
+          {EXAMPLES.map(({ id, label }) => <option value={id}>{label}</option>)}
+        </select>
+      </label>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-3 sm:ml-auto">
+        <label class="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <input id="sigma-with-event" type="checkbox" autocomplete="off" class="h-4 w-4 accent-primary" />
+          Include the event in the link
+        </label>
+        <button id="sigma-copy" type="button" class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-4 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Icon name="lucide:link" class="h-4 w-4" aria-hidden="true" /><span aria-live="polite">Copy link</span></button>
+      </div>
+    </div>
+
+    <div class="mt-5 grid gap-5 lg:grid-cols-2">
+      <div class={panel}>
+        <label for="sigma-rule" class={label}><Icon name="lucide:shield-check" class="h-4 w-4 text-primary-readable" aria-hidden="true" />Rule <span class={kind}>YAML</span></label>
+        <div class="relative">
+          <pre class="code-layer" aria-hidden="true"><code></code></pre>
+          <textarea id="sigma-rule" class={area} spellcheck="false" autocapitalize="off" wrap="off" placeholder="title: …"></textarea>
+        </div>
+      </div>
+      <div class={panel}>
+        <label for="sigma-event" class={label}><Icon name="lucide:braces" class="h-4 w-4 text-primary-readable" aria-hidden="true" />Event <span class={kind}>JSON, one or a list</span></label>
+        <div class="relative">
+          <pre class="code-layer" aria-hidden="true"><code></code></pre>
+          <textarea id="sigma-event" class={area} spellcheck="false" autocapitalize="off" wrap="off" placeholder={'{ "CommandLine": "…" }'}></textarea>
+        </div>
+      </div>
+    </div>
+
+    <section class="mt-10" aria-labelledby="sigma-result-heading">
+      <h2 id="sigma-result-heading" class="flex flex-wrap items-baseline gap-x-3 text-2xl font-bold">
+        Result <span id="sigma-summary" class="font-sans text-base font-normal tracking-normal text-muted-foreground" role="status"></span>
+      </h2>
+      <noscript><p class="mt-4 text-muted-foreground">This page needs JavaScript: the rule is evaluated in your browser.</p></noscript>
+      <div id="sigma-results" class="mt-5 grid gap-4"></div>
+    </section>
+
+    </div>
+    <section class="band" aria-label="Next steps">
+      <div class="mx-auto grid max-w-[77.5rem] gap-x-16 gap-y-12 px-4 py-16 sm:px-6 md:grid-cols-2 lg:px-10">
+      <div>
+        <h2 class="text-3xl font-bold">Run it on your logs</h2>
+        <p class="mt-4 text-muted-foreground">
+          LogTide evaluates Sigma rules on every log it receives, with this same engine. Import the rule, test it, then move it to production.
+        </p>
+        <Button href="/docs/detection-rules/#import" class="mt-6">Use a rule in LogTide</Button>
+      </div>
+      <div>
+        <h2 class="text-3xl font-bold">Use it in your code</h2>
+        <p class="mt-4 text-muted-foreground">
+          The engine is a TypeScript library for Node and the browser. It also tests your rules in CI.
+        </p>
+        <div class="mt-6 flex max-w-md items-center justify-between gap-3 rounded-lg border border-border bg-card py-1.5 pl-4 pr-1.5">
+          <code class="overflow-x-auto whitespace-nowrap text-sm">{install}</code>
+          <button type="button" class="js-copy grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" data-copy={install} aria-label="Copy the install command">
+            <Icon name="lucide:copy" class="copy-icon h-4 w-4" aria-hidden="true" /><Icon name="lucide:check" class="check-icon hidden h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <a href="/docs/sigma-engine/" class="mt-4 inline-block text-sm font-medium text-primary-readable underline-offset-4 hover:underline">Read the guide</a>
+      </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<script>
+  import '../../lib/sigma/playground';
+</script>
+
+<style is:global>
+  .code-surface {
+    background-color: hsl(252 60% 99%);
+  }
+  .dark .code-surface {
+    background-color: hsl(250 24% 10%);
+  }
+  .dark .sigma-glow {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 900px;
+    background:
+      radial-gradient(55% 60% at 12% 0%, hsl(var(--primary) / 0.34), transparent 70%),
+      radial-gradient(50% 55% at 92% 22%, hsl(var(--info) / 0.16), transparent 70%);
+  }
+
+  .tk-key { color: hsl(var(--primary-readable)); }
+  .tk-op { color: hsl(var(--info-text)); }
+  /* Green stays free for what is true. */
+  .tk-string { color: hsl(18 78% 36%); }
+  .tk-number { color: hsl(180 85% 24%); }
+  .dark .tk-string { color: hsl(26 92% 76%); }
+  .dark .tk-number { color: hsl(172 60% 62%); }
+  .tk-name { color: hsl(var(--foreground)); }
+  .tk-mark,
+  .tk-comment { color: hsl(var(--muted-foreground)); }
+  .tk-comment { font-style: italic; }
+
+  /* The coloured copy has to sit exactly under the letters of the textarea. */
+  .code-layer {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    overflow: hidden;
+    padding: 1rem;
+    pointer-events: none;
+  }
+  .code-layer code {
+    display: block;
+    width: max-content;
+    font: 13px / 1.5rem theme('fontFamily.mono');
+    white-space: pre;
+    tab-size: 8;
+    font-variant-ligatures: none;
+    color: hsl(var(--foreground));
+  }
+  .code-area {
+    tab-size: 8;
+    font-variant-ligatures: none;
+    color: hsl(var(--foreground));
+    caret-color: hsl(var(--foreground));
+  }
+  .code-area.is-coloured { color: transparent; }
+  .code-area.is-coloured::placeholder { color: hsl(var(--muted-foreground)); }
+  .code-area::selection { background-color: hsl(var(--primary) / 0.35); }
+  @media (forced-colors: active) {
+    .code-layer { display: none; }
+    .code-area.is-coloured { color: CanvasText; }
+  }
+</style>
